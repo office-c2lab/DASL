@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
+import { useAuthStore } from '../stores/useAuthStore';
 
 const savedIdKey = 'dasl.savedLoginId';
 
@@ -14,6 +15,7 @@ function readSavedId() {
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const login = useAuthStore(state => state.login);
   const [savedId] = useState(readSavedId);
   const [username, setUsername] = useState(savedId);
   const [rememberId, setRememberId] = useState(Boolean(savedId));
@@ -40,7 +42,7 @@ export default function LoginPage() {
     } catch {
       // Optional ID storage must not block the temporary login flow.
     }
-    // Temporary navigation until the authentication service is connected.
+    login();
     navigate('/', { replace: true });
   }
 
@@ -110,17 +112,6 @@ export default function LoginPage() {
               />
               아이디 저장
             </label>
-            <button
-              type="button"
-              onClick={() =>
-                setMessage(
-                  '계정 발급 및 비밀번호 관련 문의는 소속 기관의 플랫폼 관리자에게 연락해 주세요.'
-                )
-              }
-              className="cursor-pointer rounded-sm hover:text-primary"
-            >
-              로그인 문의
-            </button>
           </div>
           <button
             type="submit"

@@ -4,6 +4,7 @@ import MainLayout from '../layout/MainLayout';
 import ColorPage from '../pages/ColorPage';
 import AuthLayout from '../layout/AuthLayout';
 import LoginPage from '../pages/LoginPage';
+import RequireLogin from './RequireLogin';
 
 export const router = createBrowserRouter([
   {
@@ -11,7 +12,11 @@ export const router = createBrowserRouter([
     children: [{ path: '/login', element: <LoginPage /> }],
   },
   {
-    element: <MainLayout />,
+    element: (
+      <RequireLogin>
+        <MainLayout />
+      </RequireLogin>
+    ),
     children: [
       {
         path: '/',

@@ -5,6 +5,9 @@ const pageTitles = {
   '/admin/home': '홈',
   '/professor/home': '홈',
   '/student/home': '홈',
+  '/admin/profile': '내 정보',
+  '/professor/profile': '내 정보',
+  '/student/profile': '내 정보',
   '/color': '브랜드 가이드',
 };
 

@@ -8,6 +8,7 @@ import ProfessorLoginPage from '../pages/login/professor/ProfessorLoginPage';
 import StudentLoginPage from '../pages/login/student/StudentLoginPage';
 import NotFoundPage from '../pages/not-found/NotFoundPage';
 import WorkspacePage from '../pages/workspace/WorkspacePage';
+import ProfilePage from '../pages/profile/ProfilePage';
 import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
@@ -32,6 +33,7 @@ function createRoleRoutes(role, LoginPage) {
         children: [
           { index: true, element: <Navigate to="home" replace /> },
           { path: 'home', element: <HomePage /> },
+          { path: 'profile', element: <ProfilePage /> },
           ...rolePages
             .filter(page => page.role === role)
             .map(page => ({

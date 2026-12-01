@@ -1,8 +1,9 @@
-import { ChevronLeft, ChevronRight, LogIn, Palette, UserRound } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Palette, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { roleLabels, useAuthStore } from '../stores/useAuthStore';
 import { roleNavigation } from '../routes/navigation';
 import SidebarMenu from './SidebarMenu';
+import AccountMenu from './AccountMenu';
 import './Sidebar.css';
 
 const platformItems = [{ to: '/color', label: '브랜드 가이드', icon: Palette }];
@@ -69,14 +70,7 @@ export default function Sidebar({ collapsed, onToggle }) {
             {name}
           </p>
         </div>
-        <Link
-          to={`/${role}/login`}
-          aria-label="로그인 페이지로 이동"
-          title="로그인 페이지로 이동"
-          className="sidebar-account-link flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-soft-blue hover:text-primary"
-        >
-          <LogIn size={18} aria-hidden="true" />
-        </Link>
+        <AccountMenu key={`${role}-${collapsed}`} />
       </footer>
     </aside>
   );

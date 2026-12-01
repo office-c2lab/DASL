@@ -36,4 +36,14 @@ export const useAuthStore = create(set => ({
     }
     set({ isLoggedIn: true, role: selectedRole, name: displayName });
   },
+  logout: () => {
+    for (const key of [sessionKey, roleKey, nameKey]) {
+      try {
+        sessionStorage.removeItem(key);
+      } catch {
+        // Always end the in-memory session even when storage is unavailable.
+      }
+    }
+    set({ isLoggedIn: false, name: defaultName });
+  },
 }));

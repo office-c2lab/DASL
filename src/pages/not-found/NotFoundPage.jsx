@@ -40,17 +40,17 @@ export default function NotFoundPage() {
         <div className="mt-9 flex w-full max-w-md flex-col justify-center gap-4 sm:flex-row">
           <Link
             to="/"
-            className="inline-flex min-h-14 flex-1 items-center justify-center gap-3 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue hover:text-surface"
+            className="inline-flex min-h-14 flex-1 items-center justify-center gap-3 rounded-xl bg-primary px-6 py-3 text-base font-semibold text-surface transition-colors hover:bg-deep-blue hover:text-surface"
           >
-            <House size={18} aria-hidden="true" />
+            <House size={22} aria-hidden="true" />
             홈으로 가기
           </Link>
           <button
             type="button"
             onClick={goBack}
-            className="inline-flex min-h-14 flex-1 cursor-pointer items-center justify-center gap-3 rounded-xl border border-border bg-surface px-6 py-3 text-sm font-semibold text-text transition-colors hover:bg-soft-blue"
+            className="inline-flex min-h-14 flex-1 cursor-pointer items-center justify-center gap-3 rounded-xl border border-border bg-surface px-6 py-3 text-base font-semibold text-text transition-colors hover:bg-soft-blue"
           >
-            <ArrowLeft size={18} aria-hidden="true" />
+            <ArrowLeft size={22} aria-hidden="true" />
             이전 페이지
           </button>
         </div>

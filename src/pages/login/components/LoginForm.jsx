@@ -1,22 +1,21 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
-import { useAuthStore } from '../stores/useAuthStore';
+import { useAuthStore } from '../../../stores/useAuthStore';
 
-const savedIdKey = 'dasl.savedLoginId';
-
-function readSavedId() {
+function readSavedId(key) {
   try {
-    return localStorage.getItem(savedIdKey) || '';
+    return localStorage.getItem(key) || '';
   } catch {
     return '';
   }
 }
 
-export default function LoginPage() {
+export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
+  const savedIdKey = `dasl.savedLoginId.${role}`;
   const navigate = useNavigate();
   const login = useAuthStore(state => state.login);
-  const [savedId] = useState(readSavedId);
+  const [savedId] = useState(() => readSavedId(savedIdKey));
   const [username, setUsername] = useState(savedId);
   const [rememberId, setRememberId] = useState(Boolean(savedId));
   const [password, setPassword] = useState('');
@@ -53,9 +52,9 @@ export default function LoginPage() {
     <>
       <section aria-labelledby="login-title">
         <h1 id="login-title" className="text-2xl font-bold">
-          로그인
+          {roleLabel} 로그인
         </h1>
-        <p className="mt-1 text-base text-muted">발급받은 계정으로 로그인해 주세요.</p>
+        <p className="mt-1 text-base text-muted">발급받은 {roleLabel} 계정으로 로그인해 주세요.</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
           <div>

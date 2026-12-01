@@ -4,6 +4,11 @@
 
 - 레이아웃 컴포넌트는 `src/layout/` 폴더의 파일로 관리한다.
 - 라우팅 설정과 라우트 구성은 `src/routes/` 폴더의 파일로 관리한다.
+- 페이지는 `src/pages/` 바로 아래에 파일로 두지 않고 페이지별 하위 폴더로 관리한다.
+  예: `pages/home/HomePage.jsx`, `pages/color/ColorPage.jsx`.
+- 로그인 페이지는 `pages/login/admin/`, `pages/login/professor/`, `pages/login/student/`로 나눈다.
+  로그인 공통 컴포넌트는 `pages/login/components/`에 둔다.
+- 라우트 파일에는 페이지 UI를 직접 작성하지 않고 페이지 컴포넌트를 연결한다.
 - 새 기능을 구현하거나 구조를 변경할 때도 이 분리를 유지한다.
 
 ## 브랜드 기준

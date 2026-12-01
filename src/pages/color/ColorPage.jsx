@@ -49,7 +49,7 @@ export default function ColorPage() {
           {message || '색상 카드나 복사 버튼을 누르면 HEX 코드를 복사할 수 있어요.'}
         </p>
       </div>
-<section aria-labelledby="logo-title">
+      <section aria-labelledby="logo-title">
         <h2 id="logo-title" className="mb-5 text-xl font-bold">
           01. 로고 & 심볼
         </h2>
@@ -129,7 +129,6 @@ export default function ColorPage() {
         </div>
       </section>
 
-      
       <section aria-labelledby="ui-title">
         <h2 id="ui-title" className="mb-5 text-xl font-bold">
           03. 기본 UI 컬러

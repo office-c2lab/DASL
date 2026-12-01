@@ -1,15 +1,23 @@
-import { createBrowserRouter, Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import MainLayout from '../layout/MainLayout';
-import ColorPage from '../pages/ColorPage';
+import ColorPage from '../pages/color/ColorPage';
 import AuthLayout from '../layout/AuthLayout';
-import LoginPage from '../pages/LoginPage';
+import AdminLoginPage from '../pages/login/admin/AdminLoginPage';
+import ProfessorLoginPage from '../pages/login/professor/ProfessorLoginPage';
+import StudentLoginPage from '../pages/login/student/StudentLoginPage';
 import RequireLogin from './RequireLogin';
+import HomePage from '../pages/home/HomePage';
+import NotFoundPage from '../pages/not-found/NotFoundPage';
 
 export const router = createBrowserRouter([
   {
     element: <AuthLayout />,
-    children: [{ path: '/login', element: <LoginPage /> }],
+    children: [
+      { path: '/login', element: <Navigate to="/login/student" replace /> },
+      { path: '/login/admin', element: <AdminLoginPage /> },
+      { path: '/login/professor', element: <ProfessorLoginPage /> },
+      { path: '/login/student', element: <StudentLoginPage /> },
+    ],
   },
   {
     element: (
@@ -18,36 +26,9 @@ export const router = createBrowserRouter([
       </RequireLogin>
     ),
     children: [
-      {
-        path: '/',
-        element: (
-          <div className="flex min-h-96 flex-col items-center justify-center gap-4 text-center">
-            <h1 className="text-4xl font-bold text-primary">DASL</h1>
-            <p className="text-muted">데이터 보안활용 분석·실습플랫폼</p>
-            <Link
-              to="/login"
-              className="mt-4 rounded-lg bg-primary px-6 py-3 font-semibold text-surface hover:bg-deep-blue hover:text-surface"
-            >
-              로그인
-            </Link>
-            <Link to="/color" className="mt-4 inline-flex items-center gap-2 font-semibold">
-              컬러 가이드 보기 <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-        ),
-      },
+      { path: '/', element: <HomePage /> },
       { path: '/color', element: <ColorPage /> },
-      {
-        path: '*',
-        element: (
-          <div className="space-y-4">
-            <h1 className="text-2xl font-bold">페이지를 찾을 수 없습니다.</h1>
-            <Link to="/" className="inline-flex items-center gap-2">
-              홈으로 이동 <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-        ),
-      },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ]);

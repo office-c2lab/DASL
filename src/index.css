@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+
+/* DASL approved palette. Disable Tailwind's default colors. */
+@theme static {
+  --color-*: initial;
+  --color-primary: #2563eb;
+  --color-deep-blue: #1e40af;
+  --color-light-blue: #60a5fa;
+  --color-navy: #101827;
+  --color-soft-blue: #eff6ff;
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-text: #0f172a;
+  --color-muted: #64748b;
+  --color-disabled: #94a3b8;
+  --color-border: #e2e8f0;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: Arial, 'Noto Sans KR', sans-serif;
+  }
+
+  a {
+    color: var(--color-primary);
+  }
+
+  a:hover {
+    color: var(--color-deep-blue);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-soft-blue);
+    color: var(--color-text);
+  }
+}

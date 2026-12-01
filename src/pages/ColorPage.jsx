@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Copy, Download } from 'lucide-react';
 
 // HEX values are read from the theme so this page always reflects the actual UI palette.
 const brandColors = [
@@ -25,19 +26,6 @@ function getHex(token) {
     .toUpperCase();
 }
 
-function CopyIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="8" y="3" width="13" height="13" rx="3" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M16 16v2a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3h2"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-    </svg>
-  );
-}
-
 export default function ColorPage() {
   const [message, setMessage] = useState('');
 
@@ -61,37 +49,9 @@ export default function ColorPage() {
           {message || '색상 카드나 복사 버튼을 누르면 HEX 코드를 복사할 수 있어요.'}
         </p>
       </div>
-
-      <section aria-labelledby="brand-title">
-        <h2 id="brand-title" className="mb-5 text-xl font-bold">
-          01. 브랜드 컬러
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {brandColors.map(color => (
-            <button
-              key={color.token}
-              type="button"
-              onClick={() => copyColor(color)}
-              aria-label={`${color.name} HEX 코드 복사`}
-              style={{ backgroundColor: `var(--color-${color.token})` }}
-              className={`flex min-h-44 cursor-pointer flex-col justify-between rounded-2xl border border-border p-6 text-left ${color.lightText ? 'text-surface' : 'text-text'}`}
-            >
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-lg font-bold">{color.name}</span>
-                <CopyIcon />
-              </div>
-              <div>
-                <p className="font-mono text-sm">{getHex(color.token)}</p>
-                <p className="mt-2 text-sm">{color.usage}</p>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="logo-title">
+<section aria-labelledby="logo-title">
         <h2 id="logo-title" className="mb-5 text-xl font-bold">
-          03. 로고 & 심볼
+          01. 로고 & 심볼
         </h2>
         <div className="grid gap-6 sm:grid-cols-2">
           {[
@@ -125,8 +85,12 @@ export default function ColorPage() {
                 <p className="text-sm text-muted">{asset.usage}</p>
                 <div className="flex items-center justify-between gap-4 text-sm">
                   <code className="text-muted">{asset.file}</code>
-                  <a href={asset.file} download className="font-semibold">
-                    PNG 다운로드 ↓
+                  <a
+                    href={asset.file}
+                    download
+                    className="inline-flex items-center gap-2 font-semibold"
+                  >
+                    PNG 다운로드 <Download size={16} aria-hidden="true" />
                   </a>
                 </div>
               </figcaption>
@@ -138,9 +102,37 @@ export default function ColorPage() {
         </p>
       </section>
 
+      <section aria-labelledby="brand-title">
+        <h2 id="brand-title" className="mb-5 text-xl font-bold">
+          02. 브랜드 컬러
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {brandColors.map(color => (
+            <button
+              key={color.token}
+              type="button"
+              onClick={() => copyColor(color)}
+              aria-label={`${color.name} HEX 코드 복사`}
+              style={{ backgroundColor: `var(--color-${color.token})` }}
+              className={`flex min-h-44 cursor-pointer flex-col justify-between rounded-2xl border border-border p-6 text-left ${color.lightText ? 'text-surface' : 'text-text'}`}
+            >
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-lg font-bold">{color.name}</span>
+                <Copy size={16} aria-hidden="true" />
+              </div>
+              <div>
+                <p className="font-mono text-sm">{getHex(color.token)}</p>
+                <p className="mt-2 text-sm">{color.usage}</p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      
       <section aria-labelledby="ui-title">
         <h2 id="ui-title" className="mb-5 text-xl font-bold">
-          02. 기본 UI 컬러
+          03. 기본 UI 컬러
         </h2>
         <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
           {uiColors.map(color => (
@@ -158,7 +150,7 @@ export default function ColorPage() {
                 aria-label={`${color.name} HEX 코드 복사`}
                 className="cursor-pointer rounded-lg p-3 text-muted hover:bg-soft-blue hover:text-primary"
               >
-                <CopyIcon />
+                <Copy size={16} aria-hidden="true" />
               </button>
             </div>
           ))}

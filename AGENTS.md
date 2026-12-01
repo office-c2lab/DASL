@@ -31,6 +31,14 @@
 Tailwind 기본 색상이나 임의의 HEX/RGB/HSL 색상은 새로 사용하지 않는다.
 상태는 지정 팔레트와 아이콘·문구를 함께 사용하여 구분한다.
 
+## 아이콘
+
+- UI 아이콘은 Lucide의 React 라이브러리 `lucide-react`로 통일한다.
+- 필요한 아이콘만 이름으로 import하고 직접 그린 SVG나 문자 기호로 대체하지 않는다.
+- 아이콘 색상은 지정 팔레트에서 가져오며 기본적으로 부모의 `currentColor`를 따른다.
+- 장식용 아이콘에는 `aria-hidden="true"`를 지정하고, 아이콘만 있는 버튼에는 의미를 알 수 있는 `aria-label`을 제공한다.
+- 공식 로고·심볼은 아래 원본 에셋을 그대로 사용한다.
+
 ## 로고와 심볼
 
 - 로고 표기: `DASL.`. 영문 풀네임: `DATA ANALYTICS & SECURITY LAB`.

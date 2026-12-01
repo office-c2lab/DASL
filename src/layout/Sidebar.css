@@ -24,6 +24,10 @@
   margin-left: auto;
 }
 
+.sidebar-flyout {
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-navy) 12%, transparent);
+}
+
 @media (min-width: 640px) {
   .dasl-sidebar.is-collapsed {
     width: 76px;

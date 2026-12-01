@@ -1,0 +1,67 @@
+import { Navigate } from 'react-router-dom';
+import AuthLayout from '../layout/AuthLayout';
+import MainLayout from '../layout/MainLayout';
+import ColorPage from '../pages/color/ColorPage';
+import HomePage from '../pages/home/HomePage';
+import AdminLoginPage from '../pages/login/admin/AdminLoginPage';
+import ProfessorLoginPage from '../pages/login/professor/ProfessorLoginPage';
+import StudentLoginPage from '../pages/login/student/StudentLoginPage';
+import NotFoundPage from '../pages/not-found/NotFoundPage';
+import WorkspacePage from '../pages/workspace/WorkspacePage';
+import RequireLogin from './RequireLogin';
+import RequireRole from './RequireRole';
+import RoleHomeRedirect from './RoleHomeRedirect';
+import { rolePages } from './navigation';
+
+function createRoleRoutes(role, LoginPage) {
+  return {
+    path: role,
+    children: [
+      {
+        element: <AuthLayout />,
+        children: [{ path: 'login', element: <LoginPage /> }],
+      },
+      {
+        element: (
+          <RequireLogin role={role}>
+            <RequireRole role={role}>
+              <MainLayout />
+            </RequireRole>
+          </RequireLogin>
+        ),
+        children: [
+          { index: true, element: <Navigate to="home" replace /> },
+          { path: 'home', element: <HomePage /> },
+          ...rolePages
+            .filter(page => page.role === role)
+            .map(page => ({
+              path: page.to.slice(`/${role}/`.length),
+              element: <WorkspacePage title={page.label} section={page.section} />,
+            })),
+        ],
+      },
+    ],
+  };
+}
+
+export const routes = [
+  { path: '/', element: <RoleHomeRedirect /> },
+  createRoleRoutes('admin', AdminLoginPage),
+  createRoleRoutes('professor', ProfessorLoginPage),
+  createRoleRoutes('student', StudentLoginPage),
+  {
+    element: (
+      <RequireLogin>
+        <MainLayout />
+      </RequireLogin>
+    ),
+    children: [{ path: '/color', element: <ColorPage /> }],
+  },
+  // Preserve existing bookmarks with redirects to the new role-first URLs.
+  { path: '/login', element: <Navigate to="/student/login" replace /> },
+  ...['admin', 'professor', 'student'].map(role => ({
+    path: `/login/${role}`,
+    element: <Navigate to={`/${role}/login`} replace />,
+  })),
+  { path: '*', element: <NotFoundPage /> },
+];

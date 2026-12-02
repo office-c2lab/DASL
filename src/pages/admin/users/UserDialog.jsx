@@ -1,20 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import StatusToggle from '../../../components/forms/StatusToggle';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
 import { roleLabels } from '../../../stores/useAuthStore';
 import { formatCreatedAt, isUsernameTaken } from './userList';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
+import PasswordField from '../../../components/forms/PasswordField';
+import PasswordResetDialog from './PasswordResetDialog';
 
 const buttonClass =
   'inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue';
 
-export default function UserDialog({ userRole, users, user, onSave, onDelete, onClose }) {
+export default function UserDialog({
+  userRole,
+  users,
+  user,
+  onSave,
+  onDelete,
+  onResetPassword,
+  onClose,
+}) {
   const isEditing = Boolean(user);
   const dialogRef = useRef(null);
   const [status, setStatus] = useState(user?.status === 'inactive' ? 'inactive' : 'active');
-  const [visiblePasswords, setVisiblePasswords] = useState({});
+  const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -31,7 +41,7 @@ export default function UserDialog({ userRole, users, user, onSave, onDelete, on
     const draft = Object.fromEntries(
       fields.map(field => [field, String(values.get(field)).trim()])
     );
-    for (const field of fields) {
+    for (const field of ['name', 'username']) {
       if (!draft[field]) {
         form.elements.namedItem(field).setCustomValidity('내용을 입력해 주세요.');
         form.reportValidity();
@@ -43,12 +53,14 @@ export default function UserDialog({ userRole, users, user, onSave, onDelete, on
       form.reportValidity();
       return;
     }
-    const confirmation = form.elements.namedItem('confirmPassword');
-    confirmation.setCustomValidity('');
-    if (values.get('password') !== values.get('confirmPassword')) {
-      confirmation.setCustomValidity('비밀번호가 일치하지 않습니다.');
-      confirmation.reportValidity();
-      return;
+    if (!isEditing) {
+      const confirmation = form.elements.namedItem('confirmPassword');
+      confirmation.setCustomValidity('');
+      if (values.get('password') !== values.get('confirmPassword')) {
+        confirmation.setCustomValidity('비밀번호가 일치하지 않습니다.');
+        confirmation.reportValidity();
+        return;
+      }
     }
     onSave({
       ...user,
@@ -101,76 +113,51 @@ export default function UserDialog({ userRole, users, user, onSave, onDelete, on
                   className="mb-2 block text-sm font-medium"
                 >
                   {field.label}{' '}
-                  <span className="text-error" aria-hidden="true">
-                    *
-                  </span>
+                  {field.name !== 'university' && (
+                    <span className="text-error" aria-hidden="true">
+                      *
+                    </span>
+                  )}
                 </label>
                 <input
                   id={`register-${field.name}`}
                   name={field.name}
                   autoComplete={field.autoComplete}
-                  required
+                  required={field.name !== 'university'}
                   defaultValue={user?.[field.name] ?? ''}
                   onChange={event => event.target.setCustomValidity('')}
                   className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary"
                 />
               </div>
             ))}
-            {[
-              { name: 'password', label: isEditing ? '비밀번호 수정' : '초기 비밀번호' },
-              {
-                name: 'confirmPassword',
-                label: isEditing ? '비밀번호 확인' : '초기 비밀번호 확인',
-              },
-            ].map(field => (
-              <div key={field.name}>
-                <label
-                  htmlFor={`register-${field.name}`}
-                  className="mb-2 block text-sm font-medium"
+            {!isEditing &&
+              [
+                { name: 'password', label: '초기 비밀번호' },
+                { name: 'confirmPassword', label: '초기 비밀번호 확인' },
+              ].map(field => (
+                <PasswordField
+                  key={field.name}
+                  {...field}
+                  required
+                  onChange={event =>
+                    event.currentTarget.form.elements
+                      .namedItem('confirmPassword')
+                      .setCustomValidity('')
+                  }
+                />
+              ))}
+            {isEditing && (
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-sm font-medium">비밀번호</span>
+                <button
+                  type="button"
+                  onClick={() => setResetPasswordOpen(true)}
+                  className={secondaryButtonClass}
                 >
-                  {field.label}{' '}
-                  {!isEditing && (
-                    <span className="text-error" aria-hidden="true">
-                      *
-                    </span>
-                  )}
-                </label>
-                <div className="relative">
-                  <input
-                    id={`register-${field.name}`}
-                    name={field.name}
-                    type={visiblePasswords[field.name] ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    required={!isEditing}
-                    onChange={event =>
-                      event.currentTarget.form.elements
-                        .namedItem('confirmPassword')
-                        .setCustomValidity('')
-                    }
-                    className="block h-11 w-full rounded-lg border border-border bg-surface pr-12 pl-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setVisiblePasswords(values => ({
-                        ...values,
-                        [field.name]: !values[field.name],
-                      }))
-                    }
-                    aria-label={`${field.label} ${visiblePasswords[field.name] ? '숨기기' : '보기'}`}
-                    aria-pressed={Boolean(visiblePasswords[field.name])}
-                    aria-controls={`register-${field.name}`}
-                    className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-soft-blue hover:text-primary"
-                  >
-                    {visiblePasswords[field.name] ? (
-                      <Eye size={17} aria-hidden="true" />
-                    ) : (
-                      <EyeOff size={17} aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
+                  비밀번호 초기화
+                </button>
               </div>
-            ))}
+            )}
             <div className="flex items-center gap-4">
               <p className="text-sm font-medium" aria-hidden="true">
                 상태
@@ -210,6 +197,13 @@ export default function UserDialog({ userRole, users, user, onSave, onDelete, on
           </footer>
         </form>
       </dialog>
+      {resetPasswordOpen && (
+        <PasswordResetDialog
+          user={user}
+          onReset={onResetPassword}
+          onClose={() => setResetPasswordOpen(false)}
+        />
+      )}
       {confirmDelete && (
         <DeleteConfirmDialog
           name={user.name || user.username}

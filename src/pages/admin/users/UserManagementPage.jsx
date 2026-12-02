@@ -28,21 +28,21 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const allUsers = [...registeredUsers, ...users];
   const [searchInput, setSearchInput] = useState('');
-  const [statusInput, setStatusInput] = useState('');
-  const [appliedFilters, setAppliedFilters] = useState({ query: '', status: '' });
+  const [status, setStatus] = useState('');
+  const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
-  const filteredUsers = filterUsers(allUsers, { role: userRole, ...appliedFilters });
+  const filteredUsers = filterUsers(allUsers, { role: userRole, query, status });
   const { rows, currentPage, totalPages } = paginateUsers(filteredUsers, page, rowsPerPage);
-  const hasFilters = Boolean(appliedFilters.query || appliedFilters.status);
+  const hasFilters = Boolean(query || status);
 
   function search(query) {
-    setAppliedFilters({ query, status: statusInput });
+    setQuery(query);
     setPage(1);
   }
 
   function reset() {
-    setStatusInput('');
-    setAppliedFilters({ query: '', status: '' });
+    setStatus('');
+    setQuery('');
     setPage(1);
   }
 
@@ -61,8 +61,11 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
         filters={
           <CustomDropdown
             ariaLabel="상태"
-            value={statusInput}
-            onChange={setStatusInput}
+            value={status}
+            onChange={value => {
+              setStatus(value);
+              setPage(1);
+            }}
             options={[
               { value: '', label: '전체 상태' },
               ...Object.entries(statuses).map(([value, config]) => ({

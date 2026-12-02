@@ -11,7 +11,6 @@ import WorkspacePage from '../pages/workspace/WorkspacePage';
 import ProfilePage from '../pages/profile/ProfilePage';
 import StudentManagementPage from '../pages/admin/users/student/StudentManagementPage';
 import ProfessorManagementPage from '../pages/admin/users/professor/ProfessorManagementPage';
-import AdminManagementPage from '../pages/admin/users/admin/AdminManagementPage';
 import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
@@ -20,7 +19,6 @@ import { rolePages } from './navigation';
 const userManagementPages = {
   '/admin/users/students': <StudentManagementPage />,
   '/admin/users/professors': <ProfessorManagementPage />,
-  '/admin/users/admins': <AdminManagementPage />,
 };
 
 function createRoleRoutes(role, LoginPage) {

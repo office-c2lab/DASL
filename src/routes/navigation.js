@@ -61,7 +61,6 @@ export const roleNavigation = {
       children: [
         { to: '/admin/users/students', label: '학생 관리' },
         { to: '/admin/users/professors', label: '교수자 관리' },
-        { to: '/admin/users/admins', label: '관리자 관리' },
       ],
     },
     {

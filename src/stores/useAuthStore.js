@@ -5,7 +5,7 @@ const roleKey = 'dasl.previewRole';
 const nameKey = 'dasl.previewName';
 const defaultName = '미리보기 사용자';
 
-export const roleLabels = { student: '학생', professor: '교수님', admin: '관리자' };
+export const roleLabels = { student: '학생', professor: '교수자', admin: '관리자' };
 
 function readSession() {
   try {

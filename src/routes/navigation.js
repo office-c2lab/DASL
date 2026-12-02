@@ -28,7 +28,7 @@ export const roleNavigation = {
       ],
     },
     { to: '/student/results', label: '나의 실습 결과', icon: ClipboardCheck },
-    { to: '/student/feedback', label: '교수님 피드백', icon: MessageSquare },
+    { to: '/student/feedback', label: '교수자 피드백', icon: MessageSquare },
   ],
   professor: [
     { to: '/professor/home', label: '홈', icon: House },
@@ -60,7 +60,7 @@ export const roleNavigation = {
       icon: Users,
       children: [
         { to: '/admin/users/students', label: '학생 관리' },
-        { to: '/admin/users/professors', label: '교수님 관리' },
+        { to: '/admin/users/professors', label: '교수자 관리' },
         { to: '/admin/users/admins', label: '관리자 관리' },
       ],
     },
@@ -77,6 +77,7 @@ export const roleNavigation = {
       icon: Settings,
       children: [
         { to: '/admin/system/roles', label: '역할 및 권한 관리' },
+        { to: '/admin/system/data-security-policy', label: '데이터 보안 정책' },
         { to: '/admin/system/backup', label: '데이터 백업 및 복구' },
       ],
     },

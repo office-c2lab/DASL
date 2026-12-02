@@ -23,17 +23,23 @@ export default function useAdaptiveRowsPerPage({ maxRows = Infinity, rowHeight =
         container.querySelector('[data-table-list-header]')?.getBoundingClientRect().height ?? 0;
       const tableHeader = container.querySelector('thead')?.getBoundingClientRect().height ?? 44;
       const rowHeights = Array.from(
-        container.querySelectorAll('[data-user-row]'),
+        container.querySelectorAll('[data-table-row]'),
         row => row.getBoundingClientRect().height
       );
       const measuredRowHeight = rowHeights.length ? Math.max(...rowHeights) : rowHeight;
+      const tableScroller = container.querySelector('table')?.parentElement;
+      const scrollbarHeight = tableScroller
+        ? tableScroller.offsetHeight - tableScroller.clientHeight
+        : 0;
+      const containerTop = container.getBoundingClientRect().top + window.scrollY;
       const availableHeight =
         (window.visualViewport?.height ?? window.innerHeight) -
-        container.getBoundingClientRect().top -
+        containerTop -
         listHeader -
         tableHeader -
         paginationHeight -
         bottomGap -
+        scrollbarHeight -
         4;
       setRowsPerPage(
         Math.max(1, Math.min(maxRows, Math.floor(availableHeight / measuredRowHeight)))

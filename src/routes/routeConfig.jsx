@@ -11,14 +11,16 @@ import WorkspacePage from '../pages/workspace/WorkspacePage';
 import ProfilePage from '../pages/profile/ProfilePage';
 import StudentManagementPage from '../pages/admin/users/student/StudentManagementPage';
 import ProfessorManagementPage from '../pages/admin/users/professor/ProfessorManagementPage';
+import DatasetManagementPage from '../pages/admin/datasets/DatasetManagementPage';
 import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
 import { rolePages } from './navigation';
 
-const userManagementPages = {
+const managementPages = {
   '/admin/users/students': <StudentManagementPage />,
   '/admin/users/professors': <ProfessorManagementPage />,
+  '/admin/datasets': <DatasetManagementPage />,
 };
 
 function createRoleRoutes(role, LoginPage) {
@@ -41,11 +43,14 @@ function createRoleRoutes(role, LoginPage) {
           { index: true, element: <Navigate to="home" replace /> },
           { path: 'home', element: <HomePage /> },
           { path: 'profile', element: <ProfilePage /> },
+          ...(role === 'admin'
+            ? [{ path: 'datasets/new', element: <Navigate to="/admin/datasets" replace /> }]
+            : []),
           ...rolePages
             .filter(page => page.role === role)
             .map(page => ({
               path: page.to.slice(`/${role}/`.length),
-              element: userManagementPages[page.to] ?? <WorkspacePage title={page.label} />,
+              element: managementPages[page.to] ?? <WorkspacePage title={page.label} />,
             })),
         ],
       },

@@ -78,7 +78,7 @@ export default function ListFilterBar({
               {searchLabel}
             </p>
           )}
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {filters}
             <SearchField
               label={searchLabel}

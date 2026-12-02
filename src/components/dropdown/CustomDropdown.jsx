@@ -20,6 +20,7 @@ export default function CustomDropdown({
   ariaLabel,
   placeholder = '선택해 주세요',
   disabled = false,
+  required = false,
   className = '',
   menuClassName = '',
 }) {
@@ -132,6 +133,7 @@ export default function CustomDropdown({
           isOpen ? 'border-primary text-text' : 'border-border text-text hover:border-light-blue'
         }`}
         role="combobox"
+        aria-required={required || undefined}
         aria-label={ariaLabel}
         aria-activedescendant={
           isOpen && highlightedIndex >= 0 ? `${dropdownId}-option-${highlightedIndex}` : undefined

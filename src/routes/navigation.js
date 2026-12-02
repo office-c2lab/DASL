@@ -63,14 +63,7 @@ export const roleNavigation = {
         { to: '/admin/users/professors', label: '교수자 관리' },
       ],
     },
-    {
-      label: '데이터셋 관리',
-      icon: Database,
-      children: [
-        { to: '/admin/datasets', label: '데이터셋 목록' },
-        { to: '/admin/datasets/new', label: '데이터셋 등록' },
-      ],
-    },
+    { to: '/admin/datasets', label: '데이터셋 관리', icon: Database },
     {
       label: '시스템 관리',
       icon: Settings,

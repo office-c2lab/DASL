@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import StatusToggle from '../../../components/forms/StatusToggle';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
+import ModalPortal from '../../../components/dialogs/ModalPortal';
 import { roleLabels } from '../../../stores/useAuthStore';
 import { formatCreatedAt, isUsernameTaken } from './userList';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
@@ -77,7 +78,7 @@ export default function UserDialog({
   }
 
   return (
-    <>
+    <ModalPortal>
       <dialog
         ref={dialogRef}
         onCancel={event => {
@@ -215,6 +216,6 @@ export default function UserDialog({
           }}
         />
       )}
-    </>
+    </ModalPortal>
   );
 }

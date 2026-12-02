@@ -5,7 +5,7 @@ export default function SearchField({ label, value, onChange, placeholder, disab
   const id = useId();
 
   return (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0 flex-1 sm:min-w-40">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>

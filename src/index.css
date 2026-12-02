@@ -20,6 +20,11 @@
 }
 
 @layer base {
+  html:has(dialog[open]) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   body {
     margin: 0;
     background: var(--color-background);

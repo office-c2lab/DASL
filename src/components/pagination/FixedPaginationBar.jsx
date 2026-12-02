@@ -16,7 +16,7 @@ export default function FixedPaginationBar({
     >
       <div
         data-pagination-bar
-        className="fixed right-0 bottom-0 left-(--dasl-sidebar-width) z-20 border-t border-border bg-surface py-3"
+        className="fixed right-[var(--modal-scrollbar-width,0px)] bottom-0 left-(--dasl-sidebar-width) z-20 border-t border-border bg-surface py-3"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-12">
           <GlassPagination

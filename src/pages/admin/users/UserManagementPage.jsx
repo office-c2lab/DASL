@@ -115,7 +115,7 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
               {rows.map(user => (
                 <tr
                   key={user.id}
-                  data-user-row
+                  data-table-row
                   onClick={event => {
                     if (!event.target.closest('button, a, input')) setSelectedUser(user);
                   }}

@@ -6,10 +6,11 @@ function isEmpty(value) {
 }
 
 function cellType(value) {
-  if (typeof value === 'number') return '숫자';
+  if (typeof value === 'number') return Number.isFinite(value) ? '숫자' : '문자';
   if (typeof value === 'boolean') return '논리';
   if (value instanceof Date) return '날짜';
-  if (/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(String(value).trim())) return '숫자';
+  if (/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(String(value).trim()) && Number.isFinite(Number(value)))
+    return '숫자';
   return '문자';
 }
 
@@ -34,22 +35,85 @@ export function profileTable(table) {
     const types = new Set(filled.map(cellType));
     const numeric = filled.filter(value => cellType(value) === '숫자').map(Number);
     const type = types.size === 1 ? [...types][0] : types.size ? '혼합' : '값 없음';
+    const unique = new Set(
+      filled.map(value => (value instanceof Date ? value.toISOString() : String(value)))
+    ).size;
+    let distribution;
+    const min = numeric.reduce((a, b) => Math.min(a, b), Infinity);
+    const max = numeric.reduce((a, b) => Math.max(a, b), -Infinity);
+    if (type === '숫자') {
+      const bins = min === max ? 1 : 8;
+      const scale = Math.max(1, Math.abs(min), Math.abs(max));
+      const formatBound = fraction =>
+        (min * (1 - fraction) + max * fraction).toLocaleString('ko-KR', {
+          maximumSignificantDigits: 5,
+        });
+      distribution = Array.from({ length: bins }, (_, bin) => ({
+        label:
+          bins === 1
+            ? String(min)
+            : `${formatBound(bin / bins)} ~ ${formatBound((bin + 1) / bins)}`,
+        count: 0,
+      }));
+      for (const value of numeric) {
+        const bin =
+          bins === 1
+            ? 0
+            : Math.min(
+                bins - 1,
+                Math.floor(((value / scale - min / scale) / (max / scale - min / scale)) * bins)
+              );
+        distribution[bin].count += 1;
+      }
+    } else {
+      const counts = new Map();
+      filled.forEach(value => {
+        const label = value instanceof Date ? value.toISOString() : String(value);
+        counts.set(label, (counts.get(label) || 0) + 1);
+      });
+      const ordered = [...counts].sort((a, b) => b[1] - a[1]);
+      distribution = ordered
+        .slice(0, 8)
+        .map(([label, count]) => ({ label: label.slice(0, 100), count }));
+      if (ordered.length > 8)
+        distribution.push({
+          label: '기타',
+          count: ordered.slice(8).reduce((sum, entry) => sum + entry[1], 0),
+        });
+    }
     return {
       name,
-      type,
+      type: type === '숫자' ? (numeric.every(Number.isInteger) ? '정수' : '실수') : type,
+      duplicates: filled.length - unique,
+      distribution,
       missing: values.length - filled.length,
-      unique: new Set(
-        filled.map(value => (value instanceof Date ? value.toISOString() : String(value)))
-      ).size,
-      min: type === '숫자' ? numeric.reduce((a, b) => Math.min(a, b), Infinity) : null,
-      max: type === '숫자' ? numeric.reduce((a, b) => Math.max(a, b), -Infinity) : null,
-      mean: type === '숫자' ? numeric.reduce((a, b) => a + b, 0) / numeric.length : null,
+      unique,
+      min: type === '숫자' ? min : null,
+      max: type === '숫자' ? max : null,
+      mean:
+        type === '숫자' ? numeric.reduce((sum, value) => sum + value / numeric.length, 0) : null,
     };
   });
   return {
     columns,
     rowCount: rows.length,
     columnCount: columns.length,
+    duplicateRows:
+      rows.length -
+      new Set(
+        rows.map(row =>
+          JSON.stringify(
+            columns.map((_, index) => {
+              const value = row[index];
+              return isEmpty(value)
+                ? ''
+                : value instanceof Date
+                  ? value.toISOString()
+                  : String(value);
+            })
+          )
+        )
+      ).size,
     profiles,
     preview: rows.slice(0, PREVIEW_ROWS).map(row =>
       columns.map((_, index) => {

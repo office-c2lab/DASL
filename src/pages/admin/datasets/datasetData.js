@@ -53,7 +53,7 @@ export const initialDatasets = [
   source: '',
   fileFormat: '',
   scope: 'public',
-  missions: [],
+  missions: getMockDatasetMissions(dataset.id),
   versions: [],
   currentVersionId: null,
 }));
@@ -136,3 +136,4 @@ export function getDatasetScope(role) {
   if (role === 'professor') return 'professor';
   throw new Error('데이터셋 등록 권한이 없습니다.');
 }
+import { getMockDatasetMissions } from './datasetMockMissions';

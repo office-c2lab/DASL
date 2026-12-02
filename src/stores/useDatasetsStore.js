@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getMockDatasetMissions } from '../pages/admin/datasets/datasetMockMissions';
 import {
   initialDatasets,
   makeVersion,
@@ -7,12 +8,30 @@ import {
 } from '../pages/admin/datasets/datasetData';
 
 const storageKey = 'dasl.datasets';
+const storageVersion = 1;
 function readDatasets() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
-    return (Array.isArray(saved?.state?.datasets) ? saved.state.datasets : initialDatasets).map(
-      normalizeDataset
+    const hasSavedDatasets = Array.isArray(saved?.state?.datasets);
+    const needsMigration = hasSavedDatasets && (saved.version ?? 0) < storageVersion;
+    const datasets = (hasSavedDatasets ? saved.state.datasets : initialDatasets).map(dataset =>
+      normalizeDataset(
+        needsMigration && !dataset.missions?.length
+          ? { ...dataset, missions: getMockDatasetMissions(dataset.id) }
+          : dataset
+      )
     );
+    if (needsMigration) {
+      try {
+        sessionStorage.setItem(
+          storageKey,
+          JSON.stringify({ state: { datasets }, version: storageVersion })
+        );
+      } catch {
+        /* Retain loaded records when migration cannot be persisted. */
+      }
+    }
+    return datasets;
   } catch {
     return initialDatasets.map(normalizeDataset);
   }
@@ -22,7 +41,10 @@ export const useDatasetsStore = create((set, get) => {
   function commit(transform) {
     const datasets = transform(get().datasets);
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify({ state: { datasets }, version: 0 }));
+      sessionStorage.setItem(
+        storageKey,
+        JSON.stringify({ state: { datasets }, version: storageVersion })
+      );
     } catch {
       throw new Error('데이터를 저장할 수 없습니다. 브라우저 저장 공간을 확인해 주세요.');
     }

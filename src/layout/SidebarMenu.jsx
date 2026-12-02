@@ -14,7 +14,7 @@ function MenuLink({ item, child = false, flyout = false, onClick }) {
   return (
     <NavLink
       to={item.to}
-      end
+      end={item.end ?? true}
       title={item.label}
       aria-label={item.label}
       onClick={onClick}

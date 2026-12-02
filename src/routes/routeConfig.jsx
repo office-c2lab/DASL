@@ -12,6 +12,7 @@ import ProfilePage from '../pages/profile/ProfilePage';
 import StudentManagementPage from '../pages/admin/users/student/StudentManagementPage';
 import ProfessorManagementPage from '../pages/admin/users/professor/ProfessorManagementPage';
 import DatasetManagementPage from '../pages/admin/datasets/DatasetManagementPage';
+import DatasetDetailPage from '../pages/admin/datasets/DatasetDetailPage';
 import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
@@ -44,7 +45,10 @@ function createRoleRoutes(role, LoginPage) {
           { path: 'home', element: <HomePage /> },
           { path: 'profile', element: <ProfilePage /> },
           ...(role === 'admin'
-            ? [{ path: 'datasets/new', element: <Navigate to="/admin/datasets" replace /> }]
+            ? [
+                { path: 'datasets/new', element: <Navigate to="/admin/datasets" replace /> },
+                { path: 'datasets/:datasetId', element: <DatasetDetailPage /> },
+              ]
             : []),
           ...rolePages
             .filter(page => page.role === role)

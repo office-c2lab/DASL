@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Database } from 'lucide-react';
 import { toast } from 'sonner';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
@@ -9,26 +10,30 @@ import useAdaptiveRowsPerPage from '../../../hooks/useAdaptiveRowsPerPage';
 import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import { datasetCategories, datasetTypes, filterDatasets, formatDatasetDate } from './datasetData';
 import DatasetDialog from './DatasetDialog';
-import { useAuthStore } from '../../../stores/useAuthStore';
 
 export default function DatasetManagementPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const restored = location.state?.datasetListState;
   const { containerRef, rowsPerPage, reserveHeight } = useAdaptiveRowsPerPage();
-  const actor = useAuthStore(state => state.name);
-  const deleteDataset = useDatasetsStore(state => state.deleteDataset);
-  const addVersion = useDatasetsStore(state => state.addVersion);
-  const restoreVersion = useDatasetsStore(state => state.restoreVersion);
   const datasets = useDatasetsStore(state => state.datasets);
   const addDataset = useDatasetsStore(state => state.addDataset);
-  const updateDataset = useDatasetsStore(state => state.updateDataset);
   const toggleDataset = useDatasetsStore(state => state.toggleDataset);
-  const [filters, setFilters] = useState({ category: '', type: '', status: '' });
-  const [searchInput, setSearchInput] = useState('');
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
-  const [dialog, setDialog] = useState(null);
-  const selectedDataset = dialog?.dataset
-    ? datasets.find(item => item.id === dialog.dataset.id)
-    : undefined;
+  const [filters, setFilters] = useState(
+    restored?.filters ?? { category: '', type: '', status: '' }
+  );
+  const [searchInput, setSearchInput] = useState(restored?.searchInput ?? '');
+  const [query, setQuery] = useState(restored?.query ?? '');
+  const [page, setPage] = useState(restored?.page ?? 1);
+  const [registrationOpen, setRegistrationOpen] = useState(false);
+  const listState = { datasetListState: { filters, searchInput, query, page } };
+  function rememberList() {
+    navigate(location.pathname, { replace: true, state: listState });
+  }
+  function openDetails(dataset) {
+    rememberList();
+    navigate(`/admin/datasets/${encodeURIComponent(dataset.id)}`, { state: listState });
+  }
   const filtered = filterDatasets(datasets, { ...filters, query });
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
   const currentPage = Math.min(page, totalPages);
@@ -59,7 +64,7 @@ export default function DatasetManagementPage() {
         searchLabel="데이터셋 검색"
         showSearchLabel={false}
         placeholder="이름, 출처, 등록자 검색"
-        onAdd={() => setDialog({})}
+        onAdd={() => setRegistrationOpen(true)}
         addLabel="데이터셋 등록"
         filters={[
           {
@@ -146,20 +151,29 @@ export default function DatasetManagementPage() {
                   key={dataset.id}
                   data-table-row
                   onClick={event => {
-                    if (!event.target.closest('button')) setDialog({ dataset });
+                    if (!event.target.closest('button, a')) openDetails(dataset);
                   }}
                   className="cursor-pointer hover:bg-background"
                 >
                   <td className="break-words px-5 py-2.5 font-medium text-text">
-                    <button
-                      type="button"
-                      onClick={() => setDialog({ dataset })}
-                      aria-label={`${dataset.name} 수정`}
-                      aria-haspopup="dialog"
-                      className="cursor-pointer text-left hover:text-primary"
+                    <Link
+                      to={`/admin/datasets/${encodeURIComponent(dataset.id)}`}
+                      state={listState}
+                      onClick={event => {
+                        if (
+                          !event.ctrlKey &&
+                          !event.metaKey &&
+                          !event.altKey &&
+                          !event.shiftKey &&
+                          event.button === 0
+                        )
+                          rememberList();
+                      }}
+                      aria-label={`${dataset.name} 상세 보기`}
+                      className="cursor-pointer text-left text-text hover:text-primary"
                     >
                       {dataset.name}
-                    </button>
+                    </Link>
                   </td>
                   <td className="px-5 py-2.5">{dataset.category}</td>
                   <td className="px-5 py-2.5">{dataset.type}</td>
@@ -203,19 +217,12 @@ export default function DatasetManagementPage() {
         onPageChange={setPage}
         reserveHeight={reserveHeight}
       />
-      {dialog && (
+      {registrationOpen && (
         <DatasetDialog
-          dataset={selectedDataset}
-          onClose={() => setDialog(null)}
-          onDelete={() => deleteDataset(selectedDataset.id)}
-          onAddVersion={(data, note) => addVersion(selectedDataset.id, data, actor, note)}
-          onRestoreVersion={versionId => restoreVersion(selectedDataset.id, versionId, actor)}
+          onClose={() => setRegistrationOpen(false)}
           onSave={dataset => {
-            if (dialog.dataset) updateDataset(dataset);
-            else {
-              addDataset(dataset);
-              reset();
-            }
+            addDataset(dataset);
+            reset();
           }}
         />
       )}

@@ -3,55 +3,28 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import StatusToggle from '../../../components/forms/StatusToggle';
-import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
 import ModalPortal from '../../../components/dialogs/ModalPortal';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import { useAuthStore } from '../../../stores/useAuthStore';
-import {
-  datasetCategories,
-  datasetTypes,
-  formatDatasetDate,
-  formatFileSize,
-  getDatasetScope,
-  makeVersion,
-} from './datasetData';
+import { datasetCategories, datasetTypes, getDatasetScope, makeVersion } from './datasetData';
 import DatasetFileUpload from './components/DatasetFileUpload';
-import DatasetPreview from './DatasetPreview';
-import DatasetVersions from './DatasetVersions';
-import DatasetMissions from './DatasetMissions';
 
 const inputClass =
   'h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary';
 const primaryButton =
   'inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:opacity-60';
-const tabs = [
-  { key: 'info', label: '정보 수정' },
-  { key: 'preview', label: '데이터 미리보기' },
-  { key: 'profile', label: '프로파일링' },
-  { key: 'versions', label: '버전 관리' },
-  { key: 'missions', label: '사용 미션' },
-];
 
-export default function DatasetDialog({
-  dataset,
-  onSave,
-  onDelete,
-  onAddVersion,
-  onRestoreVersion,
-  onClose,
-}) {
+export default function DatasetDialog({ dataset, onSave, onClose }) {
   const dialogRef = useRef(null);
   const role = useAuthStore(state => state.role);
   const account = useAuthStore(state => state.profile.username || state.name);
   const [category, setCategory] = useState(dataset?.category ?? '');
   const [type, setType] = useState(dataset?.type ?? '');
   const [active, setActive] = useState(dataset?.active ?? true);
-  const [tab, setTab] = useState('info');
   const [busy, setBusy] = useState(false);
   const [fileData, setFileData] = useState(null);
   const [fileReading, setFileReading] = useState(false);
   const isBusy = busy || fileReading;
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -135,11 +108,11 @@ export default function DatasetDialog({
           event.preventDefault();
           if (!isBusy) onClose();
         }}
-        className={`fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] ${dataset ? 'max-w-4xl' : 'max-w-3xl'} overflow-hidden rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40`}
+        className={`fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40`}
       >
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-6 py-4">
           <h2 id="dataset-dialog-title" className="text-lg font-semibold">
-            {dataset ? '데이터셋 관리' : '데이터셋 등록'}
+            {dataset ? '데이터셋 수정' : '데이터셋 등록'}
           </h2>
           <button
             type="button"
@@ -151,26 +124,8 @@ export default function DatasetDialog({
             <X size={20} aria-hidden="true" />
           </button>
         </header>
-        {dataset && (
-          <nav
-            aria-label="데이터셋 상세 메뉴"
-            className="flex shrink-0 gap-5 overflow-x-auto border-b border-border px-6"
-          >
-            {tabs.map(item => (
-              <button
-                key={item.key}
-                type="button"
-                aria-pressed={tab === item.key}
-                onClick={() => setTab(item.key)}
-                className={`shrink-0 cursor-pointer border-b-2 py-3 text-sm font-medium ${tab === item.key ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-text'}`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        )}
         <div className="min-h-0 overflow-y-auto px-6 py-5">
-          <form id="dataset-info-form" onSubmit={submit} hidden={tab !== 'info'}>
+          <form id="dataset-info-form" onSubmit={submit}>
             <fieldset disabled={busy} className="space-y-4">
               {!dataset && (
                 <DatasetFileUpload
@@ -294,53 +249,10 @@ export default function DatasetDialog({
                   />
                 </div>
               )}
-              {dataset && (
-                <dl className="grid grid-cols-2 gap-4 border-t border-border pt-4 text-sm sm:grid-cols-3">
-                  {[
-                    ['등록자', dataset.registeredBy],
-                    ['등록일', formatDatasetDate(dataset.createdAt)],
-                    ['버전', dataset.version ? `v${dataset.version}` : '미등록'],
-                    ['파일 크기', formatFileSize(dataset.fileSize)],
-                    ['파일 형식', dataset.fileFormat || '미등록'],
-                    [
-                      '행·열 개수',
-                      dataset.rowCount !== null && dataset.rowCount !== undefined
-                        ? `${dataset.rowCount}행 · ${dataset.columnCount}열`
-                        : '미등록',
-                    ],
-                    ['소유 범위', dataset.scope === 'public' ? '공용' : '교수자 소유'],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <dt className="text-muted">{label}</dt>
-                      <dd className="mt-1">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
             </fieldset>
           </form>
-          {dataset && tab === 'preview' && <DatasetPreview dataset={dataset} />}
-          {dataset && tab === 'profile' && <DatasetPreview dataset={dataset} profiling />}
-          {dataset && tab === 'versions' && (
-            <DatasetVersions
-              dataset={dataset}
-              onAddVersion={onAddVersion}
-              onRestoreVersion={onRestoreVersion}
-            />
-          )}
-          {dataset && tab === 'missions' && <DatasetMissions dataset={dataset} />}
         </div>
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-background px-6 py-4">
-          {dataset && (
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              disabled={isBusy}
-              className="h-9 cursor-pointer rounded-lg bg-error px-4 text-sm font-semibold text-surface hover:bg-error/90"
-            >
-              삭제
-            </button>
-          )}
           <div className="ml-auto flex gap-2">
             <button
               type="button"
@@ -348,37 +260,19 @@ export default function DatasetDialog({
               disabled={isBusy}
               className={secondaryButtonClass}
             >
-              {tab === 'info' ? '취소' : '닫기'}
+              취소
             </button>
-            {tab === 'info' && (
-              <button
-                type="submit"
-                form="dataset-info-form"
-                disabled={isBusy}
-                className={primaryButton}
-              >
-                {fileReading ? '파일 검증 중' : busy ? '저장 중' : dataset ? '저장' : '등록'}
-              </button>
-            )}
+            <button
+              type="submit"
+              form="dataset-info-form"
+              disabled={isBusy}
+              className={primaryButton}
+            >
+              {fileReading ? '파일 검증 중' : busy ? '저장 중' : dataset ? '저장' : '등록'}
+            </button>
           </div>
         </footer>
       </dialog>
-      {confirmDelete && (
-        <DeleteConfirmDialog
-          name={dataset.name}
-          entityLabel="데이터셋"
-          onCancel={() => setConfirmDelete(false)}
-          onConfirm={() => {
-            try {
-              onDelete();
-              toast.success('데이터셋이 삭제되었습니다.');
-              onClose();
-            } catch (error) {
-              toast.error(error.message);
-            }
-          }}
-        />
-      )}
     </ModalPortal>
   );
 }

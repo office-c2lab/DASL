@@ -17,7 +17,7 @@ export default function Header() {
     pageTitles[pathname] ?? rolePages.find(page => page.to === pathname)?.label ?? 'DASL';
 
   return (
-    <header className="flex h-16 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-8">
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-8">
       <div className="flex min-w-0 items-center gap-3">
         <p className="shrink-0 text-sm font-semibold text-text">{title}</p>
         <p className="hidden truncate text-xs text-muted sm:block">

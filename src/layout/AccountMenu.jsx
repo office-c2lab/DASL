@@ -89,7 +89,8 @@ export default function AccountMenu() {
         aria-controls={open ? id : undefined}
         className="sidebar-account-link flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-soft-blue hover:text-primary"
       >
-        <MoreHorizontal size={20} aria-hidden="true" />
+        <MoreHorizontal size={20} className="sidebar-account-more" aria-hidden="true" />
+        <UserRound size={20} className="sidebar-account-avatar" aria-hidden="true" />
       </button>
       {open &&
         createPortal(

@@ -4,7 +4,8 @@ import { ArrowLeft } from 'lucide-react';
 import PageActionBar from '../../../layout/PageActionBar';
 import { toast } from 'sonner';
 import { useDatasetsStore } from '../../../stores/useDatasetsStore';
-import { useAuthStore } from '../../../stores/useAuthStore';
+import useDatasetAccess from '../../../hooks/useDatasetAccess';
+import { canManageDataset, canViewDataset } from './datasetAccess';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import { formatDatasetDate, formatFileSize, formatVersion } from './datasetData';
@@ -22,6 +23,7 @@ const tabs = [
 ];
 
 export default function DatasetDetailPage() {
+  const { actor, basePath } = useDatasetAccess();
   const { datasetId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -31,16 +33,16 @@ export default function DatasetDetailPage() {
   const deleteDataset = useDatasetsStore(state => state.deleteDataset);
   const addVersion = useDatasetsStore(state => state.addVersion);
   const restoreVersion = useDatasetsStore(state => state.restoreVersion);
-  const actor = useAuthStore(state => state.profile.username || state.name);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const tab = tabs.some(item => item.key === params.get('tab')) ? params.get('tab') : 'info';
   const listState = { datasetListState: location.state?.datasetListState };
-  if (!dataset)
+  const canManage = canManageDataset(dataset, actor);
+  if (!canViewDataset(dataset, actor))
     return (
       <section className="rounded-2xl border border-border bg-surface p-8 text-center">
         <p className="mb-4 text-muted">데이터셋을 찾을 수 없습니다.</p>
-        <Link to="/admin/datasets" state={listState} className={secondaryButtonClass}>
+        <Link to={basePath} state={listState} className={secondaryButtonClass}>
           목록으로 돌아가기
         </Link>
       </section>
@@ -92,7 +94,7 @@ export default function DatasetDetailPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <Link
-            to="/admin/datasets"
+            to={basePath}
             state={listState}
             aria-label="데이터셋 목록으로 돌아가기"
             className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary"
@@ -158,32 +160,35 @@ export default function DatasetDetailPage() {
         {tab === 'versions' && (
           <DatasetVersions
             dataset={dataset}
-            onAddVersion={(data, note) => addVersion(dataset.id, data, actor, note)}
-            onRestoreVersion={versionId => restoreVersion(dataset.id, versionId, actor)}
+            readOnly={!canManage}
+            onAddVersion={(data, note) => addVersion(dataset.id, data, note)}
+            onRestoreVersion={versionId => restoreVersion(dataset.id, versionId)}
           />
         )}
         {tab === 'missions' && <DatasetMissions dataset={dataset} />}
       </div>
-      <PageActionBar label="데이터셋 관리 작업">
-        <button
-          type="button"
-          onClick={() => setDeleting(true)}
-          className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-error px-4 text-sm font-semibold text-surface hover:bg-error/90"
-        >
-          삭제
-        </button>
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue"
-        >
-          수정
-        </button>
-      </PageActionBar>
-      {editing && (
+      {canManage && (
+        <PageActionBar label="데이터셋 관리 작업">
+          <button
+            type="button"
+            onClick={() => setDeleting(true)}
+            className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-error px-4 text-sm font-semibold text-surface hover:bg-error/90"
+          >
+            삭제
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue"
+          >
+            수정
+          </button>
+        </PageActionBar>
+      )}
+      {editing && canManage && (
         <DatasetDialog dataset={dataset} onClose={() => setEditing(false)} onSave={updateDataset} />
       )}
-      {deleting && (
+      {deleting && canManage && (
         <DeleteConfirmDialog
           name={dataset.name}
           entityLabel="데이터셋"
@@ -192,7 +197,7 @@ export default function DatasetDetailPage() {
             try {
               deleteDataset(dataset.id);
               toast.success('데이터셋이 삭제되었습니다.');
-              navigate('/admin/datasets', { state: listState, replace: true });
+              navigate(basePath, { state: listState, replace: true });
             } catch (error) {
               toast.error(error.message);
             }

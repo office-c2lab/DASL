@@ -3,16 +3,29 @@ import { toast } from 'sonner';
 import { formatDatasetDate, formatVersion } from './datasetData';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import DatasetVersionDialog from './DatasetVersionDialog';
+import VersionRestoreDialog from './VersionRestoreDialog';
 
-export default function DatasetVersions({ dataset, onAddVersion, onRestoreVersion }) {
+export default function DatasetVersions({
+  dataset,
+  onAddVersion,
+  onRestoreVersion,
+  readOnly = false,
+}) {
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [restoreTarget, setRestoreTarget] = useState(null);
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-semibold text-text">버전 이력</h2>
-        <button type="button" onClick={() => setUploadOpen(true)} className={secondaryButtonClass}>
-          새 버전 등록
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={() => setUploadOpen(true)}
+            className={secondaryButtonClass}
+          >
+            새 버전 등록
+          </button>
+        )}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-160 text-left text-sm">
@@ -47,20 +60,13 @@ export default function DatasetVersions({ dataset, onAddVersion, onRestoreVersio
                     <span className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-transparent bg-soft-blue px-4 text-sm font-semibold text-primary">
                       현재
                     </span>
+                  ) : readOnly ? (
+                    <span className="text-muted">—</span>
                   ) : (
                     <button
                       type="button"
                       className={secondaryButtonClass}
-                      onClick={() => {
-                        try {
-                          onRestoreVersion(version.id);
-                          toast.success(
-                            `${formatVersion(version)}의 데이터를 새 버전으로 복원했습니다.`
-                          );
-                        } catch (error) {
-                          toast.error(error.message);
-                        }
-                      }}
+                      onClick={() => setRestoreTarget(version)}
                     >
                       복원
                     </button>
@@ -78,8 +84,24 @@ export default function DatasetVersions({ dataset, onAddVersion, onRestoreVersio
           </tbody>
         </table>
       </div>
-      {uploadOpen && (
+      {uploadOpen && !readOnly && (
         <DatasetVersionDialog onSave={onAddVersion} onClose={() => setUploadOpen(false)} />
+      )}
+      {restoreTarget && !readOnly && (
+        <VersionRestoreDialog
+          dataset={dataset}
+          version={restoreTarget}
+          onCancel={() => setRestoreTarget(null)}
+          onConfirm={() => {
+            try {
+              onRestoreVersion(restoreTarget.id);
+              toast.success(`${formatVersion(restoreTarget)}의 데이터를 새 버전으로 복원했습니다.`);
+              setRestoreTarget(null);
+            } catch (error) {
+              toast.error(error.message || '버전을 복원할 수 없습니다.');
+            }
+          }}
+        />
       )}
     </div>
   );

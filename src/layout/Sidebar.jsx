@@ -51,13 +51,13 @@ export default function Sidebar({ collapsed, onToggle }) {
             label={`${roleLabel} 메뉴`}
             collapsed={collapsed}
           />
-          <SidebarMenu items={platformItems} label="플랫폼 안내" collapsed={collapsed} />
+          {/* <SidebarMenu items={platformItems} label="플랫폼 안내" collapsed={collapsed} /> */}
         </div>
       </div>
 
       <footer className="sidebar-footer flex shrink-0 items-center gap-3 border-t border-border px-4 py-6">
         <div
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-soft-blue text-primary"
+          className="sidebar-profile-avatar flex size-10 shrink-0 items-center justify-center rounded-full bg-soft-blue text-primary"
           title={`${roleLabel} · ${name}`}
           role="img"
           aria-label={`${roleLabel} · ${name}`}

@@ -16,7 +16,7 @@ export default function Header() {
   const title =
     pageTitles[pathname] ??
     rolePages.find(page => page.to === pathname)?.label ??
-    (pathname.startsWith('/admin/datasets/') ? '데이터셋 상세' : 'DASL');
+    (/^\/(admin|professor)\/datasets\//.test(pathname) ? '데이터셋 상세' : 'DASL');
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-8">

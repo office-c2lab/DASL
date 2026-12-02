@@ -13,6 +13,8 @@ import StudentManagementPage from '../pages/admin/users/student/StudentManagemen
 import ProfessorManagementPage from '../pages/admin/users/professor/ProfessorManagementPage';
 import DatasetManagementPage from '../pages/admin/datasets/DatasetManagementPage';
 import DatasetDetailPage from '../pages/admin/datasets/DatasetDetailPage';
+import ProfessorDatasetManagementPage from '../pages/professor/datasets/ProfessorDatasetManagementPage';
+import ProfessorDatasetDetailPage from '../pages/professor/datasets/ProfessorDatasetDetailPage';
 import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
@@ -22,6 +24,7 @@ const managementPages = {
   '/admin/users/students': <StudentManagementPage />,
   '/admin/users/professors': <ProfessorManagementPage />,
   '/admin/datasets': <DatasetManagementPage />,
+  '/professor/datasets': <ProfessorDatasetManagementPage />,
 };
 
 function createRoleRoutes(role, LoginPage) {
@@ -44,10 +47,22 @@ function createRoleRoutes(role, LoginPage) {
           { index: true, element: <Navigate to="home" replace /> },
           { path: 'home', element: <HomePage /> },
           { path: 'profile', element: <ProfilePage /> },
-          ...(role === 'admin'
+          ...(['admin', 'professor'].includes(role)
             ? [
-                { path: 'datasets/new', element: <Navigate to="/admin/datasets" replace /> },
-                { path: 'datasets/:datasetId', element: <DatasetDetailPage /> },
+                { path: 'datasets/new', element: <Navigate to={`/${role}/datasets`} replace /> },
+                ...(role === 'professor'
+                  ? [
+                      {
+                        path: 'datasets/profiling',
+                        element: <Navigate to="/professor/datasets" replace />,
+                      },
+                    ]
+                  : []),
+                {
+                  path: 'datasets/:datasetId',
+                  element:
+                    role === 'professor' ? <ProfessorDatasetDetailPage /> : <DatasetDetailPage />,
+                },
               ]
             : []),
           ...rolePages

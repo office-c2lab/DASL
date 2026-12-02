@@ -32,15 +32,7 @@ export const roleNavigation = {
   ],
   professor: [
     { to: '/professor/home', label: '홈', icon: House },
-    {
-      label: '데이터셋 관리',
-      icon: Database,
-      children: [
-        { to: '/professor/datasets', label: '데이터셋 목록' },
-        { to: '/professor/datasets/new', label: '데이터셋 등록' },
-        { to: '/professor/datasets/profiling', label: '프로파일링 결과' },
-      ],
-    },
+    { to: '/professor/datasets', label: '데이터셋 관리', icon: Database, end: false },
     {
       label: '미션 관리',
       icon: BookOpen,

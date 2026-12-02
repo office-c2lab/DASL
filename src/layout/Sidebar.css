@@ -31,6 +31,18 @@
 
 .sidebar-account-link {
   margin-left: auto;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.sidebar-account-avatar {
+  display: none;
+}
+
+.dasl-sidebar.is-collapsed .sidebar-account-link:hover {
+  background: var(--color-primary);
+  color: var(--color-surface);
 }
 
 .sidebar-flyout {
@@ -72,6 +84,19 @@
 
   .is-collapsed .sidebar-account-link {
     margin-inline: auto;
+    width: 40px;
+    height: 40px;
+    background: var(--color-soft-blue);
+    color: var(--color-primary);
+  }
+
+  .is-collapsed .sidebar-profile-avatar,
+  .is-collapsed .sidebar-account-more {
+    display: none;
+  }
+
+  .is-collapsed .sidebar-account-avatar {
+    display: block;
   }
 }
 
@@ -115,5 +140,23 @@
 
   .sidebar-account-link {
     margin-inline: auto;
+    width: 40px;
+    height: 40px;
+    background: var(--color-soft-blue);
+    color: var(--color-primary);
+  }
+
+  .sidebar-profile-avatar,
+  .sidebar-account-more {
+    display: none;
+  }
+
+  .sidebar-account-avatar {
+    display: block;
+  }
+
+  .sidebar-account-link:hover {
+    background: var(--color-primary);
+    color: var(--color-surface);
   }
 }

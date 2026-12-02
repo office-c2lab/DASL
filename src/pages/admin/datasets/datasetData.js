@@ -1,5 +1,15 @@
+import { getMockDatasetMissions } from './datasetMockMissions';
+
 export const datasetCategories = ['인구', '교통', '보건', '환경', '경제'];
 export const datasetTypes = ['공공', '합성', '반출 승인 집계 데이터'];
+
+export const exampleDatasetOwners = {
+  population: { ownerRole: 'admin', ownerAccount: 'admin01', scope: 'public' },
+  traffic: { ownerRole: 'admin', ownerAccount: 'admin01', scope: 'public' },
+  patients: { ownerRole: 'professor', ownerAccount: 'professor01', scope: 'professor' },
+  waste: { ownerRole: 'professor', ownerAccount: 'professor02', scope: 'professor' },
+  consumption: { ownerRole: 'professor', ownerAccount: 'professor03', scope: 'professor' },
+};
 
 // Initial records supplied in the dataset management reference.
 export const initialDatasets = [
@@ -52,7 +62,7 @@ export const initialDatasets = [
   ...dataset,
   source: '',
   fileFormat: '',
-  scope: 'public',
+  ...exampleDatasetOwners[dataset.id],
   missions: getMockDatasetMissions(dataset.id),
   versions: [],
   currentVersionId: null,
@@ -99,7 +109,9 @@ export function normalizeDataset(dataset) {
     columnCount: dataset.columnCount ?? current?.columnCount ?? null,
     version: dataset.version ?? (current ? (current.version ?? `${current.number}.0`) : null),
     fileFormat: dataset.fileFormat ?? '',
-    scope: dataset.scope ?? 'public',
+    scope: dataset.scope ?? (dataset.ownerRole === 'professor' ? 'professor' : 'public'),
+    ownerRole: dataset.ownerRole ?? (dataset.scope === 'professor' ? 'professor' : 'admin'),
+    ownerAccount: dataset.ownerAccount ?? dataset.registeredAccount ?? '',
     missions: dataset.missions ?? [],
     versions: dataset.versions ?? [],
     currentVersionId: dataset.currentVersionId ?? null,
@@ -136,4 +148,3 @@ export function getDatasetScope(role) {
   if (role === 'professor') return 'professor';
   throw new Error('데이터셋 등록 권한이 없습니다.');
 }
-import { getMockDatasetMissions } from './datasetMockMissions';

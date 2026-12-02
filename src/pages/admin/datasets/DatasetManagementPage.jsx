@@ -10,8 +10,11 @@ import useAdaptiveRowsPerPage from '../../../hooks/useAdaptiveRowsPerPage';
 import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import { datasetCategories, datasetTypes, filterDatasets, formatDatasetDate } from './datasetData';
 import DatasetDialog from './DatasetDialog';
+import useDatasetAccess from '../../../hooks/useDatasetAccess';
+import { canManageDataset, canViewDataset, ownsDataset } from './datasetAccess';
 
 export default function DatasetManagementPage() {
+  const { actor, basePath, isProfessor } = useDatasetAccess();
   const location = useLocation();
   const navigate = useNavigate();
   const restored = location.state?.datasetListState;
@@ -25,16 +28,24 @@ export default function DatasetManagementPage() {
   const [searchInput, setSearchInput] = useState(restored?.searchInput ?? '');
   const [query, setQuery] = useState(restored?.query ?? '');
   const [page, setPage] = useState(restored?.page ?? 1);
+  const [scope, setScope] = useState(restored?.scope ?? 'all');
   const [registrationOpen, setRegistrationOpen] = useState(false);
-  const listState = { datasetListState: { filters, searchInput, query, page } };
+  const listState = { datasetListState: { filters, searchInput, query, page, scope } };
   function rememberList() {
     navigate(location.pathname, { replace: true, state: listState });
   }
   function openDetails(dataset) {
     rememberList();
-    navigate(`/admin/datasets/${encodeURIComponent(dataset.id)}`, { state: listState });
+    navigate(`${basePath}/${encodeURIComponent(dataset.id)}`, { state: listState });
   }
-  const filtered = filterDatasets(datasets, { ...filters, query });
+  const visibleDatasets = datasets.filter(
+    dataset =>
+      canViewDataset(dataset, actor) &&
+      (!isProfessor ||
+        scope === 'all' ||
+        (scope === 'public' ? dataset.scope === 'public' : ownsDataset(dataset, actor)))
+  );
+  const filtered = filterDatasets(visibleDatasets, { ...filters, query });
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
   const currentPage = Math.min(page, totalPages);
   const rows = filtered.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage);
@@ -45,6 +56,7 @@ export default function DatasetManagementPage() {
   }
 
   function reset() {
+    setScope('all');
     setFilters({ category: '', type: '', status: '' });
     setSearchInput('');
     setQuery('');
@@ -54,6 +66,20 @@ export default function DatasetManagementPage() {
   return (
     <section aria-label="데이터셋 관리" className="space-y-6">
       <ListFilterBar
+        categories={
+          isProfessor
+            ? [
+                { key: 'all', label: '전체' },
+                { key: 'public', label: '공용 데이터셋' },
+                { key: 'mine', label: '내 데이터셋' },
+              ]
+            : []
+        }
+        activeCategory={scope}
+        onCategoryChange={value => {
+          setScope(value);
+          setPage(1);
+        }}
         value={searchInput}
         onValueChange={setSearchInput}
         onSearch={value => {
@@ -157,7 +183,7 @@ export default function DatasetManagementPage() {
                 >
                   <td className="break-words px-5 py-2.5 font-medium text-text">
                     <Link
-                      to={`/admin/datasets/${encodeURIComponent(dataset.id)}`}
+                      to={`${basePath}/${encodeURIComponent(dataset.id)}`}
                       state={listState}
                       onClick={event => {
                         if (
@@ -182,6 +208,7 @@ export default function DatasetManagementPage() {
                   <td className="px-5 py-2.5">
                     <StatusToggle
                       checked={dataset.active}
+                      disabled={!canManageDataset(dataset, actor)}
                       showState={false}
                       label={`${dataset.name} 활성 상태`}
                       onChange={() => {
@@ -223,6 +250,7 @@ export default function DatasetManagementPage() {
           onSave={dataset => {
             addDataset(dataset);
             reset();
+            if (isProfessor) setScope('mine');
           }}
         />
       )}

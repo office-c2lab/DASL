@@ -1,4 +1,5 @@
 import { getMockDatasetMissions } from './datasetMockMissions';
+import { institutionKey } from './datasetInstitutions';
 
 export const datasetCategories = ['인구', '교통', '보건', '환경', '경제'];
 export const datasetTypes = ['공공', '합성', '반출 승인 집계 데이터'];
@@ -68,14 +69,19 @@ export const initialDatasets = [
   currentVersionId: null,
 }));
 
-export function filterDatasets(datasets, { category = '', type = '', status = '', query = '' }) {
+export function filterDatasets(
+  datasets,
+  { category = '', source = '', type = '', status = '', query = '' }
+) {
   const keyword = query.trim().toLocaleLowerCase('ko-KR');
   return datasets.filter(
     dataset =>
       (!category || dataset.category === category) &&
+      (!source || institutionKey(dataset.source) === institutionKey(source)) &&
       (!type || dataset.type === type) &&
       (!status || dataset.active === (status === 'active')) &&
       (!keyword ||
+        institutionKey(dataset.source).includes(institutionKey(keyword)) ||
         [dataset.name, dataset.source, dataset.registeredBy].some(value =>
           String(value ?? '')
             .toLocaleLowerCase('ko-KR')

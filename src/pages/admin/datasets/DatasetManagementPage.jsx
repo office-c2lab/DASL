@@ -12,6 +12,7 @@ import { datasetCategories, datasetTypes, filterDatasets, formatDatasetDate } fr
 import DatasetDialog from './DatasetDialog';
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
 import { canManageDataset, canViewDataset, ownsDataset } from './datasetAccess';
+import { getDatasetInstitutions } from './datasetInstitutions';
 
 export default function DatasetManagementPage() {
   const { actor, basePath, isProfessor } = useDatasetAccess();
@@ -22,9 +23,13 @@ export default function DatasetManagementPage() {
   const datasets = useDatasetsStore(state => state.datasets);
   const addDataset = useDatasetsStore(state => state.addDataset);
   const toggleDataset = useDatasetsStore(state => state.toggleDataset);
-  const [filters, setFilters] = useState(
-    restored?.filters ?? { category: '', type: '', status: '' }
-  );
+  const [filters, setFilters] = useState({
+    category: '',
+    source: '',
+    type: '',
+    status: '',
+    ...restored?.filters,
+  });
   const [searchInput, setSearchInput] = useState(restored?.searchInput ?? '');
   const [query, setQuery] = useState(restored?.query ?? '');
   const [page, setPage] = useState(restored?.page ?? 1);
@@ -38,12 +43,13 @@ export default function DatasetManagementPage() {
     rememberList();
     navigate(`${basePath}/${encodeURIComponent(dataset.id)}`, { state: listState });
   }
-  const visibleDatasets = datasets.filter(
+  const accessibleDatasets = datasets.filter(dataset => canViewDataset(dataset, actor));
+  const institutions = getDatasetInstitutions(accessibleDatasets);
+  const visibleDatasets = accessibleDatasets.filter(
     dataset =>
-      canViewDataset(dataset, actor) &&
-      (!isProfessor ||
-        scope === 'all' ||
-        (scope === 'public' ? dataset.scope === 'public' : ownsDataset(dataset, actor)))
+      !isProfessor ||
+      scope === 'all' ||
+      (scope === 'public' ? dataset.scope === 'public' : ownsDataset(dataset, actor))
   );
   const filtered = filterDatasets(visibleDatasets, { ...filters, query });
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
@@ -57,7 +63,7 @@ export default function DatasetManagementPage() {
 
   function reset() {
     setScope('all');
-    setFilters({ category: '', type: '', status: '' });
+    setFilters({ category: '', source: '', type: '', status: '' });
     setSearchInput('');
     setQuery('');
     setPage(1);
@@ -100,6 +106,12 @@ export default function DatasetManagementPage() {
             options: datasetCategories.map(value => ({ value, label: value })),
           },
           {
+            key: 'source',
+            label: '출처 기관',
+            all: '전체 기관',
+            options: institutions.map(value => ({ value, label: value })),
+          },
+          {
             key: 'type',
             label: '유형',
             all: '전체 유형',
@@ -121,7 +133,10 @@ export default function DatasetManagementPage() {
             value={filters[filter.key]}
             onChange={value => changeFilter(filter.key, value)}
             options={[{ value: '', label: filter.all }, ...filter.options]}
-            className="w-full shrink-0 sm:w-28"
+            className={
+              filter.key === 'source' ? 'w-full shrink-0 sm:w-40' : 'w-full shrink-0 sm:w-28'
+            }
+            menuClassName={filter.key === 'source' ? 'sm:w-64' : ''}
           />
         ))}
       />

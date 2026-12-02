@@ -8,6 +8,11 @@ import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { datasetCategories, datasetTypes, getDatasetScope, makeVersion } from './datasetData';
 import DatasetFileUpload from './components/DatasetFileUpload';
+import DatasetInstitutionField from './components/DatasetInstitutionField';
+import { useDatasetsStore } from '../../../stores/useDatasetsStore';
+import useDatasetAccess from '../../../hooks/useDatasetAccess';
+import { canViewDataset } from './datasetAccess';
+import { getDatasetInstitutions } from './datasetInstitutions';
 
 const inputClass =
   'h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary';
@@ -16,6 +21,9 @@ const primaryButton =
 
 export default function DatasetDialog({ dataset, onSave, onClose }) {
   const dialogRef = useRef(null);
+  const { actor } = useDatasetAccess();
+  const datasets = useDatasetsStore(state => state.datasets);
+  const institutions = getDatasetInstitutions(datasets.filter(item => canViewDataset(item, actor)));
   const role = useAuthStore(state => state.role);
   const account = useAuthStore(state => state.profile.username || state.name);
   const [category, setCategory] = useState(dataset?.category ?? '');
@@ -45,8 +53,8 @@ export default function DatasetDialog({ dataset, onSave, onClose }) {
     }
     const source = String(values.get('source')).trim();
     if (!source) {
-      form.elements.namedItem('source').setCustomValidity('출처를 입력해 주세요.');
-      form.reportValidity();
+      toast.error('출처 기관을 선택하거나 입력해 주세요.');
+      form.querySelector('[aria-label="출처 기관"]')?.focus();
       return;
     }
     if (!category || !type) {
@@ -192,23 +200,11 @@ export default function DatasetDialog({ dataset, onSave, onClose }) {
                   />
                 </div>
               </div>
-              <div>
-                <label htmlFor="dataset-source" className="mb-2 block text-sm font-medium">
-                  출처{' '}
-                  <span className="text-error" aria-hidden="true">
-                    *
-                  </span>
-                </label>
-                <input
-                  id="dataset-source"
-                  name="source"
-                  required
-                  onChange={event => event.target.setCustomValidity('')}
-                  defaultValue={dataset?.source ?? ''}
-                  placeholder="데이터 제공 기관"
-                  className={inputClass}
-                />
-              </div>
+              <DatasetInstitutionField
+                initialValue={dataset?.source ?? ''}
+                institutions={institutions}
+                disabled={isBusy}
+              />
               <div>
                 <label htmlFor="dataset-source-url" className="mb-2 block text-sm font-medium">
                   출처 URL <span className="text-muted">(선택)</span>

@@ -3,6 +3,10 @@ import { useAuthStore } from './useAuthStore';
 import { canManageDataset, getDatasetActor } from '../pages/admin/datasets/datasetAccess';
 import { getMockDatasetMissions } from '../pages/admin/datasets/datasetMockMissions';
 import {
+  normalizeDatasetInstitutions,
+  resolveInstitutionName,
+} from '../pages/admin/datasets/datasetInstitutions';
+import {
   initialDatasets,
   exampleDatasetOwners,
   getDatasetScope,
@@ -12,27 +16,30 @@ import {
 } from '../pages/admin/datasets/datasetData';
 
 const storageKey = 'dasl.datasets';
-const storageVersion = 2;
+const storageVersion = 3;
 function readDatasets() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
     const hasSavedDatasets = Array.isArray(saved?.state?.datasets);
     const needsMigration = hasSavedDatasets && (saved.version ?? 0) < storageVersion;
-    const datasets = (hasSavedDatasets ? saved.state.datasets : initialDatasets).map(dataset => {
-      let updated = dataset;
-      if (hasSavedDatasets && (saved.version ?? 0) < 1 && !dataset.missions?.length) {
-        updated = { ...updated, missions: getMockDatasetMissions(dataset.id) };
-      }
-      if (
-        needsMigration &&
-        !dataset.ownerRole &&
-        !dataset.ownerAccount &&
-        exampleDatasetOwners[dataset.id]
-      ) {
-        updated = { ...updated, ...exampleDatasetOwners[dataset.id] };
-      }
-      return normalizeDataset(updated);
-    });
+    const datasets = normalizeDatasetInstitutions(
+      (hasSavedDatasets ? saved.state.datasets : initialDatasets).map(dataset => {
+        let updated = dataset;
+        if (hasSavedDatasets && (saved.version ?? 0) < 1 && !dataset.missions?.length) {
+          updated = { ...updated, missions: getMockDatasetMissions(dataset.id) };
+        }
+        if (
+          hasSavedDatasets &&
+          (saved.version ?? 0) < 2 &&
+          !dataset.ownerRole &&
+          !dataset.ownerAccount &&
+          exampleDatasetOwners[dataset.id]
+        ) {
+          updated = { ...updated, ...exampleDatasetOwners[dataset.id] };
+        }
+        return normalizeDataset(updated);
+      })
+    );
     if (needsMigration) {
       try {
         sessionStorage.setItem(
@@ -80,12 +87,14 @@ export const useDatasetsStore = create((set, get) => {
         throw new Error('이미 등록된 데이터셋입니다.');
       const owned = normalizeDataset({
         ...dataset,
+        source: resolveInstitutionName(dataset.source, get().datasets),
         scope: getDatasetScope(actor.role),
         ownerRole: actor.role,
         ownerAccount: actor.account,
         registeredBy: actor.account,
         registeredAccount: actor.account,
       });
+      if (!owned.source) throw new Error('출처 기관을 입력해 주세요.');
       commit(items => [owned, ...items]);
     },
     updateDataset: changes => {
@@ -95,6 +104,10 @@ export const useDatasetsStore = create((set, get) => {
           .filter(key => Object.hasOwn(changes, key))
           .map(key => [key, changes[key]])
       );
+      if (Object.hasOwn(editable, 'source')) {
+        editable.source = resolveInstitutionName(editable.source, get().datasets);
+        if (!editable.source) throw new Error('출처 기관을 입력해 주세요.');
+      }
       commit(items =>
         items.map(item =>
           item.id === changes.id ? normalizeDataset({ ...item, ...editable }) : item

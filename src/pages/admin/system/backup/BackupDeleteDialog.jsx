@@ -2,7 +2,7 @@ import BackupDialog from './BackupDialog';
 import { formatBackupDate } from './backupData';
 import { formatFileSize } from '../../datasets/datasetData';
 
-export default function BackupDeleteDialog({ record, onCancel, onConfirm }) {
+export default function BackupDeleteDialog({ record, onCancel, onConfirm, deleteReason = '' }) {
   return (
     <BackupDialog
       title="백업 삭제"
@@ -12,6 +12,7 @@ export default function BackupDeleteDialog({ record, onCancel, onConfirm }) {
       onClose={onCancel}
       onSubmit={onConfirm}
       actionLabel="삭제"
+      actionDisabled={Boolean(deleteReason)}
     >
       <p>선택한 백업을 삭제하시겠습니까?</p>
       <dl className="space-y-3 rounded-xl bg-background p-4">
@@ -29,6 +30,7 @@ export default function BackupDeleteDialog({ record, onCancel, onConfirm }) {
       <p className="text-error">
         삭제된 백업 파일은 복구할 수 없습니다. 현재 운영 중인 데이터에는 영향을 주지 않습니다.
       </p>
+      {deleteReason && <p className="text-error">{deleteReason}</p>}
     </BackupDialog>
   );
 }

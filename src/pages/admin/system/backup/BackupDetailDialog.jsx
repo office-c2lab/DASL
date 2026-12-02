@@ -11,6 +11,7 @@ export default function BackupDetailDialog({
   onRetry,
   onDelete,
   operationRunning,
+  deleteReason = '',
 }) {
   const isBackup = kind === 'backups';
   const terminal = ['completed', 'failed'].includes(record.status);
@@ -38,7 +39,9 @@ export default function BackupDetailDialog({
           <button
             type="button"
             onClick={onDelete}
-            className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-error px-4 text-sm font-semibold text-surface hover:bg-error/90"
+            disabled={Boolean(deleteReason)}
+            title={deleteReason || undefined}
+            className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-error px-4 text-sm font-semibold text-surface hover:bg-error/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             삭제
           </button>
@@ -75,6 +78,9 @@ export default function BackupDetailDialog({
           </div>
         ))}
       </dl>
+      {isBackup && terminal && deleteReason && (
+        <p className="text-sm text-warning">{deleteReason}</p>
+      )}
       {record.status === 'failed' && (
         <div className="space-y-2 rounded-lg bg-background p-4">
           <p className="font-medium text-error">실패 사유</p>

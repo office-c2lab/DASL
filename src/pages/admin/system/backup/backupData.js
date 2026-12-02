@@ -178,6 +178,36 @@ export function isBackupOperationRunning(records) {
   return records.some(row => ['running', 'queued'].includes(row.status) && !row.isExample);
 }
 
+export function backupDeletionReason(backup, backups, restores, operation) {
+  if (!backup) return '백업을 찾을 수 없습니다.';
+  const protectsBackup = job =>
+    job &&
+    (['running', 'queued'].includes(job.status) ||
+      (job.status === 'failed' && job.rollbackStatus !== 'completed'));
+  const protecting = [
+    operation,
+    ...restores.filter(
+      job =>
+        !job.isExample &&
+        (['running', 'queued'].includes(job.status) || job.rollbackStatus === 'running')
+    ),
+  ].find(
+    job => protectsBackup(job) && (job.backupId === backup.id || job.safetyBackupId === backup.id)
+  );
+  if (protecting?.safetyBackupId === backup.id)
+    return '복구 및 검증에 필요한 안전 백업은 삭제할 수 없습니다.';
+  if (protecting) return '복구 작업에서 사용 중인 백업은 삭제할 수 없습니다.';
+  if (!['completed', 'failed'].includes(backup.status))
+    return '완료 또는 실패한 백업만 삭제할 수 있습니다.';
+  if (
+    backup.status === 'completed' &&
+    backups.filter(row => row.status === 'completed').length <= 1
+  )
+    return '마지막 정상 백업은 삭제할 수 없습니다. 새 정상 백업을 생성한 후 삭제해 주세요.';
+  if (protectsBackup(operation)) return '시스템 점검 중에는 백업을 삭제할 수 없습니다.';
+  return '';
+}
+
 export function createBackupExamples(now = new Date()) {
   const local = new Date(now.getTime() + kstOffset);
   let latest =

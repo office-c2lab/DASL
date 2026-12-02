@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { router } from '../routes/router';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useBackupsStore } from '../stores/useBackupsStore';
 import { isRestoreMaintenance, useRestoreSystemStore } from '../stores/useRestoreSystemStore';
 import MaintenancePage from '../pages/maintenance/MaintenancePage';
 import RestoreProgressDialog from '../pages/admin/system/backup/RestoreProgressDialog';
@@ -54,6 +55,20 @@ export default function RestoreSystemGate({ children }) {
     expireForRestore,
     acknowledgeRestore,
   ]);
+
+  useEffect(() => {
+    if (!operation?.id || role !== 'admin') return;
+    try {
+      useBackupsStore.getState().syncRestoreState();
+    } catch {
+      /* Keep the shared maintenance state when local history is unavailable. */
+    }
+    if (running && auth.isLoggedIn)
+      void useBackupsStore
+        .getState()
+        .resumeRestore()
+        .catch(() => {});
+  }, [operation?.id, operation?.status, running, role, auth.isLoggedIn]);
 
   function confirmResult() {
     try {

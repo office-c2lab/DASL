@@ -7,6 +7,7 @@ import FixedPaginationBar from '../../../../components/pagination/FixedPaginatio
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import useAdaptiveRowsPerPage from '../../../../hooks/useAdaptiveRowsPerPage';
 import { useBackupsStore } from '../../../../stores/useBackupsStore';
+import { useRestoreSystemStore } from '../../../../stores/useRestoreSystemStore';
 import { formatFileSize } from '../../datasets/datasetData';
 import BackupRestoreDialog from './BackupRestoreDialog';
 import BackupSettingsDialog from './BackupSettingsDialog';
@@ -22,6 +23,7 @@ import {
   isBackupOperationRunning,
   backupStatuses as statusDetails,
   restoreStatuses,
+  backupDeletionReason,
 } from './backupData';
 
 const newView = () => ({ type: '', status: '', period: '', searchInput: '', query: '', page: 1 });
@@ -33,6 +35,7 @@ export default function BackupManagementPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [busy, setBusy] = useState(false);
+  const systemOperation = useRestoreSystemStore(state => state.operation);
   const { containerRef, rowsPerPage, reserveHeight } = useAdaptiveRowsPerPage();
   const isBackup = tab !== 'restores';
   const savedView = views[tab] ?? views.backups;
@@ -51,6 +54,10 @@ export default function BackupManagementPage() {
   const selected = dialog?.id
     ? (dialog.kind === 'restores' ? restores : backups).find(row => row.id === dialog.id)
     : null;
+  const deleteReason =
+    selected && dialog.kind === 'backups'
+      ? backupDeletionReason(selected, backups, restores, systemOperation)
+      : '';
 
   function changeView(patch) {
     setViews(previous => ({ ...previous, [tab]: { ...previous[tab], ...patch } }));
@@ -351,6 +358,7 @@ export default function BackupManagementPage() {
           kind={dialog.kind}
           onClose={() => setDialog(null)}
           operationRunning={operationRunning}
+          deleteReason={deleteReason}
           onRestore={() => setDialog({ type: 'restore', id: selected.id, kind: 'backups' })}
           onRetry={() => setDialog({ type: 'backup', memo: selected.memo })}
           onDelete={() => setDialog({ type: 'delete', id: selected.id, kind: 'backups' })}
@@ -359,6 +367,7 @@ export default function BackupManagementPage() {
       {dialog?.type === 'delete' && selected && (
         <BackupDeleteDialog
           record={selected}
+          deleteReason={deleteReason}
           onCancel={() => setDialog({ type: 'detail', id: selected.id, kind: 'backups' })}
           onConfirm={() => {
             try {

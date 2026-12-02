@@ -34,6 +34,16 @@ function publicOperation(job) {
       'finishedAt',
       'restorePoint',
       'safetyBackupId',
+      'backupId',
+      'backupSnapshot',
+      'safetyBackupSnapshot',
+      'safetyBackupSize',
+      'name',
+      'type',
+      'size',
+      'actor',
+      'targets',
+      'memo',
       'rollbackStatus',
       'error',
     ].map(key => [key, job[key] ?? null])
@@ -81,3 +91,4 @@ export const useRestoreSystemStore = create((set, get) => {
 window.addEventListener('storage', event => {
   if (event.key === storageKey || event.key === null) useRestoreSystemStore.getState().refresh();
 });
+window.addEventListener('focus', () => useRestoreSystemStore.getState().refresh());

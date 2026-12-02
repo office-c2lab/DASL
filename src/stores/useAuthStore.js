@@ -1,10 +1,13 @@
 import { create } from 'zustand';
+import { isRestoreMaintenance, useRestoreSystemStore } from './useRestoreSystemStore';
 
 const sessionKey = 'dasl.previewLogin';
 const roleKey = 'dasl.previewRole';
 const nameKey = 'dasl.previewName';
 const defaultName = '사용자';
 const profileKey = 'dasl.previewProfile';
+const restoreGenerationKey = 'dasl.sessionRestoreId';
+const expiredRestoreKey = 'dasl.expiredByRestoreId';
 
 function readProfile() {
   try {
@@ -33,6 +36,8 @@ function readSession() {
       isLoggedIn,
       role: Object.hasOwn(roleLabels, savedRole) ? savedRole : 'student',
       name: sessionStorage.getItem(nameKey)?.trim() || defaultName,
+      sessionRestoreId: sessionStorage.getItem(restoreGenerationKey),
+      expiredByRestoreId: sessionStorage.getItem(expiredRestoreKey),
     };
   } catch {
     return { isLoggedIn: false, role: 'student', name: defaultName };
@@ -55,6 +60,9 @@ export const useAuthStore = create((set, get) => ({
   },
   login: (role = 'student', name = '') => {
     const selectedRole = Object.hasOwn(roleLabels, role) ? role : 'student';
+    const system = useRestoreSystemStore.getState();
+    if (selectedRole !== 'admin' && isRestoreMaintenance(system.operation))
+      throw new Error('시스템 점검 중입니다. 작업 완료 후 다시 이용해 주세요.');
     const displayName = name.trim() || defaultName;
     const previousProfile = get().profile;
     const profile = {
@@ -77,19 +85,73 @@ export const useAuthStore = create((set, get) => ({
       sessionStorage.setItem(sessionKey, 'true');
       sessionStorage.setItem(roleKey, selectedRole);
       sessionStorage.setItem(nameKey, displayName);
+      if (system.lastSuccessId) sessionStorage.setItem(restoreGenerationKey, system.lastSuccessId);
+      else sessionStorage.removeItem(restoreGenerationKey);
+      sessionStorage.removeItem(expiredRestoreKey);
     } catch {
       // Keep navigation working in memory if browser storage is unavailable.
     }
-    set({ isLoggedIn: true, role: selectedRole, name: displayName, profile });
+    set({
+      isLoggedIn: true,
+      role: selectedRole,
+      name: displayName,
+      profile,
+      sessionRestoreId: system.lastSuccessId,
+      expiredByRestoreId: null,
+    });
   },
   logout: () => {
-    for (const key of [sessionKey, roleKey, nameKey, profileKey]) {
+    for (const key of [
+      sessionKey,
+      roleKey,
+      nameKey,
+      profileKey,
+      restoreGenerationKey,
+      expiredRestoreKey,
+    ]) {
       try {
         sessionStorage.removeItem(key);
       } catch {
         // Always end the in-memory session even when storage is unavailable.
       }
     }
-    set({ isLoggedIn: false, name: defaultName, profile: {} });
+    set({
+      isLoggedIn: false,
+      name: defaultName,
+      profile: {},
+      sessionRestoreId: null,
+      expiredByRestoreId: null,
+    });
+  },
+  expireForRestore: id => {
+    const role = get().role;
+    for (const key of [sessionKey, nameKey, profileKey, restoreGenerationKey]) {
+      try {
+        sessionStorage.removeItem(key);
+      } catch {
+        /* Clear the in-memory session below. */
+      }
+    }
+    try {
+      sessionStorage.setItem(expiredRestoreKey, id);
+      sessionStorage.setItem(roleKey, role);
+    } catch {
+      /* Preserve role in memory. */
+    }
+    set({
+      isLoggedIn: false,
+      name: defaultName,
+      profile: {},
+      sessionRestoreId: null,
+      expiredByRestoreId: id,
+    });
+  },
+  acknowledgeRestore: () => {
+    try {
+      sessionStorage.removeItem(expiredRestoreKey);
+    } catch {
+      /* Update memory below. */
+    }
+    set({ expiredByRestoreId: null });
   },
 }));

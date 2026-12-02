@@ -19,6 +19,7 @@ export default function ListFilterBar({
   hint,
   onAdd,
   addLabel = '새 항목 추가',
+  addIcon: AddIcon = Plus,
   disabled = false,
   filters,
 }) {
@@ -111,7 +112,7 @@ export default function ListFilterBar({
         </form>
         {onAdd && (
           <button type="button" onClick={onAdd} disabled={disabled} className={buttonClass}>
-            <Plus size={16} aria-hidden="true" />
+            {AddIcon && <AddIcon size={16} aria-hidden="true" />}
             {addLabel}
           </button>
         )}

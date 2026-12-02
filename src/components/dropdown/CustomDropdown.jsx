@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 
 function normalizeOption(option) {
@@ -23,16 +23,74 @@ export default function CustomDropdown({
   required = false,
   className = '',
   menuClassName = '',
+  floating = false,
 }) {
   const dropdownId = useId();
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
+  const menuRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
   const normalizedOptions = useMemo(() => options.map(normalizeOption), [options]);
   const selectedIndex = normalizedOptions.findIndex(option => option.value === value);
   const selectedOption = normalizedOptions[selectedIndex];
+
+  useLayoutEffect(() => {
+    if (!isOpen || !floating) return undefined;
+    const menu = menuRef.current;
+    const trigger = triggerRef.current;
+    function positionMenu(event) {
+      if (event && menu.contains(event.target)) return;
+      const rect = trigger.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const top = viewport?.offsetTop ?? 0;
+      const left = viewport?.offsetLeft ?? 0;
+      const width = viewport?.width ?? window.innerWidth;
+      const height = viewport?.height ?? window.innerHeight;
+      const below = top + height - rect.bottom - 12;
+      const above = rect.top - top - 12;
+      const upwards = below < 240 && above > below;
+      const available = Math.max(0, upwards ? above : below);
+      const menuWidth = Math.min(rect.width, width - 16);
+      Object.assign(menu.style, {
+        inset: 'auto',
+        width: `${menuWidth}px`,
+        maxHeight: `${Math.min(240, available)}px`,
+        left: `${Math.max(left + 8, Math.min(rect.left, left + width - menuWidth - 8))}px`,
+        top: `${upwards ? rect.top - 4 - Math.min(menu.scrollHeight, 240, available) : rect.bottom + 4}px`,
+      });
+    }
+    // Popovers enter the browser's top layer, above native dialogs and clipping containers.
+    menu.showPopover();
+    positionMenu();
+    const observer = new ResizeObserver(() => positionMenu());
+    observer.observe(trigger);
+    window.addEventListener('resize', positionMenu);
+    document.addEventListener('scroll', positionMenu, true);
+    window.visualViewport?.addEventListener('resize', positionMenu);
+    window.visualViewport?.addEventListener('scroll', positionMenu);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', positionMenu);
+      document.removeEventListener('scroll', positionMenu, true);
+      window.visualViewport?.removeEventListener('resize', positionMenu);
+      window.visualViewport?.removeEventListener('scroll', positionMenu);
+      menu.hidePopover();
+    };
+  }, [isOpen, floating]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const menu = menuRef.current;
+    const option = menu?.querySelector(`[id="${dropdownId}-option-${highlightedIndex}"]`);
+    if (!option) return;
+    const top = option.offsetTop;
+    const bottom = top + option.offsetHeight;
+    if (top < menu.scrollTop) menu.scrollTop = top;
+    else if (bottom > menu.scrollTop + menu.clientHeight)
+      menu.scrollTop = bottom - menu.clientHeight;
+  }, [isOpen, highlightedIndex, dropdownId]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -87,6 +145,7 @@ export default function CustomDropdown({
   const handleKeyDown = event => {
     if (event.key === 'Escape' && isOpen) {
       event.preventDefault();
+      event.stopPropagation();
       closeDropdown();
       return;
     }
@@ -154,10 +213,12 @@ export default function CustomDropdown({
 
       {isOpen ? (
         <ul
+          ref={menuRef}
+          popover={floating ? 'manual' : undefined}
           id={`${dropdownId}-listbox`}
           role="listbox"
           aria-label={ariaLabel}
-          className={`absolute z-50 mt-1 max-h-60 min-w-full overflow-y-auto rounded-lg border border-border bg-surface p-1 shadow-lg shadow-navy/10 ${menuClassName}`.trim()}
+          className={`${floating ? 'fixed m-0' : 'absolute mt-1 min-w-full'} z-50 max-h-60 overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface p-1 shadow-lg shadow-navy/10 ${menuClassName}`.trim()}
         >
           {normalizedOptions.map((option, index) => {
             const isSelected = option.value === value;

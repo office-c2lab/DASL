@@ -11,6 +11,7 @@ export default function useAdaptiveRowsPerPage({ maxRows = Infinity, rowHeight =
     let frame;
 
     function measure() {
+      if (!container.getClientRects().length) return;
       const main = container.closest('main');
       const mainPadding = main ? parseFloat(getComputedStyle(main).paddingBottom) : 0;
       const gap = parseFloat(getComputedStyle(container).marginBottom) || 0;

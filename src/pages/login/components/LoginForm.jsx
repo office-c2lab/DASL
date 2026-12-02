@@ -41,8 +41,12 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
     } catch {
       // Optional ID storage must not block the temporary login flow.
     }
-    login(role, username);
-    navigate(`/${role}/home`, { replace: true });
+    try {
+      login(role, username);
+      navigate(`/${role}/home`, { replace: true });
+    } catch (error) {
+      setMessage(error.message);
+    }
   }
 
   const inputClass =

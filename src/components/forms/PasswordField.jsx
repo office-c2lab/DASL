@@ -1,7 +1,14 @@
 import { useId, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
-export default function PasswordField({ name, label, required = false, onChange }) {
+export default function PasswordField({
+  name,
+  label,
+  required = false,
+  onChange,
+  autoComplete = 'new-password',
+  placeholder,
+}) {
   const id = useId();
   const [visible, setVisible] = useState(false);
 
@@ -20,7 +27,8 @@ export default function PasswordField({ name, label, required = false, onChange 
           id={id}
           name={name}
           type={visible ? 'text' : 'password'}
-          autoComplete="new-password"
+          autoComplete={autoComplete}
+          placeholder={placeholder}
           required={required}
           onChange={onChange}
           className="block h-11 w-full rounded-lg border border-border bg-surface pr-12 pl-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary"

@@ -1,5 +1,6 @@
 .dasl-layout {
   --dasl-sidebar-width: 240px;
+  --dasl-bottom-bar-height: 65px;
 }
 
 .dasl-layout.is-collapsed {
@@ -26,6 +27,7 @@
 }
 
 .sidebar-footer {
+  height: var(--dasl-bottom-bar-height);
   flex-wrap: wrap;
 }
 

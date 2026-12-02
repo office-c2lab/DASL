@@ -55,7 +55,7 @@ export default function Sidebar({ collapsed, onToggle }) {
         </div>
       </div>
 
-      <footer className="sidebar-footer flex shrink-0 items-center gap-3 border-t border-border px-4 py-6">
+      <footer className="sidebar-footer flex shrink-0 items-center gap-3 border-t border-border px-4 py-3">
         <div
           className="sidebar-profile-avatar flex size-10 shrink-0 items-center justify-center rounded-full bg-soft-blue text-primary"
           title={`${roleLabel} · ${name}`}

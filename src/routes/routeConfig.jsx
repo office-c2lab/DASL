@@ -38,7 +38,7 @@ function createRoleRoutes(role, LoginPage) {
             .filter(page => page.role === role)
             .map(page => ({
               path: page.to.slice(`/${role}/`.length),
-              element: <WorkspacePage title={page.label} section={page.section} />,
+              element: <WorkspacePage title={page.label} />,
             })),
         ],
       },

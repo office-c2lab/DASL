@@ -42,10 +42,7 @@ export default function ColorPage() {
   return (
     <div className="space-y-12">
       <div>
-        <p className="mb-3 text-sm font-semibold tracking-widest text-primary">DASL DESIGN GUIDE</p>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">컬러 & 브랜드 가이드</h1>
-        <p className="mt-4 text-muted">DASL의 공식 컬러, 로고와 심볼을 한곳에서 확인하세요.</p>
-        <p role="status" aria-live="polite" className="mt-3 min-h-6 text-sm text-deep-blue">
+        <p role="status" aria-live="polite" className="min-h-6 text-sm text-deep-blue">
           {message || '색상 카드나 복사 버튼을 누르면 HEX 코드를 복사할 수 있어요.'}
         </p>
       </div>

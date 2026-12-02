@@ -19,7 +19,7 @@ function MenuLink({ item, child = false, flyout = false, onClick }) {
       aria-label={item.label}
       onClick={onClick}
       className={({ isActive }) =>
-        `${flyout ? 'sidebar-flyout-link' : 'sidebar-item'} flex ${child ? 'min-h-9' : 'h-11'} shrink-0 items-center gap-3 rounded-full px-4 text-sm font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
+        `${flyout ? 'sidebar-flyout-link' : 'sidebar-item'} flex ${child ? 'min-h-9' : 'h-11'} shrink-0 items-center gap-3 rounded-full px-4 mx-2 text-sm font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
       }
     >
       {Icon && <Icon size={20} className="shrink-0" aria-hidden="true" />}

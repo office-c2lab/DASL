@@ -5,9 +5,8 @@ export default function ProfilePage() {
   const role = useAuthStore(state => state.role);
   const name = useAuthStore(state => state.name);
   return (
-    <section className="max-w-2xl">
-      <h1 className="text-2xl font-bold text-text">내 정보</h1>
-      <div className="mt-6 rounded-2xl border border-border bg-surface p-6">
+    <section aria-label="내 정보">
+      <div className="rounded-2xl border border-border bg-surface p-6">
         <div className="mb-6 flex size-12 items-center justify-center rounded-full bg-soft-blue text-primary">
           <UserRound size={24} aria-hidden="true" />
         </div>

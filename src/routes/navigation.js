@@ -60,7 +60,6 @@ export const roleNavigation = {
       label: '시스템 관리',
       icon: Settings,
       children: [
-        { to: '/admin/system/roles', label: '역할 및 권한 관리' },
         { to: '/admin/system/data-security-policy', label: '데이터 보안 정책' },
         { to: '/admin/system/backup', label: '데이터 백업 및 복구' },
       ],

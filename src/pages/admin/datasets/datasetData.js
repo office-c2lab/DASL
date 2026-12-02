@@ -1,7 +1,7 @@
 import { getMockDatasetMissions } from './datasetMockMissions';
 import { institutionKey } from './datasetInstitutions';
 
-export const datasetCategories = ['인구', '교통', '보건', '환경', '경제'];
+export const datasetCategories = ['인구', '교통', '보건', '환경', '경제', '기타'];
 export const datasetTypes = ['공공', '합성', '반출 승인 집계 데이터'];
 
 export const exampleDatasetOwners = {

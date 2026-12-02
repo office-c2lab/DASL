@@ -7,7 +7,9 @@ export default function MainLayout() {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="flex min-h-dvh items-start bg-background">
+    <div
+      className={`dasl-layout flex min-h-dvh items-start bg-background${collapsed ? ' is-collapsed' : ''}`}
+    >
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(value => !value)} />
       <div className="min-w-0 flex-1">
         <Header />

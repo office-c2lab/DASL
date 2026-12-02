@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
+import { secondaryButtonClass } from '../../components/buttons/buttonStyles';
 import { roleLabels, useAuthStore } from '../../stores/useAuthStore';
 
 const cardClass = 'rounded-2xl border border-border bg-surface px-4 sm:px-6';
@@ -71,11 +72,15 @@ export default function ProfilePage() {
             action={
               editing === 'name' ? (
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(null)}
+                    className={secondaryButtonClass}
+                  >
+                    취소
+                  </button>
                   <button type="submit" form="name-editor" className={buttonClass}>
                     저장
-                  </button>
-                  <button type="button" onClick={() => setEditing(null)} className={buttonClass}>
-                    취소
                   </button>
                 </div>
               ) : (
@@ -181,7 +186,11 @@ export default function ProfilePage() {
               </div>
             ))}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setEditing(null)} className={buttonClass}>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className={secondaryButtonClass}
+              >
                 취소
               </button>
               <button type="submit" className={buttonClass}>

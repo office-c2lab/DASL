@@ -1,3 +1,11 @@
+.dasl-layout {
+  --dasl-sidebar-width: 240px;
+}
+
+.dasl-layout.is-collapsed {
+  --dasl-sidebar-width: 76px;
+}
+
 .dasl-sidebar {
   position: sticky;
   top: 0;
@@ -68,6 +76,10 @@
 }
 
 @media (max-width: 639px) {
+  .dasl-layout {
+    --dasl-sidebar-width: 76px;
+  }
+
   .dasl-sidebar {
     width: 76px;
   }

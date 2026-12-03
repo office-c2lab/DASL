@@ -92,7 +92,7 @@ export const useAuthStore = create((set, get) => ({
     const displayName = user.name;
     const previousProfile = get().profile;
     const profile = {
-      ...(get().role === selectedRole && previousProfile.username === name.trim()
+      ...(get().role === selectedRole && previousProfile.username === user.username
         ? previousProfile
         : {}),
       userId: user.id,

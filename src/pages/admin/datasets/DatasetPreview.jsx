@@ -106,9 +106,9 @@ export default function DatasetPreview({ dataset, profiling = false }) {
                 `${new Set(profiles.filter(column => column.type !== '값 없음').map(column => column.type)).size}종`,
               ],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-border p-4">
-                <p className="text-sm text-muted">{label}</p>
-                <p className="mt-1 text-lg font-semibold">{value}</p>
+              <div key={label} className="min-w-0 rounded-xl bg-background p-4">
+                <p className="text-xs text-muted">{label}</p>
+                <p className="mt-3 text-xl font-semibold text-text tabular-nums">{value}</p>
               </div>
             ))}
           </div>

@@ -2,6 +2,15 @@ import { getMockDomain } from './mockDataRepository';
 import { verifyMockCredential } from './mockCredentials';
 
 export async function authenticateMockAccount(role, username, password) {
+  // Empty credentials enter an existing active account for the role in this mock app.
+  if (!username.trim() && !password) {
+    const accounts = getMockDomain().users.filter(
+      item => item.role === role && item.status === 'active'
+    );
+    const preview = accounts.find(item => item.username === `${role}01`) ?? accounts[0];
+    if (!preview) throw new Error('로그인할 수 있는 계정이 없습니다.');
+    return preview;
+  }
   const user = getMockDomain().users.find(
     item => item.role === role && item.username.toLowerCase() === username.trim().toLowerCase()
   );

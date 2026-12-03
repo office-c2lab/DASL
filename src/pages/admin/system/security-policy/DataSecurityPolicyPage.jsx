@@ -5,6 +5,7 @@ import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import PageActionBar from '../../../../layout/PageActionBar';
 import { useSecurityPolicyStore } from '../../../../stores/useSecurityPolicyStore';
+import SecurityPolicyConfirmDialog from './SecurityPolicyConfirmDialog';
 import {
   downloadOptions,
   resultOptions,
@@ -15,10 +16,23 @@ import {
 const basicPolicies = [
   '미션 기반 데이터 접근 제한',
   '학생별 실습환경 분리',
-  '개인 단위 직접 조회 제한',
+  '개인 단위 직접 결합 제한',
   '소규모 집계값 표시 제한',
   '민감정보 노출 위험 안내',
 ];
+
+const policyLabels = {
+  minAggregationCount: '최소 집계 건수',
+  studentRawDownload: '학생 원본 데이터 다운로드',
+  resultSharing: '분석 결과 공유',
+  resultFileExport: '분석 결과 파일 출력',
+};
+
+function formatPolicyValue(key, value) {
+  if (key === 'minAggregationCount') return `${Number(value)}건`;
+  const options = key === 'studentRawDownload' ? downloadOptions : resultOptions;
+  return options.find(option => option.value === value)?.label ?? value;
+}
 
 function PolicyCard({ title, description, children, fixed = false }) {
   const id = useId();
@@ -63,6 +77,7 @@ function PolicyRow({ title, description, children, inputId }) {
 export default function DataSecurityPolicyPage() {
   const { policy, savePolicy } = useSecurityPolicyStore();
   const [editing, setEditing] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
   const id = useId();
   const formId = `${id}-policy-form`;
   const countId = `${id}-aggregation-count`;
@@ -81,14 +96,27 @@ export default function DataSecurityPolicyPage() {
   function save(event) {
     event.preventDefault();
     if (!changed) return;
+    const values = { ...draft, minAggregationCount: Number(draft.minAggregationCount) };
+    const changes = editablePolicyKeys
+      .filter(key => values[key] !== editing.base[key])
+      .map(key => ({
+        key,
+        label: policyLabels[key],
+        before: formatPolicyValue(key, editing.base[key]),
+        after: formatPolicyValue(key, values[key]),
+      }));
+    if (!changes.length) return;
+    setConfirmation({ values, revision: editing.base.revision, changes });
+  }
+
+  function applyPolicy() {
     try {
-      savePolicy(
-        { ...draft, minAggregationCount: Number(draft.minAggregationCount) },
-        editing.base.revision
-      );
+      savePolicy(confirmation.values, confirmation.revision);
+      setConfirmation(null);
       setEditing(null);
       toast.success('데이터 보안 정책이 저장되었습니다.');
     } catch (error) {
+      setConfirmation(null);
       toast.error(error.message);
     }
   }
@@ -197,6 +225,13 @@ export default function DataSecurityPolicyPage() {
           저장
         </button>
       </PageActionBar>
+      {confirmation && (
+        <SecurityPolicyConfirmDialog
+          changes={confirmation.changes}
+          onClose={() => setConfirmation(null)}
+          onApply={applyPolicy}
+        />
+      )}
     </section>
   );
 }

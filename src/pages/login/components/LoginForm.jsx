@@ -45,7 +45,8 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
       // Optional ID storage must not block the temporary login flow.
     }
     try {
-      await login(role, username, password);
+      if (!username.trim() || !password) await login(role);
+      else await login(role, username, password);
       navigate(`/${role}/home`, { replace: true });
     } catch (error) {
       setMessage(error.message);

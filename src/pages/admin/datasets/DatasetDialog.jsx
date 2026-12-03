@@ -13,6 +13,9 @@ import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
 import { canViewDataset } from './datasetAccess';
 import { getDatasetInstitutions } from './datasetInstitutions';
+import { useSecurityPolicyStore } from '../../../stores/useSecurityPolicyStore';
+import DatasetSecurityFields from './components/DatasetSecurityFields';
+import { normalizeDatasetSecurity, validateDatasetSecurity } from './datasetSecurity';
 
 const inputClass =
   'h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary';
@@ -29,6 +32,8 @@ export default function DatasetDialog({ dataset, onSave, onClose }) {
   const [category, setCategory] = useState(dataset?.category ?? '');
   const [type, setType] = useState(dataset?.type ?? '');
   const [active, setActive] = useState(dataset?.active ?? true);
+  const policy = useSecurityPolicyStore(state => state.policy);
+  const [security, setSecurity] = useState(() => normalizeDatasetSecurity(dataset));
   const [busy, setBusy] = useState(false);
   const [fileData, setFileData] = useState(null);
   const [fileReading, setFileReading] = useState(false);
@@ -68,6 +73,7 @@ export default function DatasetDialog({ dataset, onSave, onClose }) {
     }
     setBusy(true);
     try {
+      const securityValues = validateDatasetSecurity(security, policy);
       const now = new Date().toISOString();
       let version;
       if (!dataset) {
@@ -75,6 +81,7 @@ export default function DatasetDialog({ dataset, onSave, onClose }) {
       }
       onSave({
         ...dataset,
+        ...securityValues,
         id: dataset?.id ?? crypto.randomUUID(),
         name,
         source,
@@ -233,6 +240,12 @@ export default function DatasetDialog({ dataset, onSave, onClose }) {
                   className="w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-2 focus:outline-primary"
                 />
               </div>
+              <DatasetSecurityFields
+                value={security}
+                onChange={setSecurity}
+                policy={policy}
+                disabled={isBusy}
+              />
               {dataset && (
                 <div className="flex items-center gap-4">
                   <span className="text-sm font-medium">상태</span>

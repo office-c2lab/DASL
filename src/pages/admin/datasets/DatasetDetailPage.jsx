@@ -13,6 +13,8 @@ import DatasetDialog from './DatasetDialog';
 import DatasetPreview from './DatasetPreview';
 import DatasetVersions from './DatasetVersions';
 import DatasetMissions from './DatasetMissions';
+import { useSecurityPolicyStore } from '../../../stores/useSecurityPolicyStore';
+import { datasetSecurityLabel, effectiveDatasetSecurity } from './datasetSecurity';
 
 const tabs = [
   { key: 'info', label: '기본 정보' },
@@ -29,6 +31,7 @@ export default function DatasetDetailPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const dataset = useDatasetsStore(state => state.datasets.find(item => item.id === datasetId));
+  const policy = useSecurityPolicyStore(state => state.policy);
   const updateDataset = useDatasetsStore(state => state.updateDataset);
   const deleteDataset = useDatasetsStore(state => state.deleteDataset);
   const addVersion = useDatasetsStore(state => state.addVersion);
@@ -61,6 +64,7 @@ export default function DatasetDetailPage() {
     ['파일 크기', formatFileSize(dataset.fileSize ?? current?.fileSize)],
     ['사용 미션', `${dataset.missions.length}개`],
   ];
+  const effectiveSecurity = effectiveDatasetSecurity(dataset, policy);
   const information = [
     ['데이터셋 이름', dataset.name],
     ['분야', dataset.category],
@@ -88,6 +92,10 @@ export default function DatasetDetailPage() {
     ['상태', dataset.active ? '활성' : '비활성'],
     ['소유 범위', dataset.scope === 'public' ? '공용' : '교수자 소유'],
     ['설명', dataset.description || '등록된 설명이 없습니다.'],
+    ['학생 원본 다운로드', datasetSecurityLabel(effectiveSecurity.studentRawDownload)],
+    ['분석 결과 공유', datasetSecurityLabel(effectiveSecurity.resultSharing)],
+    ['분석 결과 파일 출력', datasetSecurityLabel(effectiveSecurity.resultFileExport)],
+    ['활용 및 반출 제한 조건', dataset.usageRestrictions || '추가 조건 없음'],
   ];
   return (
     <section aria-label="데이터셋 상세" className="space-y-5">
@@ -147,7 +155,7 @@ export default function DatasetDetailPage() {
                 key={label}
                 className="flex flex-col gap-2 py-4 text-sm first:pt-0 last:pb-0 sm:flex-row sm:gap-5"
               >
-                <dt className="w-28 shrink-0 text-muted">{label}</dt>
+                <dt className="shrink-0 whitespace-nowrap text-muted sm:w-44">{label}</dt>
                 <dd className="min-w-0 flex-1 whitespace-pre-wrap break-words text-text">
                   {value}
                 </dd>

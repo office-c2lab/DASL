@@ -7,6 +7,8 @@ import {
   subscribeMockDomain,
 } from '../services/mockDataRepository';
 import { resolveInstitutionName } from '../pages/admin/datasets/datasetInstitutions';
+import { validateDatasetSecurity } from '../pages/admin/datasets/datasetSecurity';
+import { normalizeSecurityPolicy } from '../pages/admin/system/security-policy/securityPolicyData';
 import {
   getDatasetScope,
   makeVersion,
@@ -36,6 +38,10 @@ export const useDatasetsStore = create((_, get) => {
         throw new Error('이미 등록된 데이터셋입니다.');
       const owned = normalizeDataset({
         ...dataset,
+        ...validateDatasetSecurity(
+          dataset,
+          normalizeSecurityPolicy(getMockDomain().auxiliary.securityPolicy)
+        ),
         source: resolveInstitutionName(dataset.source, get().datasets),
         scope: getDatasetScope(actor.role),
         ownerRole: actor.role,
@@ -49,10 +55,34 @@ export const useDatasetsStore = create((_, get) => {
     updateDataset: changes => {
       requireManage(changes.id);
       const editable = Object.fromEntries(
-        ['name', 'category', 'type', 'source', 'sourceUrl', 'description', 'active']
+        [
+          'name',
+          'category',
+          'type',
+          'source',
+          'sourceUrl',
+          'description',
+          'active',
+          'rawDownloadPolicy',
+          'resultUsePolicy',
+          'usageRestrictions',
+        ]
           .filter(key => Object.hasOwn(changes, key))
           .map(key => [key, changes[key]])
       );
+      if (
+        ['rawDownloadPolicy', 'resultUsePolicy', 'usageRestrictions'].some(key =>
+          Object.hasOwn(changes, key)
+        )
+      ) {
+        Object.assign(
+          editable,
+          validateDatasetSecurity(
+            { ...requireManage(changes.id), ...editable },
+            normalizeSecurityPolicy(getMockDomain().auxiliary.securityPolicy)
+          )
+        );
+      }
       if (Object.hasOwn(editable, 'source')) {
         editable.source = resolveInstitutionName(editable.source, get().datasets);
         if (!editable.source) throw new Error('출처 기관을 입력해 주세요.');

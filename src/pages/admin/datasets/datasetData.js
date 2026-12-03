@@ -1,5 +1,6 @@
 import { mockDatasets } from '../../../mocks/mockData';
 import { institutionKey } from './datasetInstitutions';
+import { normalizeDatasetSecurity } from './datasetSecurity';
 
 export const datasetCategories = ['인구', '교통', '보건', '환경', '경제', '기타'];
 export const datasetTypes = ['공공', '합성', '반출 승인 집계 데이터'];
@@ -52,6 +53,7 @@ export function normalizeDataset(dataset) {
   const current = dataset.versions?.find(version => version.id === dataset.currentVersionId);
   return {
     ...dataset,
+    ...normalizeDatasetSecurity(dataset),
     type: dataset.type === '승인 집계' ? '반출 승인 집계 데이터' : dataset.type,
     sourceUrl: dataset.sourceUrl ?? '',
     description: dataset.description ?? '',

@@ -9,6 +9,7 @@ import { formatCreatedAt, isUsernameTaken } from './userList';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import PasswordField from '../../../components/forms/PasswordField';
 import PasswordResetDialog from './PasswordResetDialog';
+import UserUniversityField from './UserUniversityField';
 
 const buttonClass =
   'inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue';
@@ -124,7 +125,6 @@ export default function UserDialog({
             {[
               { name: 'name', label: '이름', autoComplete: 'name' },
               { name: 'username', label: '아이디', autoComplete: 'off' },
-              { name: 'university', label: '소속 대학', autoComplete: 'organization' },
             ].map(field => (
               <div key={field.name}>
                 <label
@@ -132,23 +132,26 @@ export default function UserDialog({
                   className="mb-2 block text-sm font-medium"
                 >
                   {field.label}{' '}
-                  {field.name !== 'university' && (
-                    <span className="text-error" aria-hidden="true">
-                      *
-                    </span>
-                  )}
+                  <span className="text-error" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <input
                   id={`register-${field.name}`}
                   name={field.name}
                   autoComplete={field.autoComplete}
-                  required={field.name !== 'university'}
+                  required
                   defaultValue={user?.[field.name] ?? ''}
                   onChange={event => event.target.setCustomValidity('')}
                   className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary"
                 />
               </div>
             ))}
+            <UserUniversityField
+              users={users}
+              initialValue={user?.university ?? ''}
+              disabled={saving}
+            />
             {!isEditing &&
               [
                 { name: 'password', label: '초기 비밀번호' },

@@ -115,14 +115,6 @@ export default function DatasetDetailPage() {
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-border bg-surface p-4">
-            <p className="text-sm text-muted">{label}</p>
-            <p className="mt-1 text-xl font-semibold text-text">{value}</p>
-          </div>
-        ))}
-      </div>
       <nav
         aria-label="데이터셋 상세 메뉴"
         className="flex gap-5 overflow-x-auto border-b border-border"
@@ -139,6 +131,16 @@ export default function DatasetDetailPage() {
           </button>
         ))}
       </nav>
+      {tab === 'info' && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {stats.map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-border bg-surface p-4">
+              <p className="text-sm text-muted">{label}</p>
+              <p className="mt-1 text-xl font-semibold text-text">{value}</p>
+            </div>
+          ))}
+        </div>
+      )}
       <div
         className={
           tab === 'profile'

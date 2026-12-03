@@ -15,7 +15,7 @@ export default function StudentMissionCard({ mission }) {
         <span className="text-muted">{mission.category}</span>
         <span
           title={status.description}
-          className={`inline-flex shrink-0 items-center gap-1 font-medium ${status.className}`}
+          className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-medium ${status.badgeClassName}`}
         >
           {status.label}
           <span className="sr-only">: {status.description}</span>

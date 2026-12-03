@@ -6,12 +6,10 @@ import StudentMissionCard from './StudentMissionCard';
 import { missionStatuses, studentMissions } from './studentMissionData';
 
 const filters = [
-  { value: 'all', label: '전체', summary: '전체 미션', className: 'text-text' },
+  { value: 'all', label: '전체' },
   ...Object.entries(missionStatuses).map(([value, status]) => ({
     value,
     label: status.label,
-    summary: status.label,
-    className: status.className,
   })),
 ];
 const sortOptions = [
@@ -48,28 +46,11 @@ export default function StudentMissionsPage() {
   return (
     <section aria-label="실습 미션" className="space-y-6">
       <h1 className="sr-only">실습 미션</h1>
-      <dl
-        aria-label="실습 미션 현황"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
-      >
-        {filters.map(item => (
-          <div key={item.value} className="min-w-0 rounded-2xl border border-border bg-surface p-4">
-            <dt className="text-sm text-muted">{item.summary}</dt>
-            <dd className="mt-3 flex items-baseline gap-0.5">
-              <span className={`text-2xl font-bold tabular-nums ${item.className}`}>
-                {
-                  studentMissions.filter(
-                    mission => item.value === 'all' || mission.status === item.value
-                  ).length
-                }
-              </span>
-              <span className="text-sm text-muted">개</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
       <ListFilterBar
-        categories={filters.map(item => ({ key: item.value, label: item.label }))}
+        categories={filters.map(item => ({
+          key: item.value,
+          label: `${item.label} ${studentMissions.filter(mission => item.value === 'all' || mission.status === item.value).length}`,
+        }))}
         activeCategory={filter}
         onCategoryChange={setFilter}
         value={searchInput}

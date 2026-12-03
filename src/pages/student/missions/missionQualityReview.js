@@ -1,7 +1,25 @@
 export const qualityJudgments = [
-  { value: 'none', label: '문제 없음', description: '분석에 영향을 주는 품질 문제가 없음' },
-  { value: 'needs_check', label: '추가 확인 필요', description: '추가적인 데이터 확인이 필요함' },
-  { value: 'issue', label: '문제 있음', description: '분석 결과에 영향을 줄 수 있는 문제가 있음' },
+  {
+    value: 'none',
+    label: '문제 없음',
+    description: '분석에 영향을 주는 품질 문제가 없음',
+    className: 'text-muted',
+    selectedBorder: 'border-primary',
+  },
+  {
+    value: 'needs_check',
+    label: '추가 확인 필요',
+    description: '추가적인 데이터 확인이 필요함',
+    className: 'text-warning',
+    selectedBorder: 'border-warning',
+  },
+  {
+    value: 'issue',
+    label: '문제 있음',
+    description: '분석 결과에 영향을 줄 수 있는 문제가 있음',
+    className: 'text-error',
+    selectedBorder: 'border-error',
+  },
 ];
 
 export function getQualityReference(result, column, check) {

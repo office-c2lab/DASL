@@ -112,7 +112,9 @@ export default function MissionQualityAssessment({
                       </div>
                       <div className="mt-1 flex flex-wrap gap-2 text-xs text-muted">
                         {verdict && (
-                          <span className="font-medium text-primary">{verdict.label}</span>
+                          <span className={`font-medium ${verdict.className}`}>
+                            {verdict.label}
+                          </span>
                         )}
                         {issue.runId !== result.id && <span>이전 분석 기록</span>}
                       </div>

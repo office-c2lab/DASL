@@ -13,8 +13,7 @@ import DatasetDialog from './DatasetDialog';
 import DatasetPreview from './DatasetPreview';
 import DatasetVersions from './DatasetVersions';
 import DatasetMissions from './DatasetMissions';
-import { useSecurityPolicyStore } from '../../../stores/useSecurityPolicyStore';
-import { datasetSecurityLabel, effectiveDatasetSecurity } from './datasetSecurity';
+import { datasetSecurityLabel, normalizeDatasetSecurity } from './datasetSecurity';
 
 const tabs = [
   { key: 'info', label: '기본 정보' },
@@ -31,7 +30,6 @@ export default function DatasetDetailPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const dataset = useDatasetsStore(state => state.datasets.find(item => item.id === datasetId));
-  const policy = useSecurityPolicyStore(state => state.policy);
   const updateDataset = useDatasetsStore(state => state.updateDataset);
   const deleteDataset = useDatasetsStore(state => state.deleteDataset);
   const addVersion = useDatasetsStore(state => state.addVersion);
@@ -64,7 +62,7 @@ export default function DatasetDetailPage() {
     ['파일 크기', formatFileSize(dataset.fileSize ?? current?.fileSize)],
     ['사용 미션', `${dataset.missions.length}개`],
   ];
-  const effectiveSecurity = effectiveDatasetSecurity(dataset, policy);
+  const security = normalizeDatasetSecurity(dataset);
   const information = [
     ['데이터셋 이름', dataset.name],
     ['분야', dataset.category],
@@ -92,9 +90,9 @@ export default function DatasetDetailPage() {
     ['상태', dataset.active ? '활성' : '비활성'],
     ['소유 범위', dataset.scope === 'public' ? '공용' : '교수자 소유'],
     ['설명', dataset.description || '등록된 설명이 없습니다.'],
-    ['학생 원본 다운로드', datasetSecurityLabel(effectiveSecurity.studentRawDownload)],
-    ['분석 결과 공유', datasetSecurityLabel(effectiveSecurity.resultSharing)],
-    ['분석 결과 파일 출력', datasetSecurityLabel(effectiveSecurity.resultFileExport)],
+    ['학생 원본 다운로드', datasetSecurityLabel(security.rawDownloadPolicy)],
+    ['분석 결과 공유', datasetSecurityLabel(security.resultUsePolicy)],
+    ['분석 결과 파일 출력', datasetSecurityLabel(security.resultUsePolicy)],
     ['활용 및 반출 제한 조건', dataset.usageRestrictions || '추가 조건 없음'],
   ];
   return (

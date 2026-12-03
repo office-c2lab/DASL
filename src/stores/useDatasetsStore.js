@@ -7,8 +7,7 @@ import {
   subscribeMockDomain,
 } from '../services/mockDataRepository';
 import { resolveInstitutionName } from '../pages/admin/datasets/datasetInstitutions';
-import { validateDatasetSecurity } from '../pages/admin/datasets/datasetSecurity';
-import { normalizeSecurityPolicy } from '../pages/admin/system/security-policy/securityPolicyData';
+import { normalizeDatasetSecurity } from '../pages/admin/datasets/datasetSecurity';
 import {
   getDatasetScope,
   makeVersion,
@@ -38,10 +37,7 @@ export const useDatasetsStore = create((_, get) => {
         throw new Error('이미 등록된 데이터셋입니다.');
       const owned = normalizeDataset({
         ...dataset,
-        ...validateDatasetSecurity(
-          dataset,
-          normalizeSecurityPolicy(getMockDomain().auxiliary.securityPolicy)
-        ),
+        ...normalizeDatasetSecurity(dataset),
         source: resolveInstitutionName(dataset.source, get().datasets),
         scope: getDatasetScope(actor.role),
         ownerRole: actor.role,
@@ -77,10 +73,7 @@ export const useDatasetsStore = create((_, get) => {
       ) {
         Object.assign(
           editable,
-          validateDatasetSecurity(
-            { ...requireManage(changes.id), ...editable },
-            normalizeSecurityPolicy(getMockDomain().auxiliary.securityPolicy)
-          )
+          normalizeDatasetSecurity({ ...requireManage(changes.id), ...editable })
         );
       }
       if (Object.hasOwn(editable, 'source')) {

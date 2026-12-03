@@ -1,17 +1,15 @@
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import { datasetSecurityOptions } from '../datasetSecurity';
 
-export default function DatasetSecurityFields({ value, onChange, policy, disabled }) {
+export default function DatasetSecurityFields({ value, onChange, disabled }) {
   const fields = [
     {
       key: 'rawDownloadPolicy',
       label: '학생 원본 다운로드',
-      restricted: policy.studentRawDownload === 'restricted',
     },
     {
       key: 'resultUsePolicy',
       label: '분석 결과 공유 및 반출',
-      restricted: policy.resultSharing === 'restricted' || policy.resultFileExport === 'restricted',
     },
   ];
   return (
@@ -26,10 +24,7 @@ export default function DatasetSecurityFields({ value, onChange, policy, disable
               ariaLabel={field.label}
               floating
               value={value[field.key]}
-              options={datasetSecurityOptions.map(option => ({
-                ...option,
-                disabled: option.value === 'conditional' && field.restricted,
-              }))}
+              options={datasetSecurityOptions}
               onChange={selected => onChange({ ...value, [field.key]: selected })}
               disabled={disabled}
             />

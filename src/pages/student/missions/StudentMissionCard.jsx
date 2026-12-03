@@ -2,12 +2,13 @@ import { ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import { missionStatuses } from './studentMissionData';
+import { getMissionDeadline } from './missionDeadline';
 
 export default function StudentMissionCard({ mission }) {
   const status = missionStatuses[mission.status];
   const progress = Math.round((mission.completedSteps / mission.totalSteps) * 100);
   const inProgress = mission.status === 'inProgress';
-  const completed = ['submitted', 'reviewed'].includes(mission.status);
+  const deadline = getMissionDeadline(mission.dueDate);
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-surface p-4 sm:p-5">
@@ -33,34 +34,46 @@ export default function StudentMissionCard({ mission }) {
           <dd className="text-text">{mission.datasetCount}개</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-muted">제출 기한</dt>
-          <dd className="text-text">
+          <dt className="shrink-0 text-muted">제출 기한</dt>
+          <dd className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-text">
             <time dateTime={mission.dueDate}>{mission.dueDate.replaceAll('-', '.')}</time>
+            <span
+              aria-label={deadline.description}
+              className={`whitespace-nowrap font-semibold tabular-nums ${deadline.days >= 0 ? 'text-primary' : 'text-muted'}`}
+            >
+              {deadline.label}
+            </span>
           </dd>
         </div>
       </dl>
       <div className="mt-5 border-t border-border pt-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-medium text-text">실습 진행률</span>
-          <span className="flex items-center gap-2 text-muted">
-            {mission.completedSteps}/{mission.totalSteps} 단계
-            <strong className="font-semibold text-text">{progress}%</strong>
-          </span>
-        </div>
-        <div
-          role="progressbar"
-          aria-label={`${mission.title} 실습 진행률`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progress}
-          aria-valuetext={`${mission.totalSteps}단계 중 ${mission.completedSteps}단계 완료, ${progress}%`}
-          className="h-1.5 overflow-hidden rounded-full bg-background"
-        >
-          <div
-            style={{ width: `${progress}%` }}
-            className={`h-full rounded-full ${mission.status === 'expired' ? 'bg-disabled' : completed ? 'bg-deep-blue' : 'bg-primary'}`}
-          />
-        </div>
+        {status.notice ? (
+          <div className="min-h-14 space-y-2">
+            <p className={`text-xs font-semibold ${status.className}`}>{status.notice.title}</p>
+            <p className="text-xs leading-5 text-muted">{status.notice.description}</p>
+          </div>
+        ) : (
+          <div className="min-h-14">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-text">실습 진행률</span>
+              <span className="flex items-center gap-2 text-muted">
+                {mission.completedSteps}/{mission.totalSteps} 단계
+                <strong className="font-semibold text-text">{progress}%</strong>
+              </span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label={`${mission.title} 실습 진행률`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              aria-valuetext={`${mission.totalSteps}단계 중 ${mission.completedSteps}단계 완료, ${progress}%`}
+              className="h-1.5 overflow-hidden rounded-full bg-background"
+            >
+              <div style={{ width: `${progress}%` }} className="h-full rounded-full bg-primary" />
+            </div>
+          </div>
+        )}
         <button
           type="button"
           aria-label={`${mission.title} ${status.action}`}

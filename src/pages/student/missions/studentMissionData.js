@@ -97,6 +97,10 @@ export const missionStatuses = {
     className: 'text-success',
     badgeClassName: 'bg-success/10 text-success',
     action: '실습 결과 확인',
+    notice: {
+      title: '교수자 검토 대기',
+      description: '교수자의 검토 및 피드백을 기다리고 있습니다.',
+    },
     preparationMessage: '실습 결과 상세 화면은 준비 중입니다.',
   },
   reviewed: {
@@ -105,6 +109,10 @@ export const missionStatuses = {
     className: 'text-deep-blue',
     badgeClassName: 'bg-soft-blue text-deep-blue',
     action: '피드백 확인',
+    notice: {
+      title: '피드백 등록 완료',
+      description: '교수자의 검토 의견을 확인해 주세요.',
+    },
     preparationMessage: '교수자 피드백 상세 화면은 준비 중입니다.',
   },
   expired: {
@@ -113,6 +121,10 @@ export const missionStatuses = {
     className: 'text-muted',
     badgeClassName: 'bg-border text-muted',
     action: '미션 상세 보기',
+    notice: {
+      title: '제출 기간 종료',
+      description: '기한 내 제출된 결과물이 없습니다.',
+    },
     preparationMessage: '미션 상세 화면은 준비 중입니다.',
   },
 };

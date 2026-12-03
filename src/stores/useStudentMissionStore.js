@@ -17,6 +17,16 @@ export const useStudentMissionStore = create(
       profilingDrafts: {},
       profilingReviews: {},
       qualityIssues: {},
+      qualityReviewSessions: {},
+      qualityReviewDrafts: {},
+      startQualityReview: (key, runId) => {
+        if (!runId || get().profilingRuns[key]?.id !== runId) return;
+        set(state => ({ qualityReviewSessions: { ...state.qualityReviewSessions, [key]: runId } }));
+      },
+      saveQualityReviewDraft: (key, draft) => {
+        if (get().profilingRuns[key]?.id !== draft.runId) return;
+        set(state => ({ qualityReviewDrafts: { ...state.qualityReviewDrafts, [key]: draft } }));
+      },
       saveProfilingDraft: (key, draft) =>
         set(state => ({
           profilingDrafts: { ...state.profilingDrafts, [key]: draft },
@@ -27,6 +37,9 @@ export const useStudentMissionStore = create(
         const result = state.profilingRuns[key];
         const draft = state.profilingDrafts[key];
         if (!runId || result?.id !== runId || result.scope !== 'full') return false;
+        const qualityDraft = state.qualityReviewDrafts[key];
+        if (qualityDraft?.runId === runId && (qualityDraft.notes?.trim() || qualityDraft.judgment))
+          return false;
         if (
           draft &&
           ['columns', 'checks'].some(
@@ -52,6 +65,56 @@ export const useStudentMissionStore = create(
           },
           profilingReviews: { ...state.profilingReviews, [key]: null },
         })),
+      beginQualityIssueEdit: (key, issueId) => {
+        const state = get();
+        const run = state.profilingRuns[key];
+        const issue = state.qualityIssues[key]?.find(item => item.id === issueId);
+        if (!issue || !run || issue.runId !== run.id) return false;
+        const current = state.qualityReviewDrafts[key];
+        const previousDraft = current?.editingIssueId ? current.previousDraft : current;
+        set({
+          qualityReviewDrafts: {
+            ...state.qualityReviewDrafts,
+            [key]: {
+              runId: run.id,
+              editingIssueId: issue.id,
+              column: issue.column,
+              type: issue.type,
+              judgment: issue.judgment ?? '',
+              notes: issue.notes,
+              previousDraft: previousDraft?.runId === run.id ? previousDraft : null,
+            },
+          },
+        });
+        return true;
+      },
+      cancelQualityIssueEdit: key => {
+        const state = get();
+        const draft = state.qualityReviewDrafts[key];
+        if (!draft?.editingIssueId) return;
+        set({
+          qualityReviewDrafts: {
+            ...state.qualityReviewDrafts,
+            [key]: draft.previousDraft ?? { runId: draft.runId, notes: '', judgment: '' },
+          },
+        });
+      },
+      updateQualityIssue: (key, issueId, changes) => {
+        const state = get();
+        const run = state.profilingRuns[key];
+        const issue = state.qualityIssues[key]?.find(item => item.id === issueId);
+        if (!issue || !run || issue.runId !== run.id || changes.runId !== run.id) return false;
+        set({
+          qualityIssues: {
+            ...state.qualityIssues,
+            [key]: state.qualityIssues[key].map(item =>
+              item.id === issueId ? { ...item, ...changes, id: item.id } : item
+            ),
+          },
+          profilingReviews: { ...state.profilingReviews, [key]: null },
+        });
+        return true;
+      },
       removeQualityIssue: (key, issueId) =>
         set(state => ({
           qualityIssues: {

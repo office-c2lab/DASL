@@ -1,0 +1,27 @@
+export const qualityJudgments = [
+  { value: 'none', label: '문제 없음', description: '분석에 영향을 주는 품질 문제가 없음' },
+  { value: 'needs_check', label: '추가 확인 필요', description: '추가적인 데이터 확인이 필요함' },
+  { value: 'issue', label: '문제 있음', description: '분석 결과에 영향을 줄 수 있는 문제가 있음' },
+];
+
+export function getQualityReference(result, column, check) {
+  const profile = result?.profiles.find(item => item.name === column);
+  if (check === 'statistics')
+    return [
+      { label: '최솟값', value: profile?.statistics?.min ?? null },
+      { label: '최댓값', value: profile?.statistics?.max ?? null, highlight: true },
+      { label: '평균', value: profile?.statistics?.mean ?? null },
+    ];
+  const labels = { missing: '결측값', duplicates: '중복값', unique: '고유값' };
+  const count = profile?.[check];
+  return [
+    { label: '전체 행', value: result?.rowCount ?? null, unit: '행' },
+    { label: labels[check] ?? '점검 값', value: count ?? null, unit: '개', highlight: true },
+    {
+      label: '비율',
+      value:
+        typeof count === 'number' && result?.rowCount > 0 ? (count / result.rowCount) * 100 : null,
+      unit: '%',
+    },
+  ];
+}

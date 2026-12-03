@@ -5,7 +5,6 @@ export const profilingChecks = [
   { value: 'duplicates', label: '중복값' },
   { value: 'unique', label: '고유값' },
   { value: 'statistics', label: '기초통계' },
-  { value: 'distribution', label: '데이터 분포' },
 ];
 
 export function getMissionDatasetKey(studentId, missionId, datasetId) {
@@ -56,14 +55,6 @@ export function runMissionProfiling(dataset, columnNames, checks, table) {
                   mean: numeric.reduce((sum, value) => sum + value / numeric.length, 0),
                 }
               : null,
-          }
-        : {}),
-      ...(validChecks.includes('distribution')
-        ? {
-            distribution: [...frequencies]
-              .sort((a, b) => b[1] - a[1])
-              .slice(0, 8)
-              .map(([value, count]) => ({ value, count })),
           }
         : {}),
     };

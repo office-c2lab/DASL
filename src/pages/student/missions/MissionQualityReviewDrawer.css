@@ -1,0 +1,20 @@
+.mission-quality-drawer {
+  animation: mission-quality-drawer-enter 180ms ease-out;
+}
+
+@keyframes mission-quality-drawer-enter {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mission-quality-drawer {
+    animation: none;
+  }
+}

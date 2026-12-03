@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChartNoAxesCombined, CircleCheck, CirclePlay, LoaderCircle } from 'lucide-react';
+import { useId, useState } from 'react';
+import { ChartNoAxesCombined, CirclePlay, LoaderCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import SelectionCheckbox from '../../../components/forms/SelectionCheckbox';
@@ -14,15 +14,15 @@ import { studentMissions } from './studentMissionData';
 import useMissionDatasets from '../../../hooks/useMissionDatasets';
 import { getMissionDatasetKey, profilingChecks, runMissionProfiling } from './missionProfiling';
 import MissionProfilingResults from './MissionProfilingResults';
-import MissionProfilingDistribution from './MissionProfilingDistribution';
-import MissionQualityAssessment from './MissionQualityAssessment';
-import { loadDatasetTable } from '../../../services/loadDatasetTable';
+import MissionSourceData from './MissionSourceData';
+import MissionQualityReviewDrawer from './MissionQualityReviewDrawer';
+import useDatasetTable from '../../../hooks/useDatasetTable';
 
 const cardClass = 'min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-5';
 function ProfilingCard({ title, children, className = '' }) {
   return (
-    <section aria-label={title} className={`${cardClass} flex flex-col ${className}`}>
-      <div className="min-w-0 flex-1">{children}</div>
+    <section aria-label={title} className={`${cardClass} flex min-h-0 flex-col ${className}`}>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
     </section>
   );
 }
@@ -44,22 +44,44 @@ function CheckOption({ label, checked, indeterminate, onChange, disabled }) {
 }
 
 function DatasetProfiling({ dataset, studentId, mission }) {
+  const source = useDatasetTable(dataset);
+  const [view, setView] = useState('auto');
   const [busy, setBusy] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const reviewPanelId = useId();
   const storageKey = getMissionDatasetKey(studentId, mission.id, dataset.id);
   const result = useStudentMissionStore(state => state.profilingRuns[storageKey]);
   const saveRun = useStudentMissionStore(state => state.saveProfilingRun);
   const draft = useStudentMissionStore(state => state.profilingDrafts[storageKey]);
   const saveDraft = useStudentMissionStore(state => state.saveProfilingDraft);
   const review = useStudentMissionStore(state => state.profilingReviews[storageKey]);
-  const completeReview = useStudentMissionStore(state => state.completeProfilingReview);
+  const reviewSession = useStudentMissionStore(state => state.qualityReviewSessions[storageKey]);
+  const qualityDraft = useStudentMissionStore(state => state.qualityReviewDrafts[storageKey]);
+  const issues = useStudentMissionStore(state => state.qualityIssues[storageKey]);
+  const startReview = useStudentMissionStore(state => state.startQualityReview);
+  const saveQualityDraft = useStudentMissionStore(state => state.saveQualityReviewDraft);
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
   const columns = (draft?.columns ?? result?.columns ?? version.columns.slice(0, 6)).filter(
     column => version.columns.includes(column)
   );
-  const checks = draft?.checks ?? result?.checks ?? ['missing', 'duplicates', 'unique'];
+  const checks = (draft?.checks ?? result?.checks ?? ['missing', 'duplicates', 'unique']).filter(
+    value => profilingChecks.some(check => check.value === value)
+  );
   const reviewed = Boolean(result?.id && review?.runId === result.id);
+  const reviewStarted = Boolean(
+    result &&
+    (reviewSession === result.id ||
+      qualityDraft?.runId === result.id ||
+      issues?.some(issue => issue.runId === result.id))
+  );
+  const reviewButtonLabel = reviewed
+    ? '검토 결과 확인'
+    : reviewStarted
+      ? '이어서 검토하기'
+      : '품질 검토하기';
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
-  const controlsDisabled = readOnly || busy;
+  const controlsDisabled = readOnly || busy || source.loading || Boolean(source.error);
+  const showSource = view === 'source' || (view === 'auto' && !result);
   const stale = Boolean(
     result &&
     (result.scope !== 'full' ||
@@ -70,6 +92,24 @@ function DatasetProfiling({ dataset, studentId, mission }) {
       result.checks.length !== checks.length ||
       result.checks.some(check => !checks.includes(check)))
   );
+
+  const reviewColumn =
+    qualityDraft?.runId === result?.id && result?.columns.includes(qualityDraft.column)
+      ? qualityDraft.column
+      : result?.columns[0];
+
+  function selectReviewColumn(column) {
+    if (!result || stale || reviewed || readOnly || busy) return;
+    const current = qualityDraft?.runId === result.id ? qualityDraft : null;
+    saveQualityDraft(storageKey, {
+      ...current,
+      runId: result.id,
+      column,
+      type: current?.type ?? result.checks[0],
+      notes: current?.notes ?? '',
+      judgment: '',
+    });
+  }
 
   function setColumns(update) {
     saveDraft(storageKey, {
@@ -90,11 +130,12 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   }
   async function run() {
     if (controlsDisabled) return;
+    setReviewOpen(false);
     setBusy(true);
     try {
-      const table = await loadDatasetTable(dataset);
-      const computed = runMissionProfiling(dataset, columns, checks, table);
+      const computed = runMissionProfiling(dataset, columns, checks, source.table);
       saveRun(storageKey, { ...computed, id: crypto.randomUUID() });
+      setView('result');
       toast.success('프로파일링이 완료되었습니다.');
     } catch (error) {
       toast.error(error.message);
@@ -104,120 +145,174 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   }
 
   return (
-    <div className="grid items-stretch gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <ProfilingCard title="프로파일링 조건 설정">
-        <div className="grid grid-cols-1 gap-5 divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-1 lg:divide-x-0 lg:divide-y">
-          <fieldset className="min-w-0 pb-4 sm:pr-5 sm:pb-0 lg:pr-0 lg:pb-4">
-            <legend className="sr-only">분석 대상 컬럼</legend>
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="text-xs font-medium text-muted">분석 대상 컬럼</p>
-              <span className="text-xs text-muted">{columns.length}개 선택</span>
-            </div>
-            <div className="mb-2 border-b border-border pb-2">
-              <CheckOption
-                label="전체 컬럼"
-                checked={columns.length === version.columns.length}
-                indeterminate={columns.length > 0 && columns.length < version.columns.length}
-                onChange={event => setColumns(event.target.checked ? [...version.columns] : [])}
-                disabled={controlsDisabled}
-              />
-            </div>
-            <div className="max-h-64 overflow-y-auto pr-1">
-              {version.columns.map(column => (
+    <>
+      <div
+        className={`grid items-stretch gap-5 lg:h-[calc(100dvh-7.25rem)] lg:min-h-[28rem] lg:grid-cols-[18rem_minmax(0,1fr)] ${reviewOpen ? 'xl:grid-cols-[18rem_minmax(0,1fr)_22rem]' : ''}`}
+      >
+        <ProfilingCard title="프로파일링 조건 설정">
+          <div className="grid min-h-0 grid-cols-1 gap-5 divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:flex lg:flex-1 lg:flex-col lg:divide-x-0 lg:divide-y">
+            <fieldset className="min-w-0 pb-4 sm:pr-5 sm:pb-0 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:pr-0 lg:pb-4">
+              <legend className="sr-only">분석 대상 컬럼</legend>
+              <div className="mb-2 flex items-center justify-between gap-3 text-xs text-muted">
+                <p className="font-medium">분석 대상 컬럼</p>
+                <span className="tabular-nums" aria-label={`${columns.length}개 선택`}>
+                  {columns.length}개
+                </span>
+              </div>
+              <div className="mb-2 border-b border-border pb-2">
                 <CheckOption
-                  key={column}
-                  label={column}
-                  checked={columns.includes(column)}
-                  onChange={event => toggle(setColumns, column, event.target.checked)}
+                  label="전체 컬럼"
+                  checked={columns.length === version.columns.length}
+                  indeterminate={columns.length > 0 && columns.length < version.columns.length}
+                  onChange={event => setColumns(event.target.checked ? [...version.columns] : [])}
+                  disabled={controlsDisabled}
+                />
+              </div>
+              <div className="max-h-64 overflow-y-auto overscroll-contain pr-1 lg:min-h-0 lg:max-h-none lg:flex-1">
+                {version.columns.map(column => (
+                  <CheckOption
+                    key={column}
+                    label={column}
+                    checked={columns.includes(column)}
+                    onChange={event => toggle(setColumns, column, event.target.checked)}
+                    disabled={controlsDisabled}
+                  />
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="min-w-0 pt-4 sm:pt-0 sm:pl-5 lg:shrink-0 lg:pt-4 lg:pl-0">
+              <legend className="sr-only">품질 점검 항목</legend>
+              <div className="mb-2 flex items-center justify-between gap-3 text-xs text-muted">
+                <p className="font-medium">품질 점검 항목</p>
+                <span className="tabular-nums" aria-label={`${checks.length}개 선택`}>
+                  {checks.length}개
+                </span>
+              </div>
+              <div className="mb-2 border-b border-border pb-2">
+                <CheckOption
+                  label="전체 항목"
+                  checked={checks.length === profilingChecks.length}
+                  indeterminate={checks.length > 0 && checks.length < profilingChecks.length}
+                  onChange={event =>
+                    setChecks(event.target.checked ? profilingChecks.map(check => check.value) : [])
+                  }
+                  disabled={controlsDisabled}
+                />
+              </div>
+              {profilingChecks.map(check => (
+                <CheckOption
+                  key={check.value}
+                  label={check.label}
+                  checked={checks.includes(check.value)}
+                  onChange={event => toggle(setChecks, check.value, event.target.checked)}
                   disabled={controlsDisabled}
                 />
               ))}
-            </div>
-          </fieldset>
-          <fieldset className="min-w-0 pt-4 sm:pt-0 sm:pl-5 lg:pt-4 lg:pl-0">
-            <legend className="sr-only">품질 점검 항목</legend>
-            <p className="mb-2 text-xs font-medium text-muted">품질 점검 항목</p>
-            <div className="mb-2 border-b border-border pb-2">
-              <CheckOption
-                label="전체 항목"
-                checked={checks.length === profilingChecks.length}
-                indeterminate={checks.length > 0 && checks.length < profilingChecks.length}
-                onChange={event =>
-                  setChecks(event.target.checked ? profilingChecks.map(check => check.value) : [])
-                }
-                disabled={controlsDisabled}
-              />
-            </div>
-            {profilingChecks.map(check => (
-              <CheckOption
-                key={check.value}
-                label={check.label}
-                checked={checks.includes(check.value)}
-                onChange={event => toggle(setChecks, check.value, event.target.checked)}
-                disabled={controlsDisabled}
-              />
-            ))}
-          </fieldset>
-        </div>
-        <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
-          <p className="text-xs text-muted">
-            {columns.length}개 컬럼 · {checks.length}개 점검 항목
-          </p>
-          <button
-            type="button"
-            onClick={run}
-            disabled={controlsDisabled || !columns.length || !checks.length}
-            className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busy ? (
-              <LoaderCircle
-                size={16}
-                className="animate-spin motion-reduce:animate-none"
-                aria-hidden="true"
-              />
-            ) : (
-              <CirclePlay size={16} aria-hidden="true" />
-            )}
-            {busy ? '전체 데이터 분석 중' : '프로파일링 실행'}
-          </button>
-        </div>
-      </ProfilingCard>
-      <ProfilingCard title="프로파일링 결과">
-        <MissionProfilingResults result={result} stale={stale} />
-      </ProfilingCard>
-      {result?.checks.includes('distribution') && (
-        <ProfilingCard title="데이터 분포" className="lg:col-span-2">
-          <MissionProfilingDistribution result={result} stale={stale} />
-        </ProfilingCard>
-      )}
-      <ProfilingCard title="데이터 품질 판단" className="lg:col-span-2">
-        <MissionQualityAssessment
-          storageKey={storageKey}
-          result={result}
-          stale={stale}
-          readOnly={controlsDisabled}
-        />
-        {!readOnly && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-            <p className="text-xs leading-5 text-muted">
-              품질 문제 유무를 확인한 뒤 검토를 완료해 주세요.
-            </p>
+            </fieldset>
+          </div>
+          <div className="mt-4 flex shrink-0 flex-col gap-3 border-t border-border pt-4">
             <button
               type="button"
-              disabled={!result || stale || reviewed || busy}
-              onClick={() => {
-                if (completeReview(storageKey, result.id))
-                  toast.success('데이터셋 검토가 완료되었습니다.');
-              }}
+              onClick={run}
+              disabled={controlsDisabled || !columns.length || !checks.length}
               className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <CircleCheck size={16} aria-hidden="true" />
-              {reviewed ? '검토 완료됨' : '검토 완료'}
+              {busy ? (
+                <LoaderCircle
+                  size={16}
+                  className="animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : (
+                <CirclePlay size={16} aria-hidden="true" />
+              )}
+              {busy ? '전체 데이터 분석 중' : '프로파일링 실행'}
             </button>
           </div>
+        </ProfilingCard>
+        <ProfilingCard title="프로파일링 결과">
+          <div className="mb-4 flex shrink-0 flex-wrap gap-x-4 gap-y-2 border-b border-border">
+            <button
+              type="button"
+              aria-pressed={showSource}
+              onClick={() => setView('source')}
+              className={`cursor-pointer border-b-2 pb-3 text-sm font-medium ${showSource ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
+            >
+              원본 데이터
+            </button>
+            <button
+              type="button"
+              aria-pressed={!showSource}
+              disabled={!result}
+              onClick={() => setView('result')}
+              className={`cursor-pointer border-b-2 pb-3 text-sm font-medium disabled:cursor-not-allowed disabled:text-disabled ${!showSource ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
+            >
+              프로파일링 결과
+            </button>
+            {((showSource && !source.loading && !source.error) || (!showSource && result)) && (
+              <p role="status" className="ml-auto shrink-0 pt-1 text-xs text-muted tabular-nums">
+                전체 {(showSource ? source.rows.length : result.rowCount).toLocaleString('ko-KR')}행
+              </p>
+            )}
+          </div>
+          {showSource ? (
+            <MissionSourceData datasetName={dataset.name} source={source} />
+          ) : (
+            <MissionProfilingResults
+              result={result}
+              stale={stale}
+              selectedColumn={reviewOpen ? reviewColumn : null}
+              onSelectColumn={
+                reviewOpen && !reviewed && !readOnly && !stale && !busy
+                  ? selectReviewColumn
+                  : undefined
+              }
+            />
+          )}
+          {!reviewOpen && (
+            <div className="mt-auto flex shrink-0 justify-end pt-5">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={reviewOpen}
+                aria-controls={reviewOpen ? reviewPanelId : undefined}
+                disabled={!result || stale || busy || (readOnly && !reviewed)}
+                title={stale ? '변경한 조건으로 프로파일링을 다시 실행해 주세요.' : undefined}
+                onClick={() => {
+                  if (!result || stale || busy) return;
+                  if (!reviewed && !readOnly) startReview(storageKey, result.id);
+                  setView('result');
+                  setReviewOpen(true);
+                }}
+                className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-border disabled:text-disabled ${reviewed ? 'border border-border bg-surface text-primary hover:bg-soft-blue' : 'bg-primary text-surface hover:bg-deep-blue'}`}
+              >
+                {reviewButtonLabel}
+              </button>
+            </div>
+          )}
+        </ProfilingCard>
+        {reviewOpen && result && (
+          <MissionQualityReviewDrawer
+            id={reviewPanelId}
+            dataset={dataset}
+            storageKey={storageKey}
+            result={result}
+            stale={stale}
+            reviewed={reviewed}
+            readOnly={readOnly}
+            onClose={() => setReviewOpen(false)}
+          />
         )}
-      </ProfilingCard>
-    </div>
+      </div>
+      <PageActionBar label="데이터 프로파일링 작업" reserveClassName="h-16 lg:h-0">
+        <Link
+          to={`/student/missions/${encodeURIComponent(mission.id)}/dataset`}
+          className={`${secondaryButtonClass} mr-auto`}
+        >
+          데이터 선택으로
+        </Link>
+      </PageActionBar>
+    </>
   );
 }
 
@@ -260,11 +355,13 @@ function MissionProfiling({ mission }) {
           </Link>
         </div>
       )}
-      <PageActionBar label="데이터 프로파일링 작업">
-        <Link to={`${basePath}/dataset`} className={`${secondaryButtonClass} mr-auto`}>
-          데이터 선택으로
-        </Link>
-      </PageActionBar>
+      {!selected && (
+        <PageActionBar label="데이터 프로파일링 작업">
+          <Link to={`${basePath}/dataset`} className={`${secondaryButtonClass} mr-auto`}>
+            데이터 선택으로
+          </Link>
+        </PageActionBar>
+      )}
     </section>
   );
 }

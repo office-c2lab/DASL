@@ -1,11 +1,15 @@
 import { useLocation } from 'react-router-dom';
 import { isWideMissionPage } from '../routes/pageLayout';
 
-export default function PageActionBar({ children, label = '페이지 작업' }) {
+export default function PageActionBar({
+  children,
+  label = '페이지 작업',
+  reserveClassName = 'h-16',
+}) {
   const { pathname } = useLocation();
   const wide = isWideMissionPage(pathname);
   return (
-    <div className="h-16">
+    <div className={reserveClassName}>
       <footer
         aria-label={label}
         className="fixed right-[var(--modal-scrollbar-width,0px)] bottom-0 left-(--dasl-sidebar-width) z-20 border-t border-border bg-surface"

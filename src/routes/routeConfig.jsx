@@ -21,6 +21,7 @@ import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
 import StudentMissionsPage from '../pages/student/missions/StudentMissionsPage';
 import StudentMissionOverviewPage from '../pages/student/missions/StudentMissionOverviewPage';
 import StudentMissionDatasetPage from '../pages/student/missions/StudentMissionDatasetPage';
+import StudentMissionProfilingPage from '../pages/student/missions/StudentMissionProfilingPage';
 import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
@@ -61,6 +62,7 @@ function createRoleRoutes(role, LoginPage) {
             ? [
                 { path: 'missions/:missionId/overview', element: <StudentMissionOverviewPage /> },
                 { path: 'missions/:missionId/dataset', element: <StudentMissionDatasetPage /> },
+                { path: 'missions/:missionId/profiling', element: <StudentMissionProfilingPage /> },
                 ...[
                   'overview',
                   'dataset',

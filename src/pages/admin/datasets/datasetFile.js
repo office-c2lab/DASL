@@ -16,7 +16,7 @@ function cellType(value) {
   return '문자';
 }
 
-export function profileTable(table) {
+export function normalizeDatasetTable(table) {
   if (!table.length) throw new Error('파일에 데이터가 없습니다.');
   const width = table.reduce((max, row) => Math.max(max, row.length), 0);
   if (!width || width > 200) throw new Error('열은 1개 이상 200개 이하로 구성해 주세요.');
@@ -31,6 +31,11 @@ export function profileTable(table) {
   const rows = table.slice(1).filter(row => row.some(value => !isEmpty(value)));
   if (!rows.length) throw new Error('열 이름 아래에 한 행 이상의 데이터를 입력해 주세요.');
   if (rows.some(row => row.length > width)) throw new Error('열 개수가 일치하지 않습니다.');
+  return { columns, rows };
+}
+
+export function profileTable(table) {
+  const { columns, rows } = normalizeDatasetTable(table);
   const profiles = columns.map((name, index) => {
     const values = rows.map(row => row[index]);
     const filled = values.filter(value => !isEmpty(value));
@@ -126,7 +131,7 @@ export function profileTable(table) {
   };
 }
 
-export async function readDatasetFile(file) {
+export async function parseDatasetFile(file) {
   if (!file) throw new Error('데이터 파일을 선택해 주세요.');
   const extension = file.name.split('.').pop().toLowerCase();
   if (!['csv', 'xlsx', 'xls'].includes(extension))
@@ -159,11 +164,16 @@ export async function readDatasetFile(file) {
       throw new Error('엑셀 파일을 읽을 수 없습니다. 파일 형식을 확인해 주세요.');
     }
   }
+  return table;
+}
+
+export async function readDatasetFile(file) {
+  const table = await parseDatasetFile(file);
   return {
     ...profileTable(table),
     fileName: file.name,
     fileSize: file.size,
-    fileFormat: extension.toUpperCase(),
+    fileFormat: file.name.split('.').pop().toUpperCase(),
     fileAssetId: await storeDatasetFile(file),
   };
 }

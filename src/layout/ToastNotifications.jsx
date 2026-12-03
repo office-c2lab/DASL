@@ -5,8 +5,8 @@ export default function ToastNotifications() {
   return (
     <Toaster
       position="top-right"
-      offset={80}
-      mobileOffset={{ top: 80, right: 16, left: 16 }}
+      offset={{ top: 24, right: 24, bottom: 24, left: 24 }}
+      mobileOffset={{ top: 16, right: 16, bottom: 16, left: 16 }}
       duration={4000}
       containerAriaLabel="알림"
       icons={{

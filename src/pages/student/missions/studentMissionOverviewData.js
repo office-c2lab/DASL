@@ -1,3 +1,5 @@
+import { studentMissionInstructions } from './studentMissionInstructions';
+
 const missionContexts = {
   'chuncheon-population': {
     background:
@@ -32,6 +34,39 @@ const missionContexts = {
       '분석 결과 시각화 및 안전 개선 방안 도출',
     ],
   },
+  'welfare-demand': {
+    background:
+      '춘천시는 지역별 고령 인구와 복지시설 현황을 파악하여 복지 자원의 배분 방향을 검토하고자 합니다. 데이터 담당자로서 인구 구조와 시설 이용 정원을 비교하고 지역별 복지 수요를 설명해야 합니다.',
+    department: '복지정책과',
+    goals: [
+      '인구·복지시설 데이터의 품질과 연계 기준 확인',
+      '데이터 민감도 및 활용 가능 범위 판단',
+      '지역별 고령 인구 비중과 복지시설 현황 비교',
+      '분석 결과 시각화 및 복지 자원 검토 방향 제안',
+    ],
+  },
+  'regional-consumption': {
+    background:
+      '춘천시는 지역별 소비 패턴과 업종 구성을 파악하여 상권의 특성을 이해하고자 합니다. 데이터 담당자로서 집계 기준과 보안성을 확인하고 인구 규모를 고려한 소비 현황을 분석해야 합니다.',
+    department: '경제정책과',
+    goals: [
+      '소비 집계 데이터의 구조와 품질 점검',
+      '집계 데이터의 민감도 및 활용 제한 확인',
+      '지역별 업종 구성과 소비 건수 비교',
+      '상권 특성 시각화 및 주요 시사점 도출',
+    ],
+  },
+  'living-environment': {
+    background:
+      '춘천시는 지역별 생활폐기물 발생 현황을 비교하여 환경 관리 정책의 검토 자료를 마련하고자 합니다. 데이터 담당자로서 발생량의 단위와 기준 시점을 확인하고 지역별 특성을 분석해야 합니다.',
+    department: '자원순환과',
+    goals: [
+      '폐기물 데이터의 단위·기준 시점 및 품질 확인',
+      '데이터의 활용 가능 범위와 분석 한계 판단',
+      '지역별 폐기물 발생량 및 지역 특성 비교',
+      '분석 결과 시각화 및 환경 관리 방향 제안',
+    ],
+  },
 };
 
 export function getMissionOverview(mission) {
@@ -47,6 +82,7 @@ export function getMissionOverview(mission) {
       '분석 결과 시각화 및 개선 방안 도출',
     ],
     ...missionContexts[mission.id],
+    instructions: studentMissionInstructions[mission.id] ?? [],
     deliverables: [
       { title: '데이터 품질 및 보안성 판단 결과', description: '품질 점검 및 민감도 분류' },
       { title: '분석 조건 및 수행 내역', description: '전처리 및 분석 이력' },

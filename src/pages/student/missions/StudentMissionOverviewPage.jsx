@@ -5,11 +5,14 @@ import PageActionBar from '../../../layout/PageActionBar';
 import { getMissionDeadline } from './missionDeadline';
 import { studentMissions, missionStatuses } from './studentMissionData';
 import { getMissionOverview } from './studentMissionOverviewData';
+import MissionOverviewDatasets from './MissionOverviewDatasets';
+import useMissionDatasets from '../../../hooks/useMissionDatasets';
 
 const cardClass = 'rounded-2xl border border-border bg-surface p-4 sm:p-5';
 
 export default function StudentMissionOverviewPage() {
   const { missionId } = useParams();
+  const datasets = useMissionDatasets(missionId);
   const mission = studentMissions.find(item => item.id === missionId);
 
   if (!mission) {
@@ -87,7 +90,7 @@ export default function StudentMissionOverviewPage() {
                       {mission.dueDate.replaceAll('-', '.')}
                     </time>,
                   ],
-                  ['활용 데이터셋', `${mission.datasetCount}개`],
+                  ['활용 데이터셋', `${datasets.length}개`],
                   ['실습 단계', `총 ${mission.totalSteps}단계`],
                 ],
               },
@@ -140,6 +143,27 @@ export default function StudentMissionOverviewPage() {
           ))}
         </ol>
       </section>
+
+      <section aria-labelledby="mission-instructions-title" className={cardClass}>
+        <h2
+          id="mission-instructions-title"
+          className="border-b border-border pb-3 text-sm font-semibold"
+        >
+          세부 수행 안내
+        </h2>
+        <ol className="mt-1 divide-y divide-border">
+          {overview.instructions.map(item => (
+            <li key={item.title} className="py-3 last:pb-0">
+              <h3 className="text-sm font-medium text-text">{item.title}</h3>
+              <p className="mt-1 text-sm leading-6 break-keep text-pretty text-muted">
+                {item.description}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <MissionOverviewDatasets key={mission.id} mission={mission} />
 
       <section aria-labelledby="mission-deliverables-title" className={cardClass}>
         <header className="border-b border-border pb-3">

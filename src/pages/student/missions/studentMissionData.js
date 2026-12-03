@@ -1,5 +1,4 @@
 export const missionSteps = [
-  '데이터 선택',
   '데이터 프로파일링',
   '보안 및 거버넌스 판단',
   '데이터 전처리 및 연계',
@@ -18,8 +17,8 @@ export const studentMissions = [
     professor: '김OO 교수',
     datasetCount: 4,
     dueDate: '2026-12-18',
-    completedSteps: 3,
-    totalSteps: 7,
+    completedSteps: 2,
+    totalSteps: missionSteps.length,
     status: 'inProgress',
   },
   {
@@ -31,7 +30,7 @@ export const studentMissions = [
     datasetCount: 3,
     dueDate: '2026-12-24',
     completedSteps: 0,
-    totalSteps: 7,
+    totalSteps: missionSteps.length,
     status: 'notStarted',
   },
   {
@@ -43,7 +42,7 @@ export const studentMissions = [
     datasetCount: 5,
     dueDate: '2026-12-24',
     completedSteps: 0,
-    totalSteps: 7,
+    totalSteps: missionSteps.length,
     status: 'notStarted',
   },
   {
@@ -54,8 +53,8 @@ export const studentMissions = [
     professor: '박OO 교수',
     datasetCount: 3,
     dueDate: '2026-12-01',
-    completedSteps: 7,
-    totalSteps: 7,
+    completedSteps: 6,
+    totalSteps: missionSteps.length,
     status: 'submitted',
   },
   {
@@ -66,8 +65,8 @@ export const studentMissions = [
     professor: '이OO 교수',
     datasetCount: 3,
     dueDate: '2026-11-27',
-    completedSteps: 7,
-    totalSteps: 7,
+    completedSteps: 6,
+    totalSteps: missionSteps.length,
     status: 'reviewed',
   },
   {
@@ -78,8 +77,8 @@ export const studentMissions = [
     professor: '박OO 교수',
     datasetCount: 2,
     dueDate: '2026-11-30',
-    completedSteps: 2,
-    totalSteps: 7,
+    completedSteps: 1,
+    totalSteps: missionSteps.length,
     status: 'expired',
   },
 ];

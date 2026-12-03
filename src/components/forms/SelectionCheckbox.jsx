@@ -6,6 +6,7 @@ export default function SelectionCheckbox({
   checked = false,
   indeterminate = false,
   className = '',
+  type = 'checkbox',
   ...inputProps
 }) {
   const inputRef = useRef(null);
@@ -19,7 +20,7 @@ export default function SelectionCheckbox({
       <input
         {...inputProps}
         ref={inputRef}
-        type="checkbox"
+        type={type}
         checked={checked}
         aria-checked={indeterminate ? 'mixed' : checked}
         className="peer absolute inset-0 z-10 m-0 size-5 cursor-pointer opacity-0 disabled:cursor-not-allowed"

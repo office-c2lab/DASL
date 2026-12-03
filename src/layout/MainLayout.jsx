@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import { isWideMissionPage } from '../routes/pageLayout';
 
 export default function MainLayout() {
   const [collapsed, setCollapsed] = useState(false);
+  const { pathname } = useLocation();
+  const wide = isWideMissionPage(pathname);
 
   return (
     <div
@@ -11,7 +14,10 @@ export default function MainLayout() {
     >
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(value => !value)} />
       <div className="min-w-0 flex-1">
-        <main id="main-content" className="mx-auto max-w-6xl px-4 py-6 sm:px-12 sm:py-10">
+        <main
+          id="main-content"
+          className={`mx-auto w-full px-4 py-6 sm:px-12 sm:py-10 ${wide ? 'max-w-none' : 'max-w-6xl'}`}
+        >
           <Outlet />
         </main>
       </div>

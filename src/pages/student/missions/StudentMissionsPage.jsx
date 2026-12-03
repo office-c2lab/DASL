@@ -15,7 +15,6 @@ const filters = [
 const sortOptions = [
   { value: 'default', label: '기본순' },
   { value: 'deadline', label: '제출 기한순' },
-  { value: 'progress', label: '진행률순' },
   { value: 'title', label: '미션 이름순' },
 ];
 
@@ -39,8 +38,6 @@ export default function StudentMissionsPage() {
     setQuery('');
   }
   if (sort === 'deadline') missions.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  if (sort === 'progress')
-    missions.sort((a, b) => b.completedSteps / b.totalSteps - a.completedSteps / a.totalSteps);
   if (sort === 'title') missions.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
 
   return (

@@ -25,6 +25,7 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
   const deleteUser = useUsersStore(state => state.deleteUser);
   const [selectedUser, setSelectedUser] = useState(null);
   const updateUserStatus = useUsersStore(state => state.updateUserStatus);
+  const resetPassword = useUsersStore(state => state.resetPassword);
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const allUsers = [...registeredUsers, ...users];
   const [searchInput, setSearchInput] = useState('');
@@ -142,8 +143,12 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
                       label={`${user.name || user.username} 계정 활성 상태`}
                       checked={user.status === 'active'}
                       onChange={checked => {
-                        updateUserStatus(user.id, checked ? 'active' : 'inactive');
-                        toast.success(`계정이 ${checked ? '활성화' : '비활성화'}되었습니다.`);
+                        try {
+                          updateUserStatus(user.id, checked ? 'active' : 'inactive');
+                          toast.success(`계정이 ${checked ? '활성화' : '비활성화'}되었습니다.`);
+                        } catch (error) {
+                          toast.error(error.message);
+                        }
                       }}
                     />
                   </td>
@@ -184,6 +189,7 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
           onClose={() => setSelectedUser(null)}
           onSave={user => updateUser(user.id, user)}
           onDelete={() => deleteUser(selectedUser.id)}
+          onResetPassword={resetPassword}
         />
       )}
       {registrationOpen && (
@@ -191,8 +197,8 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
           userRole={userRole}
           users={allUsers}
           onClose={() => setRegistrationOpen(false)}
-          onSave={user => {
-            addUser(user);
+          onSave={async (user, password) => {
+            await addUser(user, password);
             setSearchInput('');
             reset();
           }}

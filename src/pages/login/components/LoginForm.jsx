@@ -21,6 +21,7 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   function changeRememberId(checked) {
     setRememberId(checked);
@@ -33,8 +34,10 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
     }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
       if (rememberId) localStorage.setItem(savedIdKey, username.trim());
       else localStorage.removeItem(savedIdKey);
@@ -42,10 +45,12 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
       // Optional ID storage must not block the temporary login flow.
     }
     try {
-      login(role, username);
+      await login(role, username, password);
       navigate(`/${role}/home`, { replace: true });
     } catch (error) {
       setMessage(error.message);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -118,9 +123,10 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
           </div>
           <button
             type="submit"
-            className="h-12 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold text-surface transition-colors hover:bg-deep-blue"
+            disabled={submitting}
+            className="h-12 w-full cursor-pointer rounded-lg bg-primary text-base font-semibold text-surface transition-colors hover:bg-deep-blue disabled:cursor-not-allowed disabled:opacity-60"
           >
-            로그인
+            {submitting ? '로그인 중' : '로그인'}
           </button>
           {message && (
             <p

@@ -34,6 +34,15 @@ export default function BackupRestoreDialog({ record, onCancel, onConfirm, busy 
           ['복구 시점', formatBackupDate(record.startedAt ?? record.createdAt, true)],
           ['백업 용량', record.size == null ? '—' : formatFileSize(record.size)],
           ['복구 대상', allTargets ? '전체 시스템 데이터' : targets.join(', ') || '—'],
+          ...(record.contents
+            ? [
+                ['사용자', `${record.contents.users}명`],
+                [
+                  '데이터셋 · 버전',
+                  `${record.contents.datasets}개 · ${record.contents.versions}개`,
+                ],
+              ]
+            : []),
         ].map(([label, value]) => (
           <div key={label} className="flex items-start justify-between gap-4">
             <dt className="shrink-0 text-muted">{label}</dt>

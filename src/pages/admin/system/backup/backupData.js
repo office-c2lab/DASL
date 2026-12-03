@@ -201,7 +201,8 @@ export function backupDeletionReason(backup, backups, restores, operation) {
     return '완료 또는 실패한 백업만 삭제할 수 있습니다.';
   if (
     backup.status === 'completed' &&
-    backups.filter(row => row.status === 'completed').length <= 1
+    backup.restorable !== false &&
+    backups.filter(row => row.status === 'completed' && row.restorable !== false).length <= 1
   )
     return '마지막 정상 백업은 삭제할 수 없습니다. 새 정상 백업을 생성한 후 삭제해 주세요.';
   if (protectsBackup(operation)) return '시스템 점검 중에는 백업을 삭제할 수 없습니다.';

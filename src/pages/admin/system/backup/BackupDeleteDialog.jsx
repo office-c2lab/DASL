@@ -2,13 +2,20 @@ import BackupDialog from './BackupDialog';
 import { formatBackupDate } from './backupData';
 import { formatFileSize } from '../../datasets/datasetData';
 
-export default function BackupDeleteDialog({ record, onCancel, onConfirm, deleteReason = '' }) {
+export default function BackupDeleteDialog({
+  record,
+  onCancel,
+  onConfirm,
+  deleteReason = '',
+  busy = false,
+}) {
   return (
     <BackupDialog
       title="백업 삭제"
       confirmation
       wide
       destructive
+      busy={busy}
       onClose={onCancel}
       onSubmit={onConfirm}
       actionLabel="삭제"

@@ -27,6 +27,7 @@ export default function ProfilePage() {
   const name = useAuthStore(state => state.name);
   const profile = useAuthStore(state => state.profile);
   const updateName = useAuthStore(state => state.updateName);
+  const savePassword = useAuthStore(state => state.changePassword);
   const [editing, setEditing] = useState(null);
   const [draftName, setDraftName] = useState('');
   const [visiblePasswords, setVisiblePasswords] = useState({});
@@ -44,12 +45,17 @@ export default function ProfilePage() {
       event.currentTarget.reportValidity();
       return;
     }
-    updateName(draftName.trim());
+    try {
+      updateName(draftName.trim());
+    } catch (error) {
+      toast.error(error.message);
+      return;
+    }
     setEditing(null);
     toast.success('이름이 저장되었습니다.');
   }
 
-  function changePassword(event) {
+  async function changePassword(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
@@ -60,7 +66,13 @@ export default function ProfilePage() {
       confirmation.reportValidity();
       return;
     }
-    toast.error('비밀번호 변경을 처리할 수 없습니다.');
+    try {
+      await savePassword(String(values.get('currentPassword')), String(values.get('newPassword')));
+      setEditing(null);
+      toast.success('비밀번호가 변경되었습니다.');
+    } catch (error) {
+      toast.error(error.message);
+    }
   }
 
   return (

@@ -1,4 +1,4 @@
-import { getMockDatasetMissions } from './datasetMockMissions';
+import { mockDatasets } from '../../../mocks/mockData';
 import { institutionKey } from './datasetInstitutions';
 
 export const datasetCategories = ['인구', '교통', '보건', '환경', '경제', '기타'];
@@ -12,62 +12,7 @@ export const exampleDatasetOwners = {
   consumption: { ownerRole: 'professor', ownerAccount: 'professor03', scope: 'professor' },
 };
 
-// Initial records supplied in the dataset management reference.
-export const initialDatasets = [
-  {
-    id: 'population',
-    name: '춘천시 인구 현황',
-    category: '인구',
-    type: '공공',
-    registeredBy: '관리자',
-    active: true,
-    createdAt: '2026-12-02',
-  },
-  {
-    id: 'traffic',
-    name: '지역별 교통량',
-    category: '교통',
-    type: '공공',
-    registeredBy: '관리자',
-    active: true,
-    createdAt: '2026-12-02',
-  },
-  {
-    id: 'patients',
-    name: '가상 환자 통계',
-    category: '보건',
-    type: '합성',
-    registeredBy: '김교수',
-    active: true,
-    createdAt: '2026-12-02',
-  },
-  {
-    id: 'waste',
-    name: '생활폐기물 현황',
-    category: '환경',
-    type: '공공',
-    registeredBy: '이교수',
-    active: false,
-    createdAt: '2026-12-01',
-  },
-  {
-    id: 'consumption',
-    name: '지역별 소비 현황',
-    category: '경제',
-    type: '반출 승인 집계 데이터',
-    registeredBy: '박교수',
-    active: true,
-    createdAt: '2026-12-01',
-  },
-].map(dataset => ({
-  ...dataset,
-  source: '',
-  fileFormat: '',
-  ...exampleDatasetOwners[dataset.id],
-  missions: getMockDatasetMissions(dataset.id),
-  versions: [],
-  currentVersionId: null,
-}));
+export const initialDatasets = mockDatasets;
 
 export function filterDatasets(
   datasets,

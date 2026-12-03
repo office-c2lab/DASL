@@ -27,6 +27,7 @@ export default function UserDialog({
   const [status, setStatus] = useState(user?.status === 'inactive' ? 'inactive' : 'active');
   const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -34,8 +35,9 @@ export default function UserDialog({
     return () => dialog.close();
   }, []);
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
+    if (saving) return;
     const form = event.currentTarget;
     const values = new FormData(form);
     const fields = ['name', 'username', 'university'];
@@ -63,18 +65,30 @@ export default function UserDialog({
         return;
       }
     }
-    onSave({
-      ...user,
-      ...draft,
-      id: user?.id ?? crypto.randomUUID(),
-      role: userRole,
-      status,
-      createdAt: user?.createdAt ?? new Date().toISOString(),
-    });
-    toast.success(
-      isEditing ? '사용자 정보가 저장되었습니다.' : `${roleLabels[userRole]} 등록이 완료되었습니다.`
-    );
-    onClose();
+    setSaving(true);
+    try {
+      await onSave(
+        {
+          ...user,
+          ...draft,
+          id: user?.id ?? crypto.randomUUID(),
+          role: userRole,
+          status,
+          createdAt: user?.createdAt ?? new Date().toISOString(),
+        },
+        isEditing ? undefined : String(values.get('password'))
+      );
+      toast.success(
+        isEditing
+          ? '사용자 정보가 저장되었습니다.'
+          : `${roleLabels[userRole]} 등록이 완료되었습니다.`
+      );
+      onClose();
+    } catch (error) {
+      toast.error(error.message || '사용자를 저장할 수 없습니다.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -83,7 +97,7 @@ export default function UserDialog({
         ref={dialogRef}
         onCancel={event => {
           event.preventDefault();
-          onClose();
+          if (!saving) onClose();
         }}
         aria-labelledby="user-dialog-title"
         className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
@@ -95,6 +109,7 @@ export default function UserDialog({
           <button
             type="button"
             onClick={onClose}
+            disabled={saving}
             aria-label="사용자 창 닫기"
             className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-background"
           >
@@ -102,7 +117,10 @@ export default function UserDialog({
           </button>
         </header>
         <form onSubmit={submit} className="flex min-h-0 flex-col">
-          <div className="min-h-0 space-y-4 overflow-y-auto px-6 py-5">
+          <fieldset
+            disabled={saving}
+            className="min-h-0 space-y-4 overflow-y-auto px-6 py-5 disabled:opacity-60"
+          >
             {[
               { name: 'name', label: '이름', autoComplete: 'name' },
               { name: 'username', label: '아이디', autoComplete: 'off' },
@@ -176,7 +194,7 @@ export default function UserDialog({
                 <dd>{formatCreatedAt(user.createdAt)}</dd>
               </dl>
             )}
-          </div>
+          </fieldset>
           <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-background px-6 py-4">
             {isEditing && onDelete && (
               <button
@@ -188,11 +206,20 @@ export default function UserDialog({
               </button>
             )}
             <div className="ml-auto flex gap-2">
-              <button type="button" onClick={onClose} className={secondaryButtonClass}>
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                className={secondaryButtonClass}
+              >
                 취소
               </button>
-              <button type="submit" className={buttonClass}>
-                {isEditing ? '저장' : '등록'}
+              <button
+                type="submit"
+                disabled={saving}
+                className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-60`}
+              >
+                {saving ? '저장 중' : isEditing ? '저장' : '등록'}
               </button>
             </div>
           </footer>
@@ -210,9 +237,13 @@ export default function UserDialog({
           name={user.name || user.username}
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => {
-            onDelete();
-            toast.success('사용자가 삭제되었습니다.');
-            onClose();
+            try {
+              onDelete();
+              toast.success('사용자가 삭제되었습니다.');
+              onClose();
+            } catch (error) {
+              toast.error(error.message);
+            }
           }}
         />
       )}

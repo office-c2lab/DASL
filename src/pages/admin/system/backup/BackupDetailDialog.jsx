@@ -32,7 +32,9 @@ export default function BackupDetailDialog({
       onClose={onClose}
       closeLabel="닫기"
       actionLabel={action}
-      actionDisabled={operationRunning}
+      actionDisabled={
+        operationRunning || (record.status === 'completed' && record.restorable === false)
+      }
       onSubmit={action ? (record.status === 'completed' ? onRestore : onRetry) : undefined}
       footerStart={
         isBackup && terminal ? (
@@ -78,6 +80,32 @@ export default function BackupDetailDialog({
           </div>
         ))}
       </dl>
+      {record.contents && (
+        <section aria-label="백업 데이터" className="rounded-xl bg-background p-4">
+          <h3 className="mb-3 font-medium">백업 데이터</h3>
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {[
+              ['사용자', record.contents.users],
+              ['데이터셋', record.contents.datasets],
+              ['버전', record.contents.versions],
+              ['원본 파일', record.contents.files],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className="mt-1 font-semibold">
+                  {value.toLocaleString('ko-KR')}
+                  {label === '사용자' ? '명' : '개'}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+      {isBackup && record.status === 'completed' && record.restorable === false && (
+        <p className="text-error">
+          {record.error || '복구할 백업 파일이 없습니다. 새 백업을 생성해 주세요.'}
+        </p>
+      )}
       {isBackup && terminal && deleteReason && (
         <p className="text-sm text-warning">{deleteReason}</p>
       )}

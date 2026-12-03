@@ -1,3 +1,5 @@
+import { storeDatasetFile } from '../../../services/mockBackupDatabase';
+
 const PREVIEW_ROWS = 50;
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
@@ -162,5 +164,6 @@ export async function readDatasetFile(file) {
     fileName: file.name,
     fileSize: file.size,
     fileFormat: extension.toUpperCase(),
+    fileAssetId: await storeDatasetFile(file),
   };
 }

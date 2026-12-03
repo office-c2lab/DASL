@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Archive, CheckCircle2, CirclePause } from 'lucide-react';
+import { Archive } from 'lucide-react';
 import { toast } from 'sonner';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import ListFilterBar from '../../../../components/filters/ListFilterBar';
@@ -125,45 +125,58 @@ export default function BackupManagementPage() {
       {tab === 'settings' && (
         <section
           aria-labelledby="automatic-backup-title"
-          className="rounded-2xl border border-border bg-surface px-6 py-5"
+          className="rounded-2xl border border-border bg-surface p-4 sm:p-6"
         >
-          <div className="flex items-center justify-between gap-4 border-b border-border pb-5">
-            <h2 id="automatic-backup-title" className="text-base font-semibold">
-              자동 백업 설정
-            </h2>
-            <span
-              className={`inline-flex items-center gap-1.5 text-sm font-medium ${settings.enabled ? 'text-success' : 'text-muted'}`}
-            >
-              {settings.enabled ? (
-                <CheckCircle2 size={16} aria-hidden="true" />
-              ) : (
-                <CirclePause size={16} aria-hidden="true" />
-              )}
-              {settings.enabled ? '사용 중' : '사용 안 함'}
-            </span>
-          </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-5 pt-5 text-sm lg:grid-cols-4">
-            {[
-              ['백업 주기', backupCycleLabel(settings)],
-              ['백업 시간', settings.time],
-              ['보관 기간', `${settings.retention}일`],
-              ['다음 백업 예정', formatBackupDate(nextBackupAt(settings))],
-            ].map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="mb-2 text-muted">{label}</dt>
-                <dd className="break-words font-medium tabular-nums">{value}</dd>
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <h2 id="automatic-backup-title" className="text-base font-semibold">
+                    자동 백업 설정
+                  </h2>
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs font-medium ${settings.enabled ? 'text-success' : 'text-muted'}`}
+                  >
+                    {settings.enabled ? '사용 중' : '사용 안 함'}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs leading-5 text-muted">
+                  설정한 일정에 따라 시스템 데이터를 자동으로 백업합니다.
+                </p>
               </div>
-            ))}
-          </dl>
-          <div className="mt-4 flex justify-end">
+            </div>
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className={secondaryButtonClass}
+              className={`${secondaryButtonClass} ml-auto`}
             >
               설정 변경
             </button>
           </div>
+          <dl className="grid gap-3 pt-5 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { label: '백업 주기', value: backupCycleLabel(settings) },
+              { label: '백업 시간', value: settings.time },
+              { label: '보관 기간', value: `${settings.retention}일` },
+              {
+                label: '다음 백업 예정',
+                value: formatBackupDate(nextBackupAt(settings)),
+                upcoming: true,
+              },
+            ].map(({ label, value, upcoming }) => (
+              <div
+                key={label}
+                className={`min-w-0 rounded-xl p-4 ${upcoming && settings.enabled ? 'bg-soft-blue' : 'bg-background'}`}
+              >
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd
+                  className={`mt-3 break-words font-semibold tabular-nums ${upcoming ? 'text-base' : 'text-xl'} ${upcoming && settings.enabled ? 'text-primary' : 'text-text'}`}
+                >
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
       )}
 
@@ -368,14 +381,19 @@ export default function BackupManagementPage() {
         <BackupDeleteDialog
           record={selected}
           deleteReason={deleteReason}
+          busy={busy}
           onCancel={() => setDialog({ type: 'detail', id: selected.id, kind: 'backups' })}
-          onConfirm={() => {
+          onConfirm={async () => {
+            if (busy) return;
+            setBusy(true);
             try {
-              deleteBackup(selected.id);
+              await deleteBackup(selected.id);
               setDialog(null);
               toast.success('백업이 삭제되었습니다.');
             } catch (error) {
               toast.error(error.message);
+            } finally {
+              setBusy(false);
             }
           }}
         />

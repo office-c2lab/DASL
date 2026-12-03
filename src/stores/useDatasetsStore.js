@@ -1,73 +1,22 @@
 import { create } from 'zustand';
 import { useAuthStore } from './useAuthStore';
 import { canManageDataset, getDatasetActor } from '../pages/admin/datasets/datasetAccess';
-import { getMockDatasetMissions } from '../pages/admin/datasets/datasetMockMissions';
 import {
-  normalizeDatasetInstitutions,
-  resolveInstitutionName,
-} from '../pages/admin/datasets/datasetInstitutions';
+  getMockDomain,
+  mutateMockDomain,
+  subscribeMockDomain,
+} from '../services/mockDataRepository';
+import { resolveInstitutionName } from '../pages/admin/datasets/datasetInstitutions';
 import {
-  initialDatasets,
-  exampleDatasetOwners,
   getDatasetScope,
   makeVersion,
   normalizeDataset,
   formatVersion,
 } from '../pages/admin/datasets/datasetData';
 
-const storageKey = 'dasl.datasets';
-const storageVersion = 3;
-function readDatasets() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey));
-    const hasSavedDatasets = Array.isArray(saved?.state?.datasets);
-    const needsMigration = hasSavedDatasets && (saved.version ?? 0) < storageVersion;
-    const datasets = normalizeDatasetInstitutions(
-      (hasSavedDatasets ? saved.state.datasets : initialDatasets).map(dataset => {
-        let updated = dataset;
-        if (hasSavedDatasets && (saved.version ?? 0) < 1 && !dataset.missions?.length) {
-          updated = { ...updated, missions: getMockDatasetMissions(dataset.id) };
-        }
-        if (
-          hasSavedDatasets &&
-          (saved.version ?? 0) < 2 &&
-          !dataset.ownerRole &&
-          !dataset.ownerAccount &&
-          exampleDatasetOwners[dataset.id]
-        ) {
-          updated = { ...updated, ...exampleDatasetOwners[dataset.id] };
-        }
-        return normalizeDataset(updated);
-      })
-    );
-    if (needsMigration) {
-      try {
-        sessionStorage.setItem(
-          storageKey,
-          JSON.stringify({ state: { datasets }, version: storageVersion })
-        );
-      } catch {
-        /* Retain loaded records when migration cannot be persisted. */
-      }
-    }
-    return datasets;
-  } catch {
-    return initialDatasets.map(normalizeDataset);
-  }
-}
-
-export const useDatasetsStore = create((set, get) => {
+export const useDatasetsStore = create((_, get) => {
   function commit(transform) {
-    const datasets = transform(get().datasets);
-    try {
-      sessionStorage.setItem(
-        storageKey,
-        JSON.stringify({ state: { datasets }, version: storageVersion })
-      );
-    } catch {
-      throw new Error('데이터를 저장할 수 없습니다. 브라우저 저장 공간을 확인해 주세요.');
-    }
-    set({ datasets });
+    mutateMockDomain(data => ({ ...data, datasets: transform(data.datasets) }));
   }
   function requireManage(id) {
     const dataset = get().datasets.find(item => item.id === id);
@@ -78,7 +27,7 @@ export const useDatasetsStore = create((set, get) => {
     return dataset;
   }
   return {
-    datasets: readDatasets(),
+    datasets: getMockDomain().datasets,
     addDataset: dataset => {
       const actor = getDatasetActor(useAuthStore.getState());
       if (!['admin', 'professor'].includes(actor.role) || !actor.account)
@@ -176,3 +125,5 @@ export const useDatasetsStore = create((set, get) => {
     },
   };
 });
+
+subscribeMockDomain(data => useDatasetsStore.setState({ datasets: data.datasets }));

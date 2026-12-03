@@ -16,6 +16,7 @@ import DatasetDetailPage from '../pages/admin/datasets/DatasetDetailPage';
 import ProfessorDatasetManagementPage from '../pages/professor/datasets/ProfessorDatasetManagementPage';
 import ProfessorDatasetDetailPage from '../pages/professor/datasets/ProfessorDatasetDetailPage';
 import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
+import DataSecurityPolicyPage from '../pages/admin/system/security-policy/DataSecurityPolicyPage';
 import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
@@ -27,6 +28,7 @@ const managementPages = {
   '/admin/datasets': <DatasetManagementPage />,
   '/professor/datasets': <ProfessorDatasetManagementPage />,
   '/admin/system/backup': <BackupManagementPage />,
+  '/admin/system/data-security-policy': <DataSecurityPolicyPage />,
 };
 
 function createRoleRoutes(role, LoginPage) {

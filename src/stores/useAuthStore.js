@@ -1,5 +1,12 @@
 import { create } from 'zustand';
 import { isRestoreMaintenance, useRestoreSystemStore } from './useRestoreSystemStore';
+import { authenticateMockAccount } from '../services/mockAccounts';
+import { createMockCredential, verifyMockCredential } from '../services/mockCredentials';
+import {
+  getMockDomain,
+  mutateMockDomain,
+  subscribeMockDomain,
+} from '../services/mockDataRepository';
 
 const sessionKey = 'dasl.previewLogin';
 const roleKey = 'dasl.previewRole';
@@ -51,6 +58,17 @@ export const useAuthStore = create((set, get) => ({
   updateName: name => {
     const displayName = name.trim();
     if (!displayName) return;
+    const auth = get();
+    const user = getMockDomain().users.find(
+      item => item.id === auth.profile.userId || item.username === auth.profile.username
+    );
+    if (user)
+      mutateMockDomain(data => ({
+        ...data,
+        users: data.users.map(item =>
+          item.id === user.id ? { ...item, name: displayName } : item
+        ),
+      }));
     try {
       sessionStorage.setItem(nameKey, displayName);
     } catch {
@@ -58,18 +76,29 @@ export const useAuthStore = create((set, get) => ({
     }
     set({ name: displayName });
   },
-  login: (role = 'student', name = '') => {
+  login: async (role = 'student', name = '', password = '') => {
     const selectedRole = Object.hasOwn(roleLabels, role) ? role : 'student';
-    const system = useRestoreSystemStore.getState();
+    let system = useRestoreSystemStore.getState();
     if (selectedRole !== 'admin' && isRestoreMaintenance(system.operation))
       throw new Error('시스템 점검 중입니다. 작업 완료 후 다시 이용해 주세요.');
-    const displayName = name.trim() || defaultName;
+    const user = await authenticateMockAccount(selectedRole, name, password);
+    useRestoreSystemStore.getState().refresh();
+    system = useRestoreSystemStore.getState();
+    if (
+      selectedRole !== 'admin' &&
+      isRestoreMaintenance(useRestoreSystemStore.getState().operation)
+    )
+      throw new Error('시스템 점검 중입니다. 작업 완료 후 다시 이용해 주세요.');
+    const displayName = user.name;
     const previousProfile = get().profile;
     const profile = {
       ...(get().role === selectedRole && previousProfile.username === name.trim()
         ? previousProfile
         : {}),
-      username: name.trim(),
+      userId: user.id,
+      username: user.username,
+      university: user.university,
+      createdAt: user.createdAt,
       lastLoginAt: new Intl.DateTimeFormat('ko-KR', {
         timeZone: 'Asia/Seoul',
         year: 'numeric',
@@ -154,4 +183,63 @@ export const useAuthStore = create((set, get) => ({
     }
     set({ expiredByRestoreId: null });
   },
+  changePassword: async (currentPassword, newPassword) => {
+    const auth = get();
+    const user = getMockDomain().users.find(
+      item => item.id === auth.profile.userId || item.username === auth.profile.username
+    );
+    if (
+      !auth.isLoggedIn ||
+      !user ||
+      !(await verifyMockCredential(currentPassword, user.credential))
+    )
+      throw new Error('현재 비밀번호가 일치하지 않습니다.');
+    const credential = await createMockCredential(newPassword);
+    mutateMockDomain(data => {
+      const current = data.users.find(item => item.id === user.id);
+      if (!current || current.credential.digest !== user.credential.digest)
+        throw new Error('계정 정보가 변경되었습니다. 다시 시도해 주세요.');
+      return {
+        ...data,
+        users: data.users.map(item => (item.id === user.id ? { ...item, credential } : item)),
+      };
+    });
+  },
+  syncFromAccounts: () => {
+    const auth = get();
+    if (!auth.isLoggedIn || isRestoreMaintenance(useRestoreSystemStore.getState().operation))
+      return;
+    let account = auth.profile.userId
+      ? getMockDomain().users.find(user => user.id === auth.profile.userId)
+      : getMockDomain().users.find(
+          user =>
+            user.username === (auth.profile.username || `${auth.role}01`) && user.role === auth.role
+        );
+    if (!account && !auth.profile.userId)
+      account = getMockDomain().users.find(
+        user => user.username === `${auth.role}01` && user.role === auth.role
+      );
+    if (!account || account.status !== 'active') {
+      if (auth.profile.userId) get().logout();
+      return;
+    }
+    const profile = {
+      ...auth.profile,
+      userId: account.id,
+      username: account.username,
+      university: account.university,
+      createdAt: account.createdAt,
+    };
+    if (auth.name === account.name && JSON.stringify(profile) === JSON.stringify(auth.profile))
+      return;
+    saveProfile(profile);
+    try {
+      sessionStorage.setItem(nameKey, account.name);
+    } catch {
+      /* Preserve the account in memory. */
+    }
+    set({ profile, name: account.name });
+  },
 }));
+
+subscribeMockDomain(() => useAuthStore.getState().syncFromAccounts());

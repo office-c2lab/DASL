@@ -18,12 +18,14 @@ import ProfessorDatasetDetailPage from '../pages/professor/datasets/ProfessorDat
 import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
 import DataSecurityPolicyPage from '../pages/admin/system/security-policy/DataSecurityPolicyPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
+import StudentMissionsPage from '../pages/student/missions/StudentMissionsPage';
 import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
 import { rolePages } from './navigation';
 
 const managementPages = {
+  '/student/missions': <StudentMissionsPage />,
   '/admin/users/students': <StudentManagementPage />,
   '/admin/users/professors': <ProfessorManagementPage />,
   '/admin/datasets': <DatasetManagementPage />,
@@ -53,6 +55,23 @@ function createRoleRoutes(role, LoginPage) {
           { index: true, element: <Navigate to="home" replace /> },
           { path: 'home', element: <HomePage /> },
           { path: 'profile', element: <ProfilePage /> },
+          ...(role === 'student'
+            ? [
+                ...[
+                  'overview',
+                  'dataset',
+                  'profiling',
+                  'governance',
+                  'preprocessing',
+                  'analysis',
+                  'visualization',
+                  'submission',
+                ].map(step => ({
+                  path: `missions/${step}`,
+                  element: <Navigate to="/student/missions" replace />,
+                })),
+              ]
+            : []),
           ...(['admin', 'professor'].includes(role)
             ? [
                 { path: 'datasets/new', element: <Navigate to={`/${role}/datasets`} replace /> },

@@ -13,20 +13,7 @@ import {
 export const roleNavigation = {
   student: [
     { to: '/student/home', label: '홈 대시보드', icon: House },
-    {
-      label: '실습 미션',
-      icon: FlaskConical,
-      children: [
-        { to: '/student/missions/overview', label: '미션 개요' },
-        { to: '/student/missions/dataset', label: '데이터 선택' },
-        { to: '/student/missions/profiling', label: '데이터 프로파일링' },
-        { to: '/student/missions/governance', label: '보안 및 거버넌스 판단' },
-        { to: '/student/missions/preprocessing', label: '데이터 전처리 및 연계' },
-        { to: '/student/missions/analysis', label: '데이터 분석' },
-        { to: '/student/missions/visualization', label: '시각화 및 대시보드' },
-        { to: '/student/missions/submission', label: '결과 작성 및 제출' },
-      ],
-    },
+    { to: '/student/missions', label: '실습 미션', icon: FlaskConical, end: false },
     { to: '/student/results', label: '나의 실습 결과', icon: ClipboardCheck },
     { to: '/student/feedback', label: '교수자 피드백', icon: MessageSquare },
   ],

@@ -1,6 +1,5 @@
 import { ArrowRight, FileText } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { toast } from 'sonner';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import PageActionBar from '../../../layout/PageActionBar';
 import { getMissionDeadline } from './missionDeadline';
@@ -169,14 +168,13 @@ export default function StudentMissionOverviewPage() {
             목록으로
           </Link>
           {canPractice && (
-            <button
-              type="button"
-              onClick={() => toast.info('데이터 선택 화면은 준비 중입니다.')}
-              className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue"
+            <Link
+              to={`/student/missions/${encodeURIComponent(mission.id)}/dataset`}
+              className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue hover:text-surface"
             >
               데이터 선택으로 이동
               <ArrowRight size={16} aria-hidden="true" />
-            </button>
+            </Link>
           )}
         </div>
       </PageActionBar>

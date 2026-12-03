@@ -66,15 +66,10 @@ export default function StudentMissionSidebar({ mission }) {
       <div>
         <p className="sidebar-label mb-2 px-1 text-xs text-muted">실습 단계</p>
         <ol className="flex flex-col gap-1">
-          {missionSteps.map((step, index) => (
-            <li key={step}>
-              <button
-                type="button"
-                title={`${index + 1}. ${step}${index < mission.completedSteps ? ' (완료)' : ''}`}
-                aria-label={`${index + 1}단계 ${step}${index < mission.completedSteps ? ', 완료' : ''}`}
-                onClick={() => toast.info(`${step} 화면은 준비 중입니다.`)}
-                className="sidebar-item flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-xs text-muted transition-colors hover:bg-background hover:text-primary"
-              >
+          {missionSteps.map((step, index) => {
+            const label = `${index + 1}단계 ${step}${index < mission.completedSteps ? ', 완료' : ''}`;
+            const content = (
+              <>
                 <span
                   aria-hidden="true"
                   className="flex size-4 shrink-0 items-center justify-center rounded-full border border-border text-[10px] tabular-nums"
@@ -82,9 +77,38 @@ export default function StudentMissionSidebar({ mission }) {
                   {index + 1}
                 </span>
                 <span className="sidebar-label leading-5">{step}</span>
-              </button>
-            </li>
-          ))}
+              </>
+            );
+            const itemClass =
+              'sidebar-item flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-xs transition-colors';
+            return (
+              <li key={step}>
+                {index === 0 ? (
+                  <NavLink
+                    to={`/student/missions/${encodeURIComponent(mission.id)}/dataset`}
+                    end
+                    title={label}
+                    aria-label={label}
+                    className={({ isActive }) =>
+                      `${itemClass} ${isActive ? 'bg-soft-blue font-medium text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-primary'}`
+                    }
+                  >
+                    {content}
+                  </NavLink>
+                ) : (
+                  <button
+                    type="button"
+                    title={label}
+                    aria-label={label}
+                    onClick={() => toast.info(`${step} 화면은 준비 중입니다.`)}
+                    className={`${itemClass} cursor-pointer text-muted hover:bg-background hover:text-primary`}
+                  >
+                    {content}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ol>
       </div>
     </nav>

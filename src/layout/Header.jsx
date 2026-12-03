@@ -2,9 +2,9 @@ import { useLocation } from 'react-router-dom';
 import { rolePages } from '../routes/navigation';
 
 const pageTitles = {
-  '/admin/home': '홈',
-  '/professor/home': '홈',
-  '/student/home': '홈',
+  '/admin/home': '홈 대시보드',
+  '/professor/home': '홈 대시보드',
+  '/student/home': '홈 대시보드',
   '/admin/profile': '내 정보',
   '/professor/profile': '내 정보',
   '/student/profile': '내 정보',

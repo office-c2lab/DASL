@@ -16,7 +16,7 @@ export const defaultSecurityPolicy = {
 
 export const downloadOptions = [
   { value: 'restricted', label: '제한' },
-  { value: 'allowed', label: '허용' },
+  { value: 'allowed', label: '정책 충족 시 허용' },
 ];
 export const resultOptions = [
   { value: 'conditional', label: '정책 충족 시 허용' },

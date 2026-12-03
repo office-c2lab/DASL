@@ -12,7 +12,7 @@ import {
 
 export const roleNavigation = {
   student: [
-    { to: '/student/home', label: '홈', icon: House },
+    { to: '/student/home', label: '홈 대시보드', icon: House },
     {
       label: '실습 미션',
       icon: FlaskConical,
@@ -31,7 +31,7 @@ export const roleNavigation = {
     { to: '/student/feedback', label: '교수자 피드백', icon: MessageSquare },
   ],
   professor: [
-    { to: '/professor/home', label: '홈', icon: House },
+    { to: '/professor/home', label: '홈 대시보드', icon: House },
     { to: '/professor/datasets', label: '데이터셋 관리', icon: Database, end: false },
     {
       label: '미션 관리',
@@ -46,7 +46,7 @@ export const roleNavigation = {
     { to: '/professor/results', label: '실습 결과 관리', icon: ClipboardCheck },
   ],
   admin: [
-    { to: '/admin/home', label: '홈', icon: House },
+    { to: '/admin/home', label: '홈 대시보드', icon: House },
     {
       label: '사용자 관리',
       icon: Users,
@@ -62,6 +62,7 @@ export const roleNavigation = {
       children: [
         { to: '/admin/system/data-security-policy', label: '데이터 보안 정책' },
         { to: '/admin/system/backup', label: '데이터 백업 및 복구' },
+        { to: '/admin/system/logs', label: '시스템 로그' },
       ],
     },
   ],

@@ -14,6 +14,7 @@ import {
 } from './securityPolicyData';
 
 const basicPolicies = [
+  '역할별 데이터 접근 제한',
   '미션 기반 데이터 접근 제한',
   '학생별 실습환경 분리',
   '개인 단위 직접 결합 제한',

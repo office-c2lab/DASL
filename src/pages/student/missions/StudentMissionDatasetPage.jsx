@@ -75,7 +75,7 @@ function DatasetSelection({ mission }) {
         {datasets.map(dataset => (
           <article
             key={dataset.id}
-            className={`relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-xl border p-4 transition-colors duration-150 motion-reduce:transition-none sm:p-5 ${canPractice ? 'focus-within:border-primary' : ''} ${selectedIds.includes(dataset.id) ? 'border-primary bg-soft-blue' : `border-border bg-surface ${canPractice ? 'hover:border-light-blue hover:bg-background' : ''}`}`}
+            className={`relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-xl border bg-surface p-4 transition-colors duration-150 motion-reduce:transition-none sm:p-5 ${selectedIds.includes(dataset.id) ? 'border-primary' : 'border-border'} ${canPractice ? 'hover:bg-background' : ''}`}
           >
             {canPractice && (
               <label

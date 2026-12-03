@@ -19,6 +19,7 @@ import BackupManagementPage from '../pages/admin/system/backup/BackupManagementP
 import DataSecurityPolicyPage from '../pages/admin/system/security-policy/DataSecurityPolicyPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
 import StudentMissionsPage from '../pages/student/missions/StudentMissionsPage';
+import StudentMissionOverviewPage from '../pages/student/missions/StudentMissionOverviewPage';
 import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
@@ -57,6 +58,7 @@ function createRoleRoutes(role, LoginPage) {
           { path: 'profile', element: <ProfilePage /> },
           ...(role === 'student'
             ? [
+                { path: 'missions/:missionId/overview', element: <StudentMissionOverviewPage /> },
                 ...[
                   'overview',
                   'dataset',

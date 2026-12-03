@@ -16,6 +16,7 @@ export default function Header() {
   const title =
     pageTitles[pathname] ??
     rolePages.find(page => page.to === pathname)?.label ??
+    (/^\/student\/missions\/[^/]+\/overview\/?$/.test(pathname) ? '미션 개요' : null) ??
     (/^\/(admin|professor)\/datasets\//.test(pathname) ? '데이터셋 상세' : 'DASL');
 
   return (

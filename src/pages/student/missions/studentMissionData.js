@@ -1,3 +1,13 @@
+export const missionSteps = [
+  '데이터 선택',
+  '데이터 프로파일링',
+  '보안 및 거버넌스 판단',
+  '데이터 전처리 및 연계',
+  '데이터 분석',
+  '시각화 및 대시보드',
+  '결과 작성 및 제출',
+];
+
 // Preview missions until student mission APIs are connected.
 export const studentMissions = [
   {

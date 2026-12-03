@@ -1,17 +1,22 @@
-import { ChevronLeft, ChevronRight, Palette, UserRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, UserRound } from 'lucide-react';
+import { Link, useMatch } from 'react-router-dom';
 import { roleLabels, useAuthStore } from '../stores/useAuthStore';
 import { roleNavigation } from '../routes/navigation';
 import SidebarMenu from './SidebarMenu';
+import StudentMissionSidebar from './StudentMissionSidebar';
+import { studentMissions } from '../pages/student/missions/studentMissionData';
 import AccountMenu from './AccountMenu';
 import './Sidebar.css';
-
-const platformItems = [{ to: '/color', label: '브랜드 가이드', icon: Palette }];
 
 export default function Sidebar({ collapsed, onToggle }) {
   const role = useAuthStore(state => state.role);
   const name = useAuthStore(state => state.name);
   const roleLabel = roleLabels[role];
+  const missionMatch = useMatch('/student/missions/:missionId/*');
+  const currentMission =
+    role === 'student'
+      ? studentMissions.find(mission => mission.id === missionMatch?.params.missionId)
+      : null;
   return (
     <aside className={`dasl-sidebar${collapsed ? ' is-collapsed' : ''}`} aria-label="사이드바">
       <header className="relative mb-2 flex h-16 shrink-0 items-center border-b border-border px-4">
@@ -45,13 +50,16 @@ export default function Sidebar({ collapsed, onToggle }) {
 
       <div className="sidebar-body flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-6">
         <div id="sidebar-navigation" className="flex flex-col gap-6">
-          <SidebarMenu
-            key={role}
-            items={roleNavigation[role]}
-            label={`${roleLabel} 메뉴`}
-            collapsed={collapsed}
-          />
-          {/* <SidebarMenu items={platformItems} label="플랫폼 안내" collapsed={collapsed} /> */}
+          {currentMission ? (
+            <StudentMissionSidebar mission={currentMission} />
+          ) : (
+            <SidebarMenu
+              key={role}
+              items={roleNavigation[role]}
+              label={`${roleLabel} 메뉴`}
+              collapsed={collapsed}
+            />
+          )}
         </div>
       </div>
 

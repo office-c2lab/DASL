@@ -59,6 +59,7 @@ export function findDuplicateQualityReview(issues = [], candidate, excludeId) {
   return issues.find(
     issue =>
       issue.id !== excludeId &&
+      issue.reviewState !== 'superseded' &&
       (issue.validatedRunId ?? issue.runId) === candidate.runId &&
       (issue.validatedVersionId ?? issue.versionId) === candidate.versionId &&
       issue.column === candidate.column &&

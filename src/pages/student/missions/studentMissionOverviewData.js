@@ -13,6 +13,7 @@ const missionContexts = {
     ],
   },
   'public-facilities': {
+    backgroundHighlights: ['시설 분포와 지역 간 격차', '품질과 보안성을 검토', '분석 결과를 보고'],
     background:
       '춘천시는 지역별 공공시설 이용 환경을 개선하기 위해 시설 분포와 지역 간 격차를 파악하고자 합니다. 데이터 담당자로서 데이터의 품질과 보안성을 검토하고 분석 결과를 보고해야 합니다.',
     department: '데이터정책과',

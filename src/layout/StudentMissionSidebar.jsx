@@ -1,9 +1,11 @@
+import useMissionGovernanceAccess from '../hooks/useMissionGovernanceAccess';
 import { ArrowLeft, ClipboardList, Database } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import { toast } from 'sonner';
 import { missionSteps } from '../pages/student/missions/studentMissionData';
 
 export default function StudentMissionSidebar({ mission }) {
+  const governanceAccess = useMissionGovernanceAccess(mission.id);
   return (
     <nav aria-label="현재 미션 실습 메뉴" className="sidebar-nav flex flex-col gap-3 px-4">
       <Link
@@ -72,9 +74,19 @@ export default function StudentMissionSidebar({ mission }) {
               'sidebar-item flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-xs transition-colors';
             return (
               <li key={step}>
-                {index === 0 ? (
+                {index === 1 && !governanceAccess.allowed ? (
+                  <button
+                    type="button"
+                    disabled
+                    title={governanceAccess.reason}
+                    aria-label={`${label}: ${governanceAccess.reason}`}
+                    className={`${itemClass} cursor-not-allowed text-disabled`}
+                  >
+                    {content}
+                  </button>
+                ) : index < 2 ? (
                   <NavLink
-                    to={`/student/missions/${encodeURIComponent(mission.id)}/profiling`}
+                    to={`/student/missions/${encodeURIComponent(mission.id)}/${index === 0 ? 'profiling' : 'governance'}`}
                     end
                     title={label}
                     aria-label={label}

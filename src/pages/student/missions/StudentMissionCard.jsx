@@ -1,4 +1,3 @@
-import { ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
@@ -80,7 +79,6 @@ export default function StudentMissionCard({ mission }) {
           className={`mt-2 w-full gap-2 ${inProgress ? 'inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : secondaryButtonClass}`}
         >
           {status.action}
-          <ArrowRight size={14} aria-hidden="true" />
         </button>
       </div>
     </article>

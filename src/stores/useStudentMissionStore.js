@@ -1,3 +1,10 @@
+import {
+  getGovernanceReadiness,
+  isGovernanceDecisionDraft,
+  isGovernanceCategory,
+  normalizeGovernanceDecision,
+  normalizeGovernanceReview,
+} from '../pages/student/missions/missionGovernance.js';
 import { reconcileQualityReview } from '../pages/student/missions/missionReviewReconciliation.js';
 import {
   canEditQualityReview,
@@ -30,6 +37,7 @@ export const useStudentMissionStore = create(
     (set, get) => ({
       datasetSelections: {},
       profilingRuns: {},
+      governanceReviews: {},
       profilingDrafts: {},
       profilingReviews: {},
       qualityIssues: {},
@@ -335,6 +343,94 @@ export const useStudentMissionStore = create(
           profilingReviews: { ...state.profilingReviews, [key]: null },
         }));
       },
+      saveGovernanceClassification: (key, { versionId, fileAssetId, columns, column, value }) => {
+        if (
+          !versionId ||
+          !fileAssetId ||
+          !Array.isArray(columns) ||
+          !columns.includes(column) ||
+          (value !== '' && !isGovernanceCategory(value))
+        )
+          return false;
+        set(state => {
+          const saved = normalizeGovernanceReview(state.governanceReviews[key]?.[versionId]);
+          const sameSource =
+            saved?.fileAssetId === fileAssetId &&
+            saved.columns.length === columns.length &&
+            saved.columns.every((name, index) => name === columns[index]);
+          if (sameSource && saved.classifications[column] === value) return state;
+          const review = {
+            ...(sameSource ? saved : {}),
+            versionId,
+            fileAssetId,
+            columns: [...columns],
+            classifications: { ...(sameSource ? saved.classifications : {}), [column]: value },
+            completed: false,
+          };
+          return {
+            governanceReviews: {
+              ...state.governanceReviews,
+              [key]: { ...state.governanceReviews[key], [versionId]: review },
+            },
+          };
+        });
+        return true;
+      },
+      saveGovernanceDecision: (key, { versionId, fileAssetId, columns, decision }) => {
+        if (
+          !versionId ||
+          !fileAssetId ||
+          !Array.isArray(columns) ||
+          !columns.length ||
+          !isGovernanceDecisionDraft(decision)
+        )
+          return false;
+        decision = normalizeGovernanceDecision(decision);
+        set(state => {
+          const saved = normalizeGovernanceReview(state.governanceReviews[key]?.[versionId]);
+          const sameSource =
+            saved?.fileAssetId === fileAssetId &&
+            saved.columns.length === columns.length &&
+            saved.columns.every((column, index) => column === columns[index]);
+          if (sameSource && JSON.stringify(saved.decision) === JSON.stringify(decision))
+            return state;
+          const review = {
+            ...(sameSource ? saved : {}),
+            versionId,
+            fileAssetId,
+            columns: [...columns],
+            classifications: sameSource ? saved.classifications : {},
+            decision: { ...decision, allowedUses: [...new Set(decision.allowedUses)] },
+            completed: false,
+          };
+          return {
+            governanceReviews: {
+              ...state.governanceReviews,
+              [key]: { ...state.governanceReviews[key], [versionId]: review },
+            },
+          };
+        });
+        return true;
+      },
+      completeGovernanceReview: (key, { versionId, fileAssetId, columns }) => {
+        const state = get();
+        const review = normalizeGovernanceReview(state.governanceReviews[key]?.[versionId]);
+        if (
+          !review ||
+          review.fileAssetId !== fileAssetId ||
+          review.columns.length !== columns.length ||
+          review.columns.some((name, index) => name !== columns[index]) ||
+          !getGovernanceReadiness(review).canComplete
+        )
+          return false;
+        set({
+          governanceReviews: {
+            ...state.governanceReviews,
+            [key]: { ...state.governanceReviews[key], [versionId]: { ...review, completed: true } },
+          },
+        });
+        return true;
+      },
       selectDataset: (studentId, missionId, datasetId) =>
         set(state => ({
           datasetSelections: {
@@ -346,41 +442,60 @@ export const useStudentMissionStore = create(
     {
       name: 'dasl.studentMissionSelections',
       storage: createJSONStorage(() => sessionStorage),
-      version: 2,
-      migrate: state => ({
-        ...state,
-        datasetSelections: Object.fromEntries(
-          Object.entries(state.datasetSelections ?? {}).map(([studentId, missions]) => [
-            studentId,
-            Object.fromEntries(
-              Object.entries(missions).map(([missionId, selection]) => [
-                missionId,
-                {
-                  'mission-population': 'population',
-                  'mission-traffic': 'traffic',
-                  'mission-consumption': 'consumption',
-                  'mission-waste': 'waste',
-                }[getSelectedDatasetIds(selection)[0]] ??
-                  getSelectedDatasetIds(selection)[0] ??
-                  null,
-              ])
-            ),
-          ])
-        ),
-        profilingRuns: Object.fromEntries(
-          Object.entries(state.profilingRuns ?? {}).filter(([, result]) => result.scope === 'full')
-        ),
-        profilingReviews: Object.fromEntries(
-          Object.entries(state.profilingReviews ?? {}).filter(
-            ([key]) => state.profilingRuns?.[key]?.scope === 'full'
-          )
-        ),
-        profilingDrafts: Object.fromEntries(
-          Object.entries(state.profilingDrafts ?? {}).filter(
-            ([key]) => state.profilingRuns?.[key]?.scope === 'full'
-          )
-        ),
-      }),
+      version: 3,
+      migrate: (state, version) => {
+        const next = {
+          ...state,
+          governanceReviews: Object.fromEntries(
+            Object.entries(state.governanceReviews ?? {}).map(([key, versions]) => [
+              key,
+              Object.fromEntries(
+                Object.entries(versions).map(([versionId, review]) => [
+                  versionId,
+                  normalizeGovernanceReview(review),
+                ])
+              ),
+            ])
+          ),
+        };
+        if (version >= 2) return next;
+        return {
+          ...next,
+          datasetSelections: Object.fromEntries(
+            Object.entries(state.datasetSelections ?? {}).map(([studentId, missions]) => [
+              studentId,
+              Object.fromEntries(
+                Object.entries(missions).map(([missionId, selection]) => [
+                  missionId,
+                  {
+                    'mission-population': 'population',
+                    'mission-traffic': 'traffic',
+                    'mission-consumption': 'consumption',
+                    'mission-waste': 'waste',
+                  }[getSelectedDatasetIds(selection)[0]] ??
+                    getSelectedDatasetIds(selection)[0] ??
+                    null,
+                ])
+              ),
+            ])
+          ),
+          profilingRuns: Object.fromEntries(
+            Object.entries(state.profilingRuns ?? {}).filter(
+              ([, result]) => result.scope === 'full'
+            )
+          ),
+          profilingReviews: Object.fromEntries(
+            Object.entries(state.profilingReviews ?? {}).filter(
+              ([key]) => state.profilingRuns?.[key]?.scope === 'full'
+            )
+          ),
+          profilingDrafts: Object.fromEntries(
+            Object.entries(state.profilingDrafts ?? {}).filter(
+              ([key]) => state.profilingRuns?.[key]?.scope === 'full'
+            )
+          ),
+        };
+      },
     }
   )
 );

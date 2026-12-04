@@ -1,3 +1,4 @@
+import useMissionGovernanceAccess from '../../../hooks/useMissionGovernanceAccess';
 import { isCurrentQualityReview, getReviewResultView } from './missionReviewState';
 import {
   PROFILING_ANALYSIS_VERSION,
@@ -51,6 +52,7 @@ function CheckOption({ label, checked, indeterminate, onChange, disabled }) {
 }
 
 function DatasetProfiling({ dataset, studentId, mission }) {
+  const governanceAccess = useMissionGovernanceAccess(mission.id);
   const source = useDatasetTable(dataset);
   const [view, setView] = useState('auto');
   const [distributionColumn, setDistributionColumn] = useState('');
@@ -390,6 +392,23 @@ function DatasetProfiling({ dataset, studentId, mission }) {
         >
           데이터 선택으로
         </Link>
+        {governanceAccess.allowed && !busy ? (
+          <Link
+            to={`/student/missions/${encodeURIComponent(mission.id)}/governance`}
+            className="inline-flex min-h-9 items-center justify-center rounded-lg bg-primary px-4 py-2 text-center text-sm font-semibold text-surface hover:bg-deep-blue hover:text-surface"
+          >
+            보안 및 거버넌스 판단으로
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled
+            title={governanceAccess.reason || '프로파일링 중입니다.'}
+            className="inline-flex min-h-9 cursor-not-allowed items-center justify-center rounded-lg bg-border px-4 py-2 text-center text-sm font-semibold text-disabled"
+          >
+            보안 및 거버넌스 판단으로
+          </button>
+        )}
       </PageActionBar>
     </>
   );

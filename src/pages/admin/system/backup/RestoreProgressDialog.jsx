@@ -57,7 +57,7 @@ export default function RestoreProgressDialog({ job }) {
             </div>
             <div
               role="progressbar"
-              aria-label="전체 데이터 복구 진행률"
+              aria-label="전체 데이터 복구 진행도"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progress}

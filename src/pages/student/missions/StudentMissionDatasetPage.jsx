@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Database } from 'lucide-react';
+import { Database } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import PageActionBar from '../../../layout/PageActionBar';
 import SelectionCheckbox from '../../../components/forms/SelectionCheckbox';
@@ -26,6 +26,7 @@ function DatasetSelection({ mission }) {
   const profilingRuns = useStudentMissionStore(state => state.profilingRuns);
   const profilingReviews = useStudentMissionStore(state => state.profilingReviews);
   const qualityIssues = useStudentMissionStore(state => state.qualityIssues);
+  const governanceReviews = useStudentMissionStore(state => state.governanceReviews);
   const [previewId, setPreviewId] = useState(null);
   const datasets = useMissionDatasets(mission.id);
   const selectedIds = getSelectedDatasetIds(savedSelection);
@@ -45,6 +46,7 @@ function DatasetSelection({ mission }) {
             profilingRuns,
             profilingReviews,
             qualityIssues,
+            governanceReviews,
           });
           return (
             <article
@@ -139,7 +141,6 @@ function DatasetSelection({ mission }) {
               className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue disabled:cursor-not-allowed disabled:opacity-50"
             >
               데이터 프로파일링으로 이동
-              <ArrowRight size={16} aria-hidden="true" />
             </button>
           )}
         </div>

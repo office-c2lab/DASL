@@ -118,14 +118,14 @@ export default function BackupDetailDialog({
       {record.status === 'running' && (
         <div className="space-y-2">
           <div className="flex justify-between gap-4 text-xs">
-            <span className="text-muted">{isBackup ? '백업' : '복구'} 진행률</span>
+            <span className="text-muted">{isBackup ? '백업' : '복구'} 진행도</span>
             <span className="font-medium text-primary">
               {progress === null ? '확인 중' : `${progress}%`}
             </span>
           </div>
           <div
             role="progressbar"
-            aria-label={isBackup ? '백업 진행률' : '복구 진행률'}
+            aria-label={isBackup ? '백업 진행도' : '복구 진행도'}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress ?? undefined}

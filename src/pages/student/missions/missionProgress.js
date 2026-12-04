@@ -1,13 +1,14 @@
-import { isCurrentQualityReview } from './missionReviewState';
+import { getCurrentGovernanceReview, getGovernanceReadiness } from './missionGovernance.js';
+import { isCurrentQualityReview } from './missionReviewState.js';
 import { PROFILING_ANALYSIS_VERSION } from '../../../services/profiling/profilingTypes.js';
-import { missionSteps } from './studentMissionData';
-import { getMissionDatasetKey } from './missionProfiling';
+import { missionSteps } from './studentMissionData.js';
+import { getMissionDatasetKey } from './missionProfiling.js';
 
 export function getDatasetProgress(
   dataset,
   studentId,
   missionId,
-  { profilingRuns, profilingReviews, qualityIssues = {} }
+  { profilingRuns, profilingReviews, qualityIssues = {}, governanceReviews = {} }
 ) {
   const key = getMissionDatasetKey(studentId, missionId, dataset.id);
   const run = profilingRuns[key];
@@ -20,6 +21,10 @@ export function getDatasetProgress(
     qualityIssues[key]?.some(issue => isCurrentQualityReview(issue, run))
   );
   const steps = missionSteps;
-  const completedSteps = profilingComplete ? 1 : 0;
+  const governance = getCurrentGovernanceReview(dataset, governanceReviews[key]);
+  const governanceComplete = Boolean(
+    governance?.completed && getGovernanceReadiness(governance).canComplete
+  );
+  const completedSteps = profilingComplete ? (governanceComplete ? 2 : 1) : 0;
   return { completedSteps, totalSteps: steps.length, nextStep: steps[completedSteps] };
 }

@@ -14,7 +14,14 @@ export const studentMissionInstructions = {
     {
       title: '이용 환경 개선 방향 제안',
       description:
-        '시설 유형별 분포와 지역 간 차이를 시각화하고, 추가 검토가 필요한 지역과 개선 방향을 근거와 함께 제안하세요. 위치·거리 정보로 확인할 수 없는 접근성은 분석의 한계로 구분하세요.',
+        '시설 유형별 분포와 지역 간 차이를 시각화하고, 추가 검토가 필요한 지역과 개선 방향을 근거와 함께 제안하세요.',
+      analysisScope: [
+        { label: '비교 범위', description: '지역별 시설 수와 인구 대비 시설 현황' },
+        {
+          label: '추가 데이터 필요',
+          description: '시설까지의 이동 거리·시간을 고려한 접근성',
+        },
+      ],
     },
   ],
   'chuncheon-population': [

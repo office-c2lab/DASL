@@ -15,6 +15,7 @@ import {
   getReviewResultView,
   isCurrentQualityReview,
   canRegisterQualityDraft,
+  findDuplicateQualityReview,
 } from '../src/pages/student/missions/missionReviewState.js';
 import {
   getQualityReference,
@@ -562,4 +563,22 @@ test('legacy repeated judgments retain their snapshots but only the latest contr
   assert.equal(records.filter(issue => isCurrentQualityReview(issue, second)).length, 1);
   assert.equal(records.find(issue => isCurrentQualityReview(issue, second)).id, newer.id);
   assert.equal(store().beginQualityIssueEdit(key, older.id), false);
+});
+
+test('superseded judgments do not block creation or editing while active judgments still block duplicates', () => {
+  const key = 'superseded-duplicates',
+    result = run();
+  store().saveProfilingRun(key, result);
+  const archived = { ...evidence(result), id: 'archived', reviewState: 'superseded' };
+  useStudentMissionStore.setState(state => ({
+    qualityIssues: { ...state.qualityIssues, [key]: [archived] },
+  }));
+  const fresh = { ...evidence(result), id: 'fresh' };
+  assert.equal(findDuplicateQualityReview([archived], fresh), undefined);
+  assert.equal(store().addQualityIssue(key, fresh), true);
+  assert.equal(store().updateQualityIssue(key, fresh.id, { ...fresh, notes: '수정한 근거' }), true);
+  const active = store().qualityIssues[key].find(issue => issue.id === fresh.id);
+  assert.equal(findDuplicateQualityReview([archived, active], fresh)?.id, fresh.id);
+  assert.equal(findDuplicateQualityReview([archived, active], fresh, fresh.id), undefined);
+  assert.equal(store().addQualityIssue(key, { ...fresh, id: 'duplicate' }), false);
 });

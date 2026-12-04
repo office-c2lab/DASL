@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { ChartNoAxesCombined } from 'lucide-react';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
-import { getDistributionSummary } from './missionDistribution';
+import { getDistributionSummary } from '../../../services/profiling/distribution.js';
 
 const DistributionChart = lazy(() => import('../../../components/charts/DistributionChart'));
 const number = value => value.toLocaleString('ko-KR', { maximumFractionDigits: 1 });

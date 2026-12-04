@@ -1,4 +1,8 @@
-import { getReviewReadiness, isCurrentQualityReview } from './missionReviewState';
+import {
+  getReviewReadiness,
+  isCurrentQualityReview,
+  findDuplicateQualityReview,
+} from './missionReviewState';
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -18,6 +22,7 @@ export default function MissionQualityReviewDrawer({
   reviewed,
   readOnly,
   onClose,
+  onTargetChange,
 }) {
   const [tab, setTab] = useState(() => (reviewed || readOnly ? 'history' : 'write'));
   const panelRef = useRef(null);
@@ -28,12 +33,27 @@ export default function MissionQualityReviewDrawer({
   const draft = useStudentMissionStore(state => state.qualityReviewDrafts[storageKey]);
   const issues = useStudentMissionStore(state => state.qualityIssues[storageKey] ?? emptyIssues);
   const conditions = useStudentMissionStore(state => state.profilingDrafts[storageKey]);
-  const readiness = getReviewReadiness({ result, conditions, issues, activeDraft: draft });
+  const draftBank = useStudentMissionStore(state => state.qualityReviewDraftBank[storageKey]);
+  const readiness = getReviewReadiness({
+    result,
+    conditions,
+    issues,
+    activeDraft: draft,
+    draftBank,
+  });
   const viewOnly = readOnly;
   const activeTab = viewOnly ? 'history' : tab;
   const formId = `${titleId}-form`;
   const editing = draft?.runId === result.id && Boolean(draft.editingIssueId);
+  const duplicate =
+    draft &&
+    findDuplicateQualityReview(
+      issues,
+      { ...draft, versionId: result.versionId },
+      draft.editingIssueId
+    );
   const canRegister =
+    !duplicate &&
     !stale &&
     Boolean(draft) &&
     isCurrentQualityReview({ ...draft, versionId: result.versionId }, result);
@@ -57,6 +77,15 @@ export default function MissionQualityReviewDrawer({
     };
   }, []);
 
+  function showWrite() {
+    setTab('write');
+    onTargetChange?.(useStudentMissionStore.getState().qualityReviewDrafts[storageKey]);
+  }
+  const completionReason = reviewed
+    ? '현재 분석의 검토가 완료되었습니다.'
+    : stale
+      ? '현재 조건으로 프로파일링을 다시 실행해 주세요.'
+      : readiness.reason;
   function complete() {
     if (viewOnly || stale || !readiness.canComplete) return;
     if (completeReview(storageKey, result.id)) {
@@ -99,7 +128,7 @@ export default function MissionQualityReviewDrawer({
           type="button"
           disabled={viewOnly}
           aria-pressed={activeTab === 'write'}
-          onClick={() => setTab('write')}
+          onClick={showWrite}
           className={`flex h-12 cursor-pointer items-center border-b-2 px-1 text-sm font-semibold disabled:cursor-not-allowed disabled:text-disabled ${activeTab === 'write' ? 'border-primary text-primary' : 'border-surface text-muted'}`}
         >
           판단 작성
@@ -122,7 +151,8 @@ export default function MissionQualityReviewDrawer({
           mode={activeTab}
           formId={formId}
           onRegistered={() => setTab('history')}
-          onEdit={() => setTab('write')}
+          onEdit={showWrite}
+          onTargetChange={onTargetChange}
         />
       </div>
       {!viewOnly && (
@@ -130,6 +160,11 @@ export default function MissionQualityReviewDrawer({
           aria-label="품질 검토 작업"
           className="shrink-0 space-y-2 border-t border-border bg-surface px-5 py-3"
         >
+          {activeTab === 'history' && completionReason && (
+            <p id={`${titleId}-reason`} role="status" className="text-xs leading-5 text-text">
+              {completionReason}
+            </p>
+          )}
           {activeTab === 'write' ? (
             <div className="flex gap-2">
               {editing && (
@@ -157,6 +192,7 @@ export default function MissionQualityReviewDrawer({
             <button
               type="button"
               disabled={stale || !readiness.canComplete || reviewed}
+              aria-describedby={completionReason ? `${titleId}-reason` : undefined}
               onClick={complete}
               className="inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-disabled"
             >

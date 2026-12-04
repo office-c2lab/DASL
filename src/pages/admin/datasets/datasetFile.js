@@ -1,133 +1,38 @@
+import { normalizeDatasetTable } from '../../../services/profiling/table.js';
+import { profileDatasetColumns } from '../../../services/profiling/engine.js';
+import { profilingText } from '../../../services/profiling/profilingTypes.js';
+export { normalizeDatasetTable } from '../../../services/profiling/table.js';
 import { storeDatasetFile } from '../../../services/mockBackupDatabase.js';
 
 const PREVIEW_ROWS = 50;
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
-function isEmpty(value) {
-  return value === null || value === undefined || String(value).trim() === '';
-}
-
-function cellType(value) {
-  if (typeof value === 'number') return Number.isFinite(value) ? '숫자' : '문자';
-  if (typeof value === 'boolean') return '논리';
-  if (value instanceof Date) return '날짜';
-  if (/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(String(value).trim()) && Number.isFinite(Number(value)))
-    return '숫자';
-  return '문자';
-}
-
-export function normalizeDatasetTable(table) {
-  if (!table.length) throw new Error('파일에 데이터가 없습니다.');
-  const width = table.reduce((max, row) => Math.max(max, row.length), 0);
-  if (!width || width > 200) throw new Error('열은 1개 이상 200개 이하로 구성해 주세요.');
-  const columns = table[0].map(value => String(value ?? '').trim());
-  if (
-    columns.length !== width ||
-    columns.some(value => !value) ||
-    new Set(columns).size !== columns.length
-  ) {
-    throw new Error('첫 행에 비어 있지 않은 고유한 열 이름을 입력해 주세요.');
-  }
-  const rows = table.slice(1).filter(row => row.some(value => !isEmpty(value)));
-  if (!rows.length) throw new Error('열 이름 아래에 한 행 이상의 데이터를 입력해 주세요.');
-  if (rows.some(row => row.length > width)) throw new Error('열 개수가 일치하지 않습니다.');
-  return { columns, rows };
-}
-
 export function profileTable(table) {
-  const { columns, rows } = normalizeDatasetTable(table);
-  const profiles = columns.map((name, index) => {
-    const values = rows.map(row => row[index]);
-    const filled = values.filter(value => !isEmpty(value));
-    const types = new Set(filled.map(cellType));
-    const numeric = filled.filter(value => cellType(value) === '숫자').map(Number);
-    const type = types.size === 1 ? [...types][0] : types.size ? '혼합' : '값 없음';
-    const unique = new Set(
-      filled.map(value => (value instanceof Date ? value.toISOString() : String(value)))
-    ).size;
-    let distribution;
-    const min = numeric.reduce((a, b) => Math.min(a, b), Infinity);
-    const max = numeric.reduce((a, b) => Math.max(a, b), -Infinity);
-    if (type === '숫자') {
-      const bins = min === max ? 1 : 8;
-      const scale = Math.max(1, Math.abs(min), Math.abs(max));
-      const formatBound = fraction =>
-        (min * (1 - fraction) + max * fraction).toLocaleString('ko-KR', {
-          maximumSignificantDigits: 5,
-        });
-      distribution = Array.from({ length: bins }, (_, bin) => ({
-        label:
-          bins === 1
-            ? String(min)
-            : `${formatBound(bin / bins)} ~ ${formatBound((bin + 1) / bins)}`,
-        count: 0,
-      }));
-      for (const value of numeric) {
-        const bin =
-          bins === 1
-            ? 0
-            : Math.min(
-                bins - 1,
-                Math.floor(((value / scale - min / scale) / (max / scale - min / scale)) * bins)
-              );
-        distribution[bin].count += 1;
-      }
-    } else {
-      const counts = new Map();
-      filled.forEach(value => {
-        const label = value instanceof Date ? value.toISOString() : String(value);
-        counts.set(label, (counts.get(label) || 0) + 1);
-      });
-      const ordered = [...counts].sort((a, b) => b[1] - a[1]);
-      distribution = ordered
-        .slice(0, 8)
-        .map(([label, count]) => ({ label: label.slice(0, 100), count }));
-      if (ordered.length > 8)
-        distribution.push({
-          label: '기타',
-          count: ordered.slice(8).reduce((sum, entry) => sum + entry[1], 0),
-        });
-    }
-    return {
-      name,
-      type: type === '숫자' ? (numeric.every(Number.isInteger) ? '정수' : '실수') : type,
-      duplicates: filled.length - unique,
-      distribution,
-      missing: values.length - filled.length,
-      unique,
-      min: type === '숫자' ? min : null,
-      max: type === '숫자' ? max : null,
-      mean:
-        type === '숫자' ? numeric.reduce((sum, value) => sum + value / numeric.length, 0) : null,
-    };
-  });
+  const normalized = normalizeDatasetTable(table);
+  const result = profileDatasetColumns(normalized);
   return {
-    columns,
-    rowCount: rows.length,
-    columnCount: columns.length,
+    analysisVersion: result.analysisVersion,
+    columns: normalized.columns,
+    rowCount: normalized.rows.length,
+    columnCount: normalized.columns.length,
     duplicateRows:
-      rows.length -
+      normalized.rows.length -
       new Set(
-        rows.map(row =>
-          JSON.stringify(
-            columns.map((_, index) => {
-              const value = row[index];
-              return isEmpty(value)
-                ? ''
-                : value instanceof Date
-                  ? value.toISOString()
-                  : String(value);
-            })
-          )
+        normalized.rows.map(row =>
+          JSON.stringify(normalized.columns.map((_, index) => profilingText(row[index])))
         )
       ).size,
-    profiles,
-    preview: rows.slice(0, PREVIEW_ROWS).map(row =>
-      columns.map((_, index) => {
-        const value = row[index];
-        return value instanceof Date ? value.toISOString() : String(value ?? '').slice(0, 500);
-      })
-    ),
+    profiles: result.profiles.map(profile => ({
+      ...profile,
+      distributionSummary: profile.distribution,
+      distribution: profile.distribution?.data ?? [],
+      min: profile.statistics?.min ?? null,
+      max: profile.statistics?.max ?? null,
+      mean: profile.statistics?.mean ?? null,
+    })),
+    preview: normalized.rows
+      .slice(0, PREVIEW_ROWS)
+      .map(row => normalized.columns.map((_, index) => profilingText(row[index]).slice(0, 500))),
   };
 }
 

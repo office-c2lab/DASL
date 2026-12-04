@@ -1,7 +1,7 @@
-import { supportsProfilingCheck } from './profilingTypes';
-import MissionReviewReference from './MissionReviewReference';
+import { supportsProfilingCheck } from '../../../services/profiling/profilingTypes.js';
+import MissionQualityHistory from './MissionQualityHistory';
+import { findDuplicateQualityReview } from './missionReviewState';
 import { useId } from 'react';
-import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import SelectionCheckbox from '../../../components/forms/SelectionCheckbox';
@@ -24,6 +24,7 @@ export default function MissionQualityAssessment({
   onRegistered,
   formId,
   onEdit,
+  onTargetChange,
 }) {
   const notesId = useId();
   const switchTarget = useStudentMissionStore(state => state.switchQualityReviewTarget);
@@ -34,7 +35,6 @@ export default function MissionQualityAssessment({
   const beginEdit = useStudentMissionStore(state => state.beginQualityIssueEdit);
   const updateIssue = useStudentMissionStore(state => state.updateQualityIssue);
   const finishEdit = useStudentMissionStore(state => state.cancelQualityIssueEdit);
-  const removeIssue = useStudentMissionStore(state => state.removeQualityIssue);
   const draft = savedDraft?.runId === result.id ? savedDraft : null;
   const notes = draft?.notes ?? '';
   const judgment = draft?.judgment ?? '';
@@ -54,6 +54,15 @@ export default function MissionQualityAssessment({
   const disabled = stale || readOnly;
   const reference = getQualityReference(result, targetColumn, targetType);
 
+  const duplicate = findDuplicateQualityReview(
+    issues,
+    { runId: result.id, versionId: result.versionId, column: targetColumn, type: targetType },
+    draft?.editingIssueId
+  );
+  function selectTarget(target) {
+    switchTarget(storageKey, target);
+    onTargetChange?.(useStudentMissionStore.getState().qualityReviewDrafts[storageKey]);
+  }
   function updateDraft(changes) {
     if (disabled) return;
     saveDraft(storageKey, {
@@ -70,6 +79,7 @@ export default function MissionQualityAssessment({
     event.preventDefault();
     if (
       disabled ||
+      duplicate ||
       !notes.trim() ||
       !qualityJudgments.some(item => item.value === judgment) ||
       !targetColumn ||
@@ -108,100 +118,13 @@ export default function MissionQualityAssessment({
 
   if (mode === 'history' || readOnly)
     return (
-      <div>
-        <dl
-          aria-label="판단별 검토 건수"
-          aria-live="polite"
-          className="mb-4 grid grid-cols-3 divide-x divide-border border-b border-border pb-4 text-center text-xs"
-        >
-          {qualityJudgments.map(item => (
-            <div key={item.value} className={`min-w-0 px-2 ${item.className}`}>
-              <dt className="whitespace-nowrap">{item.label}</dt>
-              <dd className="mt-2 text-lg font-semibold tabular-nums">
-                {issues.filter(issue => issue.judgment === item.value).length}건
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {issues.length ? (
-          <ul className="space-y-3">
-            {issues.map(issue => {
-              const verdict = qualityJudgments.find(item => item.value === issue.judgment);
-              return (
-                <li key={issue.id} className="rounded-xl border border-border bg-surface p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <p className="text-sm font-semibold text-text">{issue.column}</p>
-                        <span aria-hidden="true" className="text-xs text-disabled">
-                          ·
-                        </span>
-                        <span className="text-xs text-muted">
-                          {profilingChecks.find(check => check.value === issue.type)?.label ??
-                            '이전 점검 항목'}
-                        </span>
-                      </div>
-                    </div>
-                    {!readOnly && (
-                      <div className="flex shrink-0 gap-1">
-                        <button
-                          type="button"
-                          disabled={stale || issue.runId !== result.id}
-                          onClick={() => {
-                            if (beginEdit(storageKey, issue.id)) onEdit?.();
-                          }}
-                          aria-label={`${issue.column} 검토 결과 수정`}
-                          title={
-                            issue.runId !== result.id
-                              ? '이전 분석 기록은 수정할 수 없습니다.'
-                              : '검토 결과 수정'
-                          }
-                          className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-background disabled:cursor-not-allowed disabled:text-disabled"
-                        >
-                          <Pencil size={16} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeIssue(storageKey, issue.id)}
-                          aria-label={`${issue.column} 검토 결과 삭제`}
-                          className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-background"
-                        >
-                          <Trash2 size={16} aria-hidden="true" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted">
-                    {verdict && (
-                      <span className={`font-medium ${verdict.className}`}>{verdict.label}</span>
-                    )}
-                    {issue.runId !== result.id && <span>이전 분석 기록</span>}
-                  </div>
-                  <details className="group mt-3 border-t border-border pt-3">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-text outline-offset-4 focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-                      판단 근거 및 분석 시 주의사항
-                      <ChevronDown
-                        size={16}
-                        aria-hidden="true"
-                        className="shrink-0 transition-transform group-open:rotate-180"
-                      />
-                    </summary>
-                    <p className="mt-3 text-sm leading-6 break-words whitespace-pre-wrap text-text">
-                      {issue.notes}
-                    </p>
-                  </details>
-                  <MissionReviewReference
-                    reference={issue.reference}
-                    detail={issue.referenceDetail}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="py-10 text-center text-sm text-muted">등록된 검토 내역이 없습니다.</p>
-        )}
-      </div>
+      <MissionQualityHistory
+        storageKey={storageKey}
+        result={result}
+        stale={stale}
+        readOnly={readOnly}
+        onEdit={onEdit}
+      />
     );
 
   return (
@@ -219,7 +142,7 @@ export default function MissionQualityAssessment({
               supportsProfilingCheck(item, check)
             ),
           }))}
-          onChange={value => switchTarget(storageKey, { column: value })}
+          onChange={value => selectTarget({ column: value })}
           disabled={disabled}
         />
       </div>
@@ -230,10 +153,28 @@ export default function MissionQualityAssessment({
           ariaLabel="품질 점검 항목"
           value={targetType}
           options={availableChecks}
-          onChange={value => switchTarget(storageKey, { column: targetColumn, type: value })}
+          onChange={value => selectTarget({ column: targetColumn, type: value })}
           disabled={disabled}
         />
       </div>
+      {duplicate && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background p-3 text-xs text-text"
+        >
+          <p>이미 등록된 판단이 있습니다.</p>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              if (beginEdit(storageKey, duplicate.id)) onEdit?.();
+            }}
+            className="cursor-pointer font-medium text-primary disabled:text-disabled"
+          >
+            등록된 판단 수정
+          </button>
+        </div>
+      )}
       {!availableChecks.length && (
         <p role="status" className="text-xs text-muted">
           이 컬럼에 적용할 수 있는 점검 항목이 없습니다. 다른 컬럼을 선택해 주세요.

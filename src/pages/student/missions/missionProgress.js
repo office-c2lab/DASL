@@ -1,5 +1,5 @@
 import { isCurrentQualityReview } from './missionReviewState';
-import { PROFILING_ANALYSIS_VERSION } from './profilingTypes';
+import { PROFILING_ANALYSIS_VERSION } from '../../../services/profiling/profilingTypes.js';
 import { missionSteps } from './studentMissionData';
 import { getMissionDatasetKey } from './missionProfiling';
 

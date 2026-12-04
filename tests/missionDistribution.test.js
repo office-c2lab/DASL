@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildColumnDistribution } from '../src/pages/student/missions/missionDistribution.js';
+import { buildColumnDistribution } from '../src/services/profiling/distribution.js';
 import { getQualityReference } from '../src/pages/student/missions/missionQualityReview.js';
 
 function analyze(values) {

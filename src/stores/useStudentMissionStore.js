@@ -3,8 +3,10 @@ import {
   qualityDraftContext,
   hasPendingQualityDraft,
   isCurrentQualityReview,
+  findDuplicateQualityReview,
+  getPendingQualityDrafts,
 } from '../pages/student/missions/missionReviewState.js';
-import { supportsProfilingCheck } from '../pages/student/missions/profilingTypes.js';
+import { supportsProfilingCheck } from '../services/profiling/profilingTypes.js';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -84,6 +86,54 @@ export const useStudentMissionStore = create(
             : {}),
         });
       },
+      resumeQualityReviewDraft: (key, context) => {
+        const state = get();
+        const draft = getPendingQualityDrafts(
+          state.profilingRuns[key],
+          state.qualityReviewDrafts[key],
+          state.qualityReviewDraftBank[key]
+        ).find(item => qualityDraftContext(item) === context);
+        if (!draft || draft.runId !== state.profilingRuns[key]?.id) return false;
+        const current = state.qualityReviewDrafts[key];
+        const bank = { ...state.qualityReviewDraftBank[key] };
+        if (current?.runId === draft.runId) bank[qualityDraftContext(current)] = current;
+        set({
+          qualityReviewDraftBank: { ...state.qualityReviewDraftBank, [key]: bank },
+          qualityReviewDrafts: { ...state.qualityReviewDrafts, [key]: draft },
+          profilingReviews: { ...state.profilingReviews, [key]: null },
+        });
+        return true;
+      },
+      discardQualityReviewDraft: (key, context) => {
+        const state = get();
+        const active = state.qualityReviewDrafts[key];
+        const bank = { ...state.qualityReviewDraftBank[key] };
+        delete bank[context];
+        // Remove a discarded normal draft from edit-session backups too.
+        function clean(draft) {
+          if (!draft) return draft;
+          if (qualityDraftContext(draft) === context)
+            return draft.previousDraft
+              ? clean(draft.previousDraft)
+              : {
+                  runId: draft.runId,
+                  column: draft.column,
+                  type: draft.type,
+                  notes: '',
+                  judgment: '',
+                };
+          return draft.previousDraft
+            ? { ...draft, previousDraft: clean(draft.previousDraft) }
+            : draft;
+        }
+        Object.keys(bank).forEach(id => {
+          bank[id] = clean(bank[id]);
+        });
+        set({
+          qualityReviewDraftBank: { ...state.qualityReviewDraftBank, [key]: bank },
+          qualityReviewDrafts: { ...state.qualityReviewDrafts, [key]: clean(active) },
+        });
+      },
       saveProfilingDraft: (key, draft) =>
         set(state => ({
           profilingDrafts: { ...state.profilingDrafts, [key]: draft },
@@ -98,6 +148,7 @@ export const useStudentMissionStore = create(
           conditions: state.profilingDrafts[key],
           issues: state.qualityIssues[key],
           activeDraft: state.qualityReviewDrafts[key],
+          draftBank: state.qualityReviewDraftBank[key],
         });
         if (!readiness.canComplete) return false;
         set({ profilingReviews: { ...state.profilingReviews, [key]: { runId } } });
@@ -109,7 +160,13 @@ export const useStudentMissionStore = create(
           profilingReviews: { ...state.profilingReviews, [key]: null },
         })),
       addQualityIssue: (key, issue) => {
-        if (!isCurrentQualityReview(issue, get().profilingRuns[key])) return false;
+        const state = get();
+        if (
+          !isCurrentQualityReview(issue, state.profilingRuns[key]) ||
+          findDuplicateQualityReview(state.qualityIssues[key], issue) ||
+          state.qualityIssues[key]?.some(item => item.id === issue.id)
+        )
+          return false;
         set(state => ({
           qualityIssues: {
             ...state.qualityIssues,
@@ -123,10 +180,20 @@ export const useStudentMissionStore = create(
         const state = get();
         const run = state.profilingRuns[key];
         const issue = state.qualityIssues[key]?.find(item => item.id === issueId);
-        if (!issue || !run || issue.runId !== run.id) return false;
+        if (!issue || !run || issue.runId !== run.id || issue.versionId !== run.versionId)
+          return false;
         const current = state.qualityReviewDrafts[key];
+        if (current?.runId === run.id && current.editingIssueId === issueId) return true;
         const previousDraft = current?.editingIssueId ? current.previousDraft : current;
         set({
+          profilingReviews: { ...state.profilingReviews, [key]: null },
+          qualityReviewDraftBank: {
+            ...state.qualityReviewDraftBank,
+            [key]: {
+              ...state.qualityReviewDraftBank[key],
+              ...(current?.runId === run.id ? { [qualityDraftContext(current)]: current } : {}),
+            },
+          },
           qualityReviewDrafts: {
             ...state.qualityReviewDrafts,
             [key]: {
@@ -157,7 +224,9 @@ export const useStudentMissionStore = create(
           },
           qualityReviewDrafts: {
             ...state.qualityReviewDrafts,
-            [key]: draft.previousDraft ?? { runId: draft.runId, notes: '', judgment: '' },
+            [key]: (draft.previousDraft &&
+              state.qualityReviewDraftBank[key]?.[qualityDraftContext(draft.previousDraft)]) ??
+              draft.previousDraft ?? { runId: draft.runId, notes: '', judgment: '' },
           },
         });
       },
@@ -165,7 +234,13 @@ export const useStudentMissionStore = create(
         const state = get();
         const run = state.profilingRuns[key];
         const issue = state.qualityIssues[key]?.find(item => item.id === issueId);
-        if (!issue || !run || issue.runId !== run.id || !isCurrentQualityReview(changes, run))
+        if (
+          !issue ||
+          !run ||
+          issue.runId !== run.id ||
+          !isCurrentQualityReview(changes, run) ||
+          findDuplicateQualityReview(state.qualityIssues[key], changes, issueId)
+        )
           return false;
         set({
           qualityIssues: {
@@ -185,6 +260,14 @@ export const useStudentMissionStore = create(
           qualityIssues: {
             ...state.qualityIssues,
             [key]: (state.qualityIssues[key] ?? []).filter(issue => issue.id !== issueId),
+          },
+          qualityReviewDraftBank: {
+            ...state.qualityReviewDraftBank,
+            [key]: Object.fromEntries(
+              Object.entries(state.qualityReviewDraftBank[key] ?? {}).filter(
+                ([, draft]) => draft.editingIssueId !== issueId
+              )
+            ),
           },
           profilingReviews: { ...state.profilingReviews, [key]: null },
         }));

@@ -1,12 +1,19 @@
+import { profileTable } from '../src/pages/admin/datasets/datasetFile.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   detectColumnType,
   parseProfilingNumber,
   supportsProfilingCheck,
-} from '../src/pages/student/missions/profilingTypes.js';
+} from '../src/services/profiling/profilingTypes.js';
 import { runMissionProfiling } from '../src/pages/student/missions/missionProfiling.js';
-import { getReviewReadiness } from '../src/pages/student/missions/missionReviewState.js';
+import {
+  getReviewReadiness,
+  getPendingQualityDrafts,
+  qualityDraftContext,
+  getQualityHistoryGroups,
+  getReviewResultView,
+} from '../src/pages/student/missions/missionReviewState.js';
 import {
   getQualityReference,
   getQualityReferenceDetail,
@@ -193,6 +200,155 @@ test('store enforces completion and keeps evidence immutable across reruns and e
     qualityReviewSummaries: { [key]: { run2: { runId: 'run2', notes: '이전 종합 판단' } } },
   });
   assert.equal(store().completeProfilingReview(key, 'run2'), false);
-  store().addQualityIssue(key, { ...evidence(result), runId: 'run2' });
+  store().addQualityIssue(key, { ...evidence(result), id: 'issue2', runId: 'run2' });
   assert.equal(store().completeProfilingReview(key, 'run2'), true);
+});
+
+test('administrator/professor dataset adapter and student engine calculate identical full-file profiles', () => {
+  const managed = profileTable(table);
+  const student = run();
+  assert.equal(managed.analysisVersion, student.analysisVersion);
+  assert.equal(managed.rowCount, student.rowCount);
+  managed.profiles.forEach((profile, index) => {
+    const peer = student.profiles[index];
+    assert.equal(profile.type, peer.type);
+    for (const key of ['missing', 'duplicates', 'unique']) assert.equal(profile[key], peer[key]);
+    assert.deepEqual(profile.statistics, peer.statistics);
+    assert.deepEqual(profile.distributionSummary, peer.distribution);
+    assert.deepEqual(profile.distribution, peer.distribution.data);
+  });
+});
+
+test('duplicate judgments are blocked on creation and retargeting, while edits retain identity', () => {
+  const key = 'duplicates-test',
+    result = run();
+  store().saveProfilingRun(key, result);
+  const first = evidence(result);
+  assert.equal(store().addQualityIssue(key, first), true);
+  assert.equal(
+    store().addQualityIssue(key, { ...first, id: 'duplicate', judgment: 'issue' }),
+    false
+  );
+  const other = { ...first, id: 'other', type: 'unique' };
+  assert.equal(store().addQualityIssue(key, other), true);
+  assert.equal(store().updateQualityIssue(key, 'other', { ...other, type: 'duplicates' }), false);
+  assert.equal(store().updateQualityIssue(key, first.id, { ...first, notes: '수정 근거' }), true);
+  assert.equal(store().qualityIssues[key].length, 2);
+  store().saveProfilingRun(key, { ...result, id: 'next-run' });
+  assert.equal(
+    store().addQualityIssue(key, { ...first, id: 'next-issue', runId: 'next-run' }),
+    true
+  );
+});
+
+test('hidden unregistered drafts block completion and can be resumed or discarded without losing other drafts', () => {
+  const key = 'hidden-drafts',
+    result = run();
+  store().saveProfilingRun(key, result);
+  store().addQualityIssue(key, evidence(result));
+  const hidden = {
+    runId: result.id,
+    column: '수량',
+    type: 'statistics',
+    notes: '아직 등록하지 않은 근거',
+    judgment: 'needs_check',
+  };
+  store().saveQualityReviewDraft(key, hidden);
+  store().switchQualityReviewTarget(key, { column: '지역', type: 'unique' });
+  assert.equal(store().qualityReviewDrafts[key].notes, '');
+  assert.equal(store().completeProfilingReview(key, result.id), false);
+  let pending = getPendingQualityDrafts(
+    result,
+    store().qualityReviewDrafts[key],
+    store().qualityReviewDraftBank[key]
+  );
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].column, '수량');
+  assert.equal(store().resumeQualityReviewDraft(key, qualityDraftContext(hidden)), true);
+  assert.equal(store().qualityReviewDrafts[key].notes, hidden.notes);
+  store().beginQualityIssueEdit(key, 'issue1');
+  pending = getPendingQualityDrafts(
+    result,
+    store().qualityReviewDrafts[key],
+    store().qualityReviewDraftBank[key]
+  );
+  assert.equal(pending.length, 2);
+  store().discardQualityReviewDraft(key, qualityDraftContext(hidden));
+  store().cancelQualityIssueEdit(key);
+  assert.equal(
+    getPendingQualityDrafts(
+      result,
+      store().qualityReviewDrafts[key],
+      store().qualityReviewDraftBank[key]
+    ).length,
+    0
+  );
+  assert.equal(store().completeProfilingReview(key, result.id), true);
+});
+
+test('an empty current draft overrides a stale edit-session backup and previous-run drafts do not block completion', () => {
+  const result = run();
+  const blank = { runId: result.id, column: '수량', type: 'missing', notes: '', judgment: '' };
+  const stale = { ...blank, notes: '등록 전 예전 초안' };
+  const edit = {
+    ...blank,
+    column: '지역',
+    editingIssueId: 'editing',
+    notes: '수정중',
+    previousDraft: stale,
+  };
+  const bank = {
+    [qualityDraftContext(blank)]: blank,
+    [qualityDraftContext(edit)]: edit,
+    old: { ...stale, runId: 'old' },
+  };
+  const pending = getPendingQualityDrafts(result, blank, bank);
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].editingIssueId, 'editing');
+  assert.equal(
+    getReviewReadiness({
+      result,
+      issues: [evidence(result)],
+      activeDraft: blank,
+      draftBank: { old: { ...stale, runId: 'old' } },
+    }).canComplete,
+    true
+  );
+});
+
+test('history summaries separate current execution from previous records and review checks map to central tabs', () => {
+  const result = run();
+  const issues = [
+    evidence(result),
+    { ...evidence(result), id: 'old-run', runId: 'old' },
+    { ...evidence(result), id: 'old-version', versionId: 'old' },
+  ];
+  const groups = getQualityHistoryGroups(issues, result);
+  assert.deepEqual(
+    groups.current.map(item => item.id),
+    ['issue1']
+  );
+  assert.deepEqual(
+    groups.previous.map(item => item.id),
+    ['old-run', 'old-version']
+  );
+  assert.equal(getReviewResultView('distribution'), 'distribution');
+  for (const check of ['missing', 'duplicates', 'unique', 'statistics'])
+    assert.equal(getReviewResultView(check), 'result');
+});
+
+test('distribution snapshots retain exact bins and frequencies when current results change', () => {
+  const result = run();
+  const numeric = getQualityReferenceDetail(result, '수량', 'distribution');
+  const categorical = getQualityReferenceDetail(result, '지역', 'distribution');
+  const originalCount = numeric.data[0].count;
+  result.profiles[0].distribution.data[0].count = 999;
+  result.profiles[1].distribution.mode.count = 999;
+  assert.equal(numeric.data[0].count, originalCount);
+  assert.equal(
+    numeric.data.reduce((sum, item) => sum + item.count, 0),
+    3
+  );
+  assert.equal(categorical.mode.count, 2);
+  assert.equal(categorical.data.find(item => item.label === '춘천').count, 2);
 });

@@ -1,5 +1,9 @@
-import { isCurrentQualityReview } from './missionReviewState';
-import { PROFILING_ANALYSIS_VERSION, inferTableTypes, isNumericType } from './profilingTypes';
+import { isCurrentQualityReview, getReviewResultView } from './missionReviewState';
+import {
+  PROFILING_ANALYSIS_VERSION,
+  inferTableTypes,
+  isNumericType,
+} from '../../../services/profiling/profilingTypes.js';
 import { useId, useMemo, useState } from 'react';
 import { ChartNoAxesCombined, CirclePlay, LoaderCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
@@ -120,7 +124,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   const reviewColumn =
     qualityDraft?.runId === result?.id && result?.columns.includes(qualityDraft.column)
       ? qualityDraft.column
-      : result?.columns[0];
+      : result?.profiles.find(profile => (profile.checks ?? result.checks).length)?.name;
 
   const selectedDistributionColumn =
     result?.profiles.find(
@@ -130,9 +134,28 @@ function DatasetProfiling({ dataset, studentId, mission }) {
           (reviewOpen && !reviewed && !readOnly && !stale ? reviewColumn : distributionColumn)
     )?.name ?? result?.profiles.find(profile => profile.distribution)?.name;
 
+  function syncReviewTarget(target) {
+    if (!target || target.runId !== result?.id) return;
+    setView(getReviewResultView(target.type));
+    if (target.type === 'distribution') setDistributionColumn(target.column);
+  }
   function selectReviewColumn(column, type) {
     if (!result || stale || reviewed || readOnly || busy) return;
     switchQualityTarget(storageKey, { column, type });
+    syncReviewTarget(useStudentMissionStore.getState().qualityReviewDrafts[storageKey]);
+  }
+
+  function selectResultView(nextView) {
+    if (reviewOpen && !readOnly && !stale && !reviewed && nextView !== 'source') {
+      if (nextView === 'distribution')
+        selectReviewColumn(selectedDistributionColumn, 'distribution');
+      else if (qualityDraft?.type === 'distribution') {
+        const profile = result.profiles.find(item => item.name === reviewColumn);
+        const check = (profile?.checks ?? result.checks).find(item => item !== 'distribution');
+        if (check) selectReviewColumn(reviewColumn, check);
+      }
+    }
+    setView(nextView);
   }
 
   function setColumns(update) {
@@ -263,7 +286,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
             <button
               type="button"
               aria-pressed={showSource}
-              onClick={() => setView('source')}
+              onClick={() => selectResultView('source')}
               className={`cursor-pointer border-b-2 pb-3 text-sm font-medium ${showSource ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
             >
               원본 데이터
@@ -272,7 +295,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
               type="button"
               aria-pressed={activeView === 'result'}
               disabled={!result}
-              onClick={() => setView('result')}
+              onClick={() => selectResultView('result')}
               className={`cursor-pointer border-b-2 pb-3 text-sm font-medium disabled:cursor-not-allowed disabled:text-disabled ${activeView === 'result' ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
             >
               프로파일링 결과
@@ -286,7 +309,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
                   ? '데이터 분포 항목을 선택한 뒤 프로파일링을 실행해 주세요.'
                   : undefined
               }
-              onClick={() => setView('distribution')}
+              onClick={() => selectResultView('distribution')}
               className={`cursor-pointer border-b-2 pb-3 text-sm font-medium disabled:cursor-not-allowed disabled:text-disabled ${activeView === 'distribution' ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
             >
               데이터 분포
@@ -335,7 +358,9 @@ function DatasetProfiling({ dataset, studentId, mission }) {
                   if (!reviewed && !readOnly) startReview(storageKey, result.id);
                   if (activeView === 'distribution')
                     selectReviewColumn(selectedDistributionColumn, 'distribution');
-                  else setView('result');
+                  else if (!reviewed && !readOnly) {
+                    selectReviewColumn(reviewColumn);
+                  } else setView('result');
                   setReviewOpen(true);
                 }}
                 className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-border disabled:text-disabled ${reviewed ? 'border border-border bg-surface text-primary hover:bg-soft-blue' : 'bg-primary text-surface hover:bg-deep-blue'}`}
@@ -355,6 +380,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
             reviewed={reviewed}
             readOnly={readOnly}
             onClose={() => setReviewOpen(false)}
+            onTargetChange={syncReviewTarget}
           />
         )}
       </div>

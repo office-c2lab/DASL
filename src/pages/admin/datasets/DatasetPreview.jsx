@@ -1,4 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
+import useDatasetTable from '../../../hooks/useDatasetTable';
+import { profileTable } from './datasetFile';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import { formatVersion } from './datasetData';
 
@@ -63,6 +65,61 @@ export default function DatasetPreview({ dataset, profiling = false }) {
         파일을 등록하면 데이터 미리보기와 프로파일링 결과를 확인할 수 있습니다.
       </p>
     );
+  const props = { dataset, version, onVersionChange: setSelectedVersionId, profiling };
+  return profiling ? <DatasetProfilingVersion {...props} /> : <DatasetVersionContent {...props} />;
+}
+
+function DatasetProfilingVersion({ dataset, version, ...props }) {
+  const sourceDataset = useMemo(
+    () => ({ ...dataset, currentVersionId: version.id }),
+    [dataset, version.id]
+  );
+  const source = useDatasetTable(sourceDataset);
+  const computed = useMemo(
+    () => (source.table ? profileTable(source.table) : null),
+    [source.table]
+  );
+  if (source.loading || source.error)
+    return (
+      <div className={`${cardClass} space-y-4`}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">데이터 품질 요약</h2>
+          <CustomDropdown
+            ariaLabel="확인할 버전"
+            value={version.id}
+            onChange={props.onVersionChange}
+            options={[...dataset.versions]
+              .reverse()
+              .map(item => ({ value: item.id, label: formatVersion(item) }))}
+            className="w-40"
+          />
+        </div>
+        {source.loading ? (
+          <p role="status" className="text-sm text-muted">
+            원본 데이터의 프로파일링 결과를 불러오는 중입니다.
+          </p>
+        ) : (
+          <>
+            <p role="alert" className="text-sm text-text">
+              {source.error}
+            </p>
+            <button
+              type="button"
+              onClick={source.retry}
+              className="cursor-pointer text-sm font-medium text-primary"
+            >
+              다시 불러오기
+            </button>
+          </>
+        )}
+      </div>
+    );
+  return (
+    <DatasetVersionContent dataset={dataset} version={{ ...version, ...computed }} {...props} />
+  );
+}
+
+function DatasetVersionContent({ dataset, version, onVersionChange, profiling }) {
   const profiles = version.profiles || [];
   return (
     <div className="space-y-5">
@@ -83,7 +140,7 @@ export default function DatasetPreview({ dataset, profiling = false }) {
           <CustomDropdown
             ariaLabel="확인할 버전"
             value={version.id}
-            onChange={setSelectedVersionId}
+            onChange={onVersionChange}
             options={[...dataset.versions].reverse().map(item => ({
               value: item.id,
               label: `${formatVersion(item)}${item.id === dataset.currentVersionId ? ' · 현재 버전' : ''}`,
@@ -140,7 +197,7 @@ export default function DatasetPreview({ dataset, profiling = false }) {
                     <tr key={column.name}>
                       {[
                         column.name,
-                        column.type,
+                        column.typeLabel ?? column.type,
                         `${number(column.missing)} (${((column.missing / version.rowCount) * 100).toFixed(1)}%)`,
                         column.duplicates === undefined ? '미분석' : number(column.duplicates),
                         number(column.unique),

@@ -13,6 +13,8 @@ import {
   qualityDraftContext,
   getQualityHistoryGroups,
   getReviewResultView,
+  isCurrentQualityReview,
+  canRegisterQualityDraft,
 } from '../src/pages/student/missions/missionReviewState.js';
 import {
   getQualityReference,
@@ -111,8 +113,10 @@ test('completion requires evidence for the current run even when a legacy summar
   );
   assert.equal(ready({ summary: { runId: 'old', notes: '이전 판단' } }).canComplete, false);
   assert.equal(
-    ready({ issues: [evidence(result)], activeDraft: { runId: result.id, notes: '작성중' } })
-      .canComplete,
+    ready({
+      issues: [evidence(result)],
+      activeDraft: { runId: result.id, column: '지역', type: 'duplicates', notes: '작성중' },
+    }).canComplete,
     false
   );
   assert.equal(
@@ -163,7 +167,7 @@ test('target switches protect and restore drafts by run, column and check', () =
   assert.equal(store().qualityReviewDrafts[key].notes, '수량 검토중');
   store().saveProfilingRun(key, { ...run(), id: 'run2' });
   store().switchQualityReviewTarget(key, { column: '수량', type: 'statistics' });
-  assert.equal(store().qualityReviewDrafts[key].notes, '');
+  assert.equal(store().qualityReviewDrafts[key].notes, '수량 검토중');
 });
 test('store enforces completion and keeps evidence immutable across reruns and edits', () => {
   const key = 'review-test';
@@ -200,7 +204,15 @@ test('store enforces completion and keeps evidence immutable across reruns and e
     qualityReviewSummaries: { [key]: { run2: { runId: 'run2', notes: '이전 종합 판단' } } },
   });
   assert.equal(store().completeProfilingReview(key, 'run2'), false);
-  store().addQualityIssue(key, { ...evidence(result), id: 'issue2', runId: 'run2' });
+  const current = store().profilingRuns[key];
+  assert.equal(store().addQualityIssue(key, { ...evidence(current), id: 'issue2' }), false);
+  for (const draft of getPendingQualityDrafts(
+    current,
+    store().qualityReviewDrafts[key],
+    store().qualityReviewDraftBank[key]
+  ))
+    store().discardQualityReviewDraft(key, qualityDraftContext(draft));
+  assert.equal(store().updateQualityIssue(key, issue.id, evidence(current)), true);
   assert.equal(store().completeProfilingReview(key, 'run2'), true);
 });
 
@@ -237,7 +249,7 @@ test('duplicate judgments are blocked on creation and retargeting, while edits r
   store().saveProfilingRun(key, { ...result, id: 'next-run' });
   assert.equal(
     store().addQualityIssue(key, { ...first, id: 'next-issue', runId: 'next-run' }),
-    true
+    false
   );
 });
 
@@ -351,4 +363,203 @@ test('distribution snapshots retain exact bins and frequencies when current resu
   );
   assert.equal(categorical.mode.count, 2);
   assert.equal(categorical.data.find(item => item.label === '춘천').count, 2);
+});
+
+function makeJudgment(result, column, type, id) {
+  return {
+    id,
+    runId: result.id,
+    versionId: result.versionId,
+    column,
+    type,
+    judgment: 'none',
+    notes: '분석 근거를 확인했습니다.',
+    reference: getQualityReference(result, column, type),
+    referenceDetail: getQualityReferenceDetail(result, column, type),
+  };
+}
+function pendingFor(key) {
+  return getPendingQualityDrafts(
+    store().profilingRuns[key],
+    store().qualityReviewDrafts[key],
+    store().qualityReviewDraftBank[key]
+  );
+}
+
+test('identical reruns retain judgments, snapshots, identities and completed status', () => {
+  const key = 'same-evidence',
+    first = run();
+  store().saveProfilingRun(key, first);
+  store().addQualityIssue(key, makeJudgment(first, '지역', 'distribution', 'same1'));
+  assert.equal(store().completeProfilingReview(key, first.id), true);
+  const saved = structuredClone(store().qualityIssues[key][0]);
+  const second = { ...run(), id: 'same-second' };
+  store().saveProfilingRun(key, second);
+  const retained = store().qualityIssues[key][0];
+  assert.equal(retained.id, saved.id);
+  assert.equal(retained.runId, first.id);
+  assert.equal(retained.validatedRunId, second.id);
+  assert.equal(retained.reviewState, 'valid');
+  assert.deepEqual(retained.reference, saved.reference);
+  assert.deepEqual(retained.referenceDetail, saved.referenceDetail);
+  assert.equal(isCurrentQualityReview(retained, second), true);
+  assert.equal(store().profilingReviews[key].runId, second.id);
+  store().saveProfilingRun(key, { ...run(), id: 'same-third' });
+  assert.equal(store().qualityIssues[key].length, 1);
+  assert.equal(
+    isCurrentQualityReview(store().qualityIssues[key][0], store().profilingRuns[key]),
+    true
+  );
+});
+
+test('only changed check evidence needs review and summary counts exclude stale judgments', () => {
+  const key = 'partial-evidence',
+    first = run();
+  store().saveProfilingRun(key, first);
+  for (const type of ['missing', 'duplicates', 'distribution'])
+    store().addQualityIssue(key, makeJudgment(first, '지역', type, `partial-${type}`));
+  store().completeProfilingReview(key, first.id);
+  const changedTable = structuredClone(table);
+  changedTable[2][1] = '서울';
+  changedTable[3][1] = '부산';
+  const nextDataset = {
+    currentVersionId: 'v2',
+    versions: [{ ...dataset.versions[0], id: 'v2', fileAssetId: 'file2' }],
+  };
+  const second = {
+    id: 'partial-second',
+    ...runMissionProfiling(nextDataset, table[0], first.checks, changedTable),
+  };
+  store().saveProfilingRun(key, second);
+  const records = store().qualityIssues[key];
+  assert.equal(records.find(item => item.type === 'missing').reviewState, 'valid');
+  assert.equal(records.find(item => item.type === 'duplicates').reviewState, 'needsReview');
+  assert.equal(records.find(item => item.type === 'distribution').reviewState, 'needsReview');
+  assert.equal(records.filter(item => isCurrentQualityReview(item, second)).length, 1);
+  assert.equal(store().profilingReviews[key], null);
+  assert.equal(store().completeProfilingReview(key, second.id), false);
+  assert.match(getReviewReadiness({ result: second, issues: records }).reason, /2건.*재검토/);
+  for (const type of ['duplicates', 'distribution']) {
+    assert.equal(store().beginQualityIssueEdit(key, `partial-${type}`), true);
+    assert.equal(store().qualityReviewDrafts[key].basisChanged, true);
+    assert.equal(canRegisterQualityDraft(store().qualityReviewDrafts[key], second), true);
+    assert.equal(
+      store().updateQualityIssue(
+        key,
+        `partial-${type}`,
+        makeJudgment(second, '지역', type, `partial-${type}`)
+      ),
+      true
+    );
+    store().cancelQualityIssueEdit(key);
+  }
+  assert.equal(
+    store().qualityIssues[key].filter(item => isCurrentQualityReview(item, second)).length,
+    3
+  );
+  assert.equal(store().completeProfilingReview(key, second.id), true);
+});
+
+test('removed checks remain archived and recover when unchanged evidence is selected again', () => {
+  const key = 'removed-target',
+    first = run();
+  store().saveProfilingRun(key, first);
+  store().addQualityIssue(key, makeJudgment(first, '지역', 'distribution', 'removed'));
+  const second = { ...run(['missing']), id: 'without-distribution' };
+  store().saveProfilingRun(key, second);
+  assert.equal(store().qualityIssues[key][0].reviewState, 'inactive');
+  assert.equal(
+    store().qualityIssues[key].filter(item => isCurrentQualityReview(item, second)).length,
+    0
+  );
+  store().saveProfilingRun(key, { ...run(), id: 'restored-target' });
+  assert.equal(store().qualityIssues[key][0].reviewState, 'valid');
+  assert.equal(store().qualityIssues[key].length, 1);
+});
+
+test('reruns preserve active and hidden unregistered drafts without registering them', () => {
+  const key = 'rerun-drafts',
+    first = run();
+  store().saveProfilingRun(key, first);
+  store().saveQualityReviewDraft(key, {
+    runId: first.id,
+    column: '지역',
+    type: 'distribution',
+    notes: '분포 판단 작성중',
+    judgment: 'needs_check',
+  });
+  store().switchQualityReviewTarget(key, { column: '수량', type: 'statistics' });
+  store().saveQualityReviewDraft(key, {
+    ...store().qualityReviewDrafts[key],
+    notes: '수량 판단 작성중',
+    judgment: 'none',
+  });
+  const changed = structuredClone(run());
+  changed.id = 'draft-second';
+  changed.profiles.find(item => item.name === '지역').distribution.data[0].count += 1;
+  store().saveProfilingRun(key, changed);
+  const pending = pendingFor(key);
+  assert.equal(pending.length, 2);
+  assert.equal(store().qualityIssues[key].length, 0);
+  assert.equal(pending.find(item => item.column === '지역').basisChanged, true);
+  assert.equal(pending.find(item => item.column === '수량').basisChanged, false);
+  assert.equal(store().qualityReviewDrafts[key].notes, '수량 판단 작성중');
+  store().saveProfilingRun(key, { ...run(['missing'], ['수량']), id: 'draft-third' });
+  assert.equal(pendingFor(key).length, 2);
+  assert.ok(pendingFor(key).every(item => item.unavailable));
+  assert.equal(store().qualityReviewDrafts[key], null);
+  assert.equal(store().completeProfilingReview(key, 'draft-third'), false);
+  store().saveProfilingRun(key, { ...run(), id: 'draft-fourth' });
+  assert.equal(pendingFor(key).length, 2);
+  assert.ok(pendingFor(key).every(item => !item.unavailable));
+  const quantity = pendingFor(key).find(item => item.column === '수량');
+  assert.equal(store().resumeQualityReviewDraft(key, qualityDraftContext(quantity)), true);
+  assert.equal(store().qualityReviewDrafts[key].notes, '수량 판단 작성중');
+});
+
+test('edit-session backups survive reruns and can still be cancelled without losing the prior draft', () => {
+  const key = 'rerun-edit',
+    first = run();
+  store().saveProfilingRun(key, first);
+  store().addQualityIssue(key, makeJudgment(first, '지역', 'duplicates', 'editing-rerun'));
+  store().saveQualityReviewDraft(key, {
+    runId: first.id,
+    column: '수량',
+    type: 'statistics',
+    notes: '별도 작성중 근거',
+    judgment: '',
+  });
+  store().beginQualityIssueEdit(key, 'editing-rerun');
+  store().saveQualityReviewDraft(key, {
+    ...store().qualityReviewDrafts[key],
+    notes: '등록된 판단 수정중',
+  });
+  store().saveProfilingRun(key, { ...run(), id: 'editing-second' });
+  assert.equal(pendingFor(key).length, 2);
+  assert.equal(store().qualityReviewDrafts[key].editingIssueId, 'editing-rerun');
+  assert.equal(store().qualityReviewDrafts[key].notes, '등록된 판단 수정중');
+  store().cancelQualityIssueEdit(key);
+  assert.equal(store().qualityReviewDrafts[key].notes, '별도 작성중 근거');
+  assert.equal(store().qualityReviewDrafts[key].runId, 'editing-second');
+  assert.equal(pendingFor(key).length, 1);
+});
+
+test('legacy repeated judgments retain their snapshots but only the latest contributes to summaries', () => {
+  const key = 'legacy-duplicates',
+    first = run();
+  store().saveProfilingRun(key, first);
+  const older = makeJudgment(first, '지역', 'duplicates', 'legacy-older');
+  const newer = { ...older, id: 'legacy-newer', judgment: 'issue', notes: '나중에 수정한 판단' };
+  useStudentMissionStore.setState(state => ({
+    qualityIssues: { ...state.qualityIssues, [key]: [older, newer] },
+  }));
+  const second = { ...run(), id: 'legacy-rerun' };
+  store().saveProfilingRun(key, second);
+  const records = store().qualityIssues[key];
+  assert.equal(records.length, 2);
+  assert.equal(records[0].reviewState, 'superseded');
+  assert.deepEqual(records[0].reference, older.reference);
+  assert.equal(records.filter(issue => isCurrentQualityReview(issue, second)).length, 1);
+  assert.equal(records.find(issue => isCurrentQualityReview(issue, second)).id, newer.id);
+  assert.equal(store().beginQualityIssueEdit(key, older.id), false);
 });

@@ -184,7 +184,6 @@ function DatasetProfiling({ dataset, studentId, mission }) {
     setBusy(true);
     try {
       const computed = runMissionProfiling(dataset, columns, checks, source.table);
-      saveDraft(storageKey, { columns: computed.columns, checks: computed.checks });
       saveRun(storageKey, { ...computed, id: crypto.randomUUID() });
       setView(checks.length === 1 && checks.includes('distribution') ? 'distribution' : 'result');
       toast.success('프로파일링이 완료되었습니다.');

@@ -1,3 +1,10 @@
+import { reconcileQualityReview } from '../pages/student/missions/missionReviewReconciliation.js';
+import {
+  canEditQualityReview,
+  getQualityEvidence,
+  hasReviewTarget,
+  sameQualityEvidence,
+} from '../pages/student/missions/missionReviewEvidence.js';
 import {
   getReviewReadiness,
   qualityDraftContext,
@@ -35,7 +42,12 @@ export const useStudentMissionStore = create(
         set(state => ({ qualityReviewSessions: { ...state.qualityReviewSessions, [key]: runId } }));
       },
       saveQualityReviewDraft: (key, draft) => {
-        if (get().profilingRuns[key]?.id !== draft.runId) return;
+        const result = get().profilingRuns[key];
+        if (result?.id !== draft.runId) return;
+        draft = {
+          ...draft,
+          evidence: draft.evidence ?? getQualityEvidence(result, draft.column, draft.type),
+        };
         set(state => ({
           qualityReviewDrafts: { ...state.qualityReviewDrafts, [key]: draft },
           qualityReviewDraftBank: {
@@ -71,6 +83,7 @@ export const useStudentMissionStore = create(
           type,
           notes: '',
           judgment: '',
+          evidence: getQualityEvidence(result, column, type),
           ...(current?.editingIssueId
             ? { editingIssueId: current.editingIssueId, previousDraft: current.previousDraft }
             : {}),
@@ -93,7 +106,12 @@ export const useStudentMissionStore = create(
           state.qualityReviewDrafts[key],
           state.qualityReviewDraftBank[key]
         ).find(item => qualityDraftContext(item) === context);
-        if (!draft || draft.runId !== state.profilingRuns[key]?.id) return false;
+        if (
+          !draft ||
+          draft.runId !== state.profilingRuns[key]?.id ||
+          !hasReviewTarget(state.profilingRuns[key], draft.column, draft.type)
+        )
+          return false;
         const current = state.qualityReviewDrafts[key];
         const bank = { ...state.qualityReviewDraftBank[key] };
         if (current?.runId === draft.runId) bank[qualityDraftContext(current)] = current;
@@ -154,13 +172,46 @@ export const useStudentMissionStore = create(
         set({ profilingReviews: { ...state.profilingReviews, [key]: { runId } } });
         return true;
       },
-      saveProfilingRun: (key, result) =>
-        set(state => ({
+      saveProfilingRun: (key, result) => {
+        const state = get();
+        const reconciled = reconcileQualityReview({
+          previous: state.profilingRuns[key],
+          result,
+          issues: state.qualityIssues[key],
+          activeDraft: state.qualityReviewDrafts[key],
+          draftBank: state.qualityReviewDraftBank[key],
+          completed: state.profilingReviews[key],
+        });
+        set({
           profilingRuns: { ...state.profilingRuns, [key]: result },
-          profilingReviews: { ...state.profilingReviews, [key]: null },
-        })),
+          profilingDrafts: {
+            ...state.profilingDrafts,
+            [key]: { columns: result.columns, checks: result.checks },
+          },
+          profilingReviews: { ...state.profilingReviews, [key]: reconciled.review },
+          qualityIssues: { ...state.qualityIssues, [key]: reconciled.issues },
+          qualityReviewDrafts: { ...state.qualityReviewDrafts, [key]: reconciled.activeDraft },
+          qualityReviewDraftBank: { ...state.qualityReviewDraftBank, [key]: reconciled.draftBank },
+          qualityReviewSessions: {
+            ...state.qualityReviewSessions,
+            [key]: reconciled.started ? result.id : null,
+          },
+        });
+      },
       addQualityIssue: (key, issue) => {
         const state = get();
+        if (
+          issue.runId !== state.profilingRuns[key]?.id ||
+          issue.versionId !== state.profilingRuns[key]?.versionId
+        )
+          return false;
+        issue = {
+          ...issue,
+          evidence: getQualityEvidence(state.profilingRuns[key], issue.column, issue.type),
+          validatedRunId: state.profilingRuns[key]?.id,
+          validatedVersionId: state.profilingRuns[key]?.versionId,
+          reviewState: 'valid',
+        };
         if (
           !isCurrentQualityReview(issue, state.profilingRuns[key]) ||
           findDuplicateQualityReview(state.qualityIssues[key], issue) ||
@@ -180,8 +231,7 @@ export const useStudentMissionStore = create(
         const state = get();
         const run = state.profilingRuns[key];
         const issue = state.qualityIssues[key]?.find(item => item.id === issueId);
-        if (!issue || !run || issue.runId !== run.id || issue.versionId !== run.versionId)
-          return false;
+        if (!issue || !canEditQualityReview(issue, run)) return false;
         const current = state.qualityReviewDrafts[key];
         if (current?.runId === run.id && current.editingIssueId === issueId) return true;
         const previousDraft = current?.editingIssueId ? current.previousDraft : current;
@@ -203,6 +253,11 @@ export const useStudentMissionStore = create(
               type: issue.type,
               judgment: issue.judgment ?? '',
               notes: issue.notes,
+              evidence: issue.evidence ?? getQualityEvidence(run, issue.column, issue.type),
+              basisChanged: !sameQualityEvidence(
+                issue.evidence ?? getQualityEvidence(run, issue.column, issue.type),
+                getQualityEvidence(run, issue.column, issue.type)
+              ),
               previousDraft: previousDraft?.runId === run.id ? previousDraft : null,
             },
           },
@@ -234,10 +289,18 @@ export const useStudentMissionStore = create(
         const state = get();
         const run = state.profilingRuns[key];
         const issue = state.qualityIssues[key]?.find(item => item.id === issueId);
+        if (changes.runId !== run?.id || changes.versionId !== run?.versionId) return false;
+        changes = {
+          ...changes,
+          evidence: getQualityEvidence(run, changes.column, changes.type),
+          validatedRunId: run?.id,
+          validatedVersionId: run?.versionId,
+          reviewState: 'valid',
+        };
         if (
           !issue ||
           !run ||
-          issue.runId !== run.id ||
+          !canEditQualityReview(issue, run) ||
           !isCurrentQualityReview(changes, run) ||
           findDuplicateQualityReview(state.qualityIssues[key], changes, issueId)
         )

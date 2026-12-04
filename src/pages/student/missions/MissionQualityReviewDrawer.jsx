@@ -1,7 +1,12 @@
+import { hasReviewTarget } from './missionReviewEvidence';
 import {
   getReviewReadiness,
   isCurrentQualityReview,
   findDuplicateQualityReview,
+  canRegisterQualityDraft,
+  getPendingQualityDrafts,
+  hasPendingQualityDraft,
+  qualityDraftContext,
 } from './missionReviewState';
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
@@ -29,6 +34,8 @@ export default function MissionQualityReviewDrawer({
   const closeRef = useRef(onClose);
   const titleId = useId();
   const completeReview = useStudentMissionStore(state => state.completeProfilingReview);
+  const resumeDraft = useStudentMissionStore(state => state.resumeQualityReviewDraft);
+  const discardDraft = useStudentMissionStore(state => state.discardQualityReviewDraft);
   const cancelEdit = useStudentMissionStore(state => state.cancelQualityIssueEdit);
   const draft = useStudentMissionStore(state => state.qualityReviewDrafts[storageKey]);
   const issues = useStudentMissionStore(state => state.qualityIssues[storageKey] ?? emptyIssues);
@@ -53,10 +60,7 @@ export default function MissionQualityReviewDrawer({
       draft.editingIssueId
     );
   const canRegister =
-    !duplicate &&
-    !stale &&
-    Boolean(draft) &&
-    isCurrentQualityReview({ ...draft, versionId: result.versionId }, result);
+    !duplicate && !stale && Boolean(draft) && canRegisterQualityDraft(draft, result);
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -78,6 +82,16 @@ export default function MissionQualityReviewDrawer({
   }, []);
 
   function showWrite() {
+    const state = useStudentMissionStore.getState();
+    const active = state.qualityReviewDrafts[storageKey];
+    if (!hasPendingQualityDraft(active) || !hasReviewTarget(result, active.column, active.type)) {
+      const pending = getPendingQualityDrafts(
+        result,
+        active,
+        state.qualityReviewDraftBank[storageKey]
+      ).find(item => !item.unavailable && hasReviewTarget(result, item.column, item.type));
+      if (pending) resumeDraft(storageKey, qualityDraftContext(pending));
+    }
     setTab('write');
     onTargetChange?.(useStudentMissionStore.getState().qualityReviewDrafts[storageKey]);
   }
@@ -139,7 +153,7 @@ export default function MissionQualityReviewDrawer({
           onClick={() => setTab('history')}
           className={`flex h-12 cursor-pointer items-center border-b-2 px-1 text-sm font-semibold ${activeTab === 'history' ? 'border-primary text-primary' : 'border-surface text-muted'}`}
         >
-          검토 내역 {issues.length}
+          검토 내역 {issues.filter(issue => isCurrentQualityReview(issue, result)).length}
         </button>
       </nav>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
@@ -177,6 +191,18 @@ export default function MissionQualityReviewDrawer({
                   className={secondaryButtonClass}
                 >
                   수정 취소
+                </button>
+              )}
+              {!editing && draft?.runId === result.id && hasPendingQualityDraft(draft) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    discardDraft(storageKey, qualityDraftContext(draft));
+                    showWrite();
+                  }}
+                  className={`${secondaryButtonClass} shrink-0`}
+                >
+                  작성 취소
                 </button>
               )}
               <button

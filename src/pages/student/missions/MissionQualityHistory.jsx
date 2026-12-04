@@ -1,24 +1,21 @@
+import { canEditQualityReview } from './missionReviewEvidence';
 import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { useStudentMissionStore } from '../../../stores/useStudentMissionStore';
 import { profilingChecks } from './missionProfiling';
 import { qualityJudgments } from './missionQualityReview';
-import { getPendingQualityDrafts, qualityDraftContext } from './missionReviewState';
+import { isCurrentQualityReview } from './missionReviewState';
 import MissionReviewReference from './MissionReviewReference';
 const emptyIssues = [];
 
 export default function MissionQualityHistory({ storageKey, result, stale, readOnly, onEdit }) {
   const issues = useStudentMissionStore(state => state.qualityIssues[storageKey] ?? emptyIssues);
-  const activeDraft = useStudentMissionStore(state => state.qualityReviewDrafts[storageKey]);
-  const draftBank = useStudentMissionStore(state => state.qualityReviewDraftBank[storageKey]);
   const beginEdit = useStudentMissionStore(state => state.beginQualityIssueEdit);
   const removeIssue = useStudentMissionStore(state => state.removeQualityIssue);
-  const resumeDraft = useStudentMissionStore(state => state.resumeQualityReviewDraft);
-  const discardDraft = useStudentMissionStore(state => state.discardQualityReviewDraft);
-  const pendingDrafts = getPendingQualityDrafts(result, activeDraft, draftBank);
+  const validIssues = issues.filter(issue => isCurrentQualityReview(issue, result));
   return (
     <div>
       <dl
-        aria-label="판단별 검토 건수"
+        aria-label="유효한 판단별 검토 건수"
         aria-live="polite"
         className="mb-4 grid grid-cols-3 divide-x divide-border border-b border-border pb-4 text-center text-xs"
       >
@@ -26,52 +23,11 @@ export default function MissionQualityHistory({ storageKey, result, stale, readO
           <div key={item.value} className={`min-w-0 px-2 ${item.className}`}>
             <dt className="whitespace-nowrap">{item.label}</dt>
             <dd className="mt-2 text-lg font-semibold tabular-nums">
-              {issues.filter(issue => issue.judgment === item.value).length}건
+              {validIssues.filter(issue => issue.judgment === item.value).length}건
             </dd>
           </div>
         ))}
       </dl>
-      {!readOnly && pendingDrafts.length > 0 && (
-        <section aria-label="미등록 판단" className="mb-4 rounded-xl border border-border p-3">
-          <h3 className="mb-2 text-sm font-semibold text-text">
-            미등록 판단 {pendingDrafts.length}건
-          </h3>
-          <ul className="space-y-2">
-            {pendingDrafts.map(item => (
-              <li
-                key={qualityDraftContext(item)}
-                className="flex items-center justify-between gap-2 text-xs"
-              >
-                <span className="min-w-0 break-words text-text">
-                  {item.column} ·{' '}
-                  {profilingChecks.find(check => check.value === item.type)?.label ?? '점검 항목'}
-                  {item.editingIssueId ? ' (수정 중)' : ''}
-                </span>
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={stale}
-                    onClick={() => {
-                      if (resumeDraft(storageKey, qualityDraftContext(item))) onEdit?.();
-                    }}
-                    className="cursor-pointer font-medium text-primary disabled:cursor-not-allowed disabled:text-disabled"
-                  >
-                    이어서 작성
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`${item.column} 미등록 판단 삭제`}
-                    onClick={() => discardDraft(storageKey, qualityDraftContext(item))}
-                    className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-background"
-                  >
-                    <Trash2 size={14} aria-hidden="true" />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       {issues.length ? (
         <ul className="space-y-3">
           {issues.map(issue => {
@@ -95,16 +51,14 @@ export default function MissionQualityHistory({ storageKey, result, stale, readO
                     <div className="flex shrink-0 gap-1">
                       <button
                         type="button"
-                        disabled={
-                          stale || issue.runId !== result.id || issue.versionId !== result.versionId
-                        }
+                        disabled={stale || !canEditQualityReview(issue, result)}
                         onClick={() => {
                           if (beginEdit(storageKey, issue.id)) onEdit?.();
                         }}
                         aria-label={`${issue.column} 검토 결과 수정`}
                         title={
-                          issue.runId !== result.id || issue.versionId !== result.versionId
-                            ? '이전 분석 기록은 수정할 수 없습니다.'
+                          !canEditQualityReview(issue, result)
+                            ? '해당 컬럼과 점검 항목을 선택한 뒤 다시 실행해 주세요.'
                             : '검토 결과 수정'
                         }
                         className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-background disabled:cursor-not-allowed disabled:text-disabled"
@@ -126,8 +80,13 @@ export default function MissionQualityHistory({ storageKey, result, stale, readO
                   {verdict && (
                     <span className={`font-medium ${verdict.className}`}>{verdict.label}</span>
                   )}
-                  {(issue.runId !== result.id || issue.versionId !== result.versionId) && (
-                    <span>이전 분석 기록</span>
+                  {issue.reviewState === 'needsReview' && (
+                    <span className="font-medium text-warning">재검토 필요</span>
+                  )}
+                  {issue.reviewState === 'inactive' && <span>현재 점검 대상 아님</span>}
+                  {issue.reviewState === 'superseded' && <span>이후 판단으로 대체됨</span>}
+                  {!issue.reviewState && !isCurrentQualityReview(issue, result) && (
+                    <span>재검토 필요</span>
                   )}
                 </div>
                 <details className="group mt-3 border-t border-border pt-3">

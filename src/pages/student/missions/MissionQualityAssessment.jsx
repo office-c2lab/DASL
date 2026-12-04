@@ -110,7 +110,7 @@ export default function MissionQualityAssessment({
         toast.error('현재 분석 결과와 검토 대상을 확인해 주세요.');
         return;
       }
-      updateDraft({ notes: '', judgment: '' });
+      updateDraft({ notes: '', judgment: '', evidence: null, basisChanged: false });
       toast.success('품질 검토 결과가 등록되었습니다.');
     }
     onRegistered?.();
@@ -157,6 +157,11 @@ export default function MissionQualityAssessment({
           disabled={disabled}
         />
       </div>
+      {draft?.basisChanged && (
+        <p role="status" className="rounded-lg bg-background p-3 text-xs leading-5 text-text">
+          분석 근거가 변경되었습니다. 작성 내용을 확인한 뒤 등록해 주세요.
+        </p>
+      )}
       {duplicate && (
         <div
           role="status"

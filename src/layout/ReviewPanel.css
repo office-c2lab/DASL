@@ -1,8 +1,8 @@
-.mission-quality-drawer {
-  animation: mission-quality-drawer-enter 180ms ease-out;
+.review-panel {
+  animation: review-panel-enter 180ms ease-out;
 }
 
-@keyframes mission-quality-drawer-enter {
+@keyframes review-panel-enter {
   from {
     opacity: 0;
     transform: translateX(16px);
@@ -14,7 +14,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mission-quality-drawer {
+  .review-panel {
     animation: none;
   }
 }

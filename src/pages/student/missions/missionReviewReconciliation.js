@@ -1,7 +1,9 @@
+import { isAnalysisReviewTarget, getAnalysisReviewTarget } from './missionReviewScope.js';
 import {
   getQualityEvidence,
   hasReviewTarget,
   sameQualityEvidence,
+  supersedeCoveredQualityReviews,
 } from './missionReviewEvidence.js';
 import {
   getPendingQualityDrafts,
@@ -48,6 +50,8 @@ export function reconcileQualityReview({
     else latest.set(target, issue.id);
   }
 
+  const currentIssues = supersedeCoveredQualityReviews(nextIssues, result);
+
   // Move every unregistered draft, including hidden targets and edit backups,
   // to the new execution. Never turn a draft into a registered judgment.
   const pending = getPendingQualityDrafts(previous, activeDraft, draftBank);
@@ -60,6 +64,9 @@ export function reconcileQualityReview({
     const current = getQualityEvidence(result, original.column, original.type);
     return {
       ...original,
+      ...(isAnalysisReviewTarget(original.column, original.type)
+        ? getAnalysisReviewTarget(result)
+        : {}),
       runId: result.id,
       evidence,
       basisChanged: !sameQualityEvidence(evidence, current),
@@ -67,7 +74,7 @@ export function reconcileQualityReview({
         !hasReviewTarget(result, original.column, original.type) ||
         Boolean(
           original.editingIssueId &&
-          nextIssues.find(issue => issue.id === original.editingIssueId)?.reviewState ===
+          currentIssues.find(issue => issue.id === original.editingIssueId)?.reviewState ===
             'superseded'
         ),
       previousDraft: original.previousDraft ? move(original.previousDraft) : null,
@@ -84,12 +91,12 @@ export function reconcileQualityReview({
   const nextActive = movedActive && !movedActive.unavailable ? movedActive : null;
   const ready = getReviewReadiness({
     result,
-    issues: nextIssues,
+    issues: currentIssues,
     activeDraft: nextActive,
     draftBank: nextBank,
   });
   return {
-    issues: nextIssues,
+    issues: currentIssues,
     draftBank: nextBank,
     activeDraft: nextActive,
     review: completed?.runId === previous?.id && ready.canComplete ? { runId: result.id } : null,

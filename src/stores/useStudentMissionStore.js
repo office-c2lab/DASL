@@ -1,9 +1,16 @@
 import {
+  isAnalysisReviewTarget,
+  getAnalysisReviewTarget,
+} from '../pages/student/missions/missionReviewScope.js';
+import {
   getGovernanceReadiness,
   isGovernanceDecisionDraft,
   isGovernanceCategory,
   normalizeGovernanceDecision,
   normalizeGovernanceReview,
+  captureGovernanceRegistration,
+  getRegisteredGovernanceReview,
+  restoreGovernanceDecision,
 } from '../pages/student/missions/missionGovernance.js';
 import { reconcileQualityReview } from '../pages/student/missions/missionReviewReconciliation.js';
 import {
@@ -11,6 +18,7 @@ import {
   getQualityEvidence,
   hasReviewTarget,
   sameQualityEvidence,
+  supersedeCoveredQualityReviews,
 } from '../pages/student/missions/missionReviewEvidence.js';
 import {
   getReviewReadiness,
@@ -54,6 +62,9 @@ export const useStudentMissionStore = create(
         if (result?.id !== draft.runId) return;
         draft = {
           ...draft,
+          ...(isAnalysisReviewTarget(draft.column, draft.type)
+            ? getAnalysisReviewTarget(result)
+            : {}),
           evidence: draft.evidence ?? getQualityEvidence(result, draft.column, draft.type),
         };
         set(state => ({
@@ -76,10 +87,11 @@ export const useStudentMissionStore = create(
           state.qualityReviewDrafts[key]?.runId === result.id
             ? state.qualityReviewDrafts[key]
             : null;
+        const analysis = isAnalysisReviewTarget(target.column, target.type);
         const column = target.column ?? current?.column ?? result.columns[0];
         const profile = result.profiles.find(item => item.name === column);
-        if (!profile) return;
-        const checks = (profile.checks ?? result.checks).filter(check =>
+        if (!analysis && !profile) return;
+        const checks = (analysis ? ['analysis'] : (profile.checks ?? result.checks)).filter(check =>
           supportsProfilingCheck(profile, check)
         );
         if (!checks.length) return;
@@ -89,6 +101,7 @@ export const useStudentMissionStore = create(
           runId: result.id,
           column,
           type,
+          ...(analysis ? getAnalysisReviewTarget(result) : {}),
           notes: '',
           judgment: '',
           evidence: getQualityEvidence(result, column, type),
@@ -215,6 +228,9 @@ export const useStudentMissionStore = create(
           return false;
         issue = {
           ...issue,
+          ...(isAnalysisReviewTarget(issue.column, issue.type)
+            ? getAnalysisReviewTarget(state.profilingRuns[key])
+            : {}),
           evidence: getQualityEvidence(state.profilingRuns[key], issue.column, issue.type),
           validatedRunId: state.profilingRuns[key]?.id,
           validatedVersionId: state.profilingRuns[key]?.versionId,
@@ -229,7 +245,10 @@ export const useStudentMissionStore = create(
         set(state => ({
           qualityIssues: {
             ...state.qualityIssues,
-            [key]: [...(state.qualityIssues[key] ?? []), issue],
+            [key]: supersedeCoveredQualityReviews(
+              [...(state.qualityIssues[key] ?? []), issue],
+              state.profilingRuns[key]
+            ),
           },
           profilingReviews: { ...state.profilingReviews, [key]: null },
         }));
@@ -259,6 +278,9 @@ export const useStudentMissionStore = create(
               editingIssueId: issue.id,
               column: issue.column,
               type: issue.type,
+              ...(isAnalysisReviewTarget(issue.column, issue.type)
+                ? getAnalysisReviewTarget(run)
+                : {}),
               judgment: issue.judgment ?? '',
               notes: issue.notes,
               evidence: issue.evidence ?? getQualityEvidence(run, issue.column, issue.type),
@@ -300,6 +322,9 @@ export const useStudentMissionStore = create(
         if (changes.runId !== run?.id || changes.versionId !== run?.versionId) return false;
         changes = {
           ...changes,
+          ...(isAnalysisReviewTarget(changes.column, changes.type)
+            ? getAnalysisReviewTarget(run)
+            : {}),
           evidence: getQualityEvidence(run, changes.column, changes.type),
           validatedRunId: run?.id,
           validatedVersionId: run?.versionId,
@@ -316,8 +341,11 @@ export const useStudentMissionStore = create(
         set({
           qualityIssues: {
             ...state.qualityIssues,
-            [key]: state.qualityIssues[key].map(item =>
-              item.id === issueId ? { ...item, ...changes, id: item.id } : item
+            [key]: supersedeCoveredQualityReviews(
+              state.qualityIssues[key].map(item =>
+                item.id === issueId ? { ...item, ...changes, id: item.id } : item
+              ),
+              run
             ),
           },
           profilingReviews: { ...state.profilingReviews, [key]: null },
@@ -361,6 +389,7 @@ export const useStudentMissionStore = create(
           if (sameSource && saved.classifications[column] === value) return state;
           const review = {
             ...(sameSource ? saved : {}),
+            registered: sameSource ? getRegisteredGovernanceReview(saved) : null,
             versionId,
             fileAssetId,
             columns: [...columns],
@@ -396,6 +425,7 @@ export const useStudentMissionStore = create(
             return state;
           const review = {
             ...(sameSource ? saved : {}),
+            registered: sameSource ? getRegisteredGovernanceReview(saved) : null,
             versionId,
             fileAssetId,
             columns: [...columns],
@@ -409,6 +439,50 @@ export const useStudentMissionStore = create(
               [key]: { ...state.governanceReviews[key], [versionId]: review },
             },
           };
+        });
+        return true;
+      },
+      beginGovernanceReviewEdit: (key, { versionId, fileAssetId, columns }) => {
+        const state = get();
+        const saved = normalizeGovernanceReview(state.governanceReviews[key]?.[versionId]);
+        const registered = getRegisteredGovernanceReview(saved);
+        if (
+          !saved ||
+          !registered ||
+          saved.fileAssetId !== fileAssetId ||
+          saved.columns.length !== columns.length ||
+          saved.columns.some((column, index) => column !== columns[index])
+        )
+          return false;
+        set({
+          governanceReviews: {
+            ...state.governanceReviews,
+            [key]: {
+              ...state.governanceReviews[key],
+              [versionId]: { ...saved, registered, editing: true, completed: false },
+            },
+          },
+        });
+        return true;
+      },
+      cancelGovernanceReviewEdit: (key, { versionId, fileAssetId, columns }) => {
+        const state = get();
+        const saved = normalizeGovernanceReview(state.governanceReviews[key]?.[versionId]);
+        if (
+          !saved ||
+          saved.fileAssetId !== fileAssetId ||
+          saved.columns.length !== columns.length ||
+          saved.columns.some((column, index) => column !== columns[index])
+        )
+          return false;
+        set({
+          governanceReviews: {
+            ...state.governanceReviews,
+            [key]: {
+              ...state.governanceReviews[key],
+              [versionId]: restoreGovernanceDecision(saved),
+            },
+          },
         });
         return true;
       },
@@ -426,7 +500,15 @@ export const useStudentMissionStore = create(
         set({
           governanceReviews: {
             ...state.governanceReviews,
-            [key]: { ...state.governanceReviews[key], [versionId]: { ...review, completed: true } },
+            [key]: {
+              ...state.governanceReviews[key],
+              [versionId]: {
+                ...review,
+                registered: captureGovernanceRegistration(review),
+                editing: false,
+                completed: true,
+              },
+            },
           },
         });
         return true;

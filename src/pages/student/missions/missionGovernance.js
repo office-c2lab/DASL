@@ -72,9 +72,13 @@ export function getGovernanceAccess({ dataset, result, conditions, issues = [] }
 }
 
 export const governanceSensitivityOptions = [
-  { value: 'public', label: '공개' },
-  { value: 'internal', label: '내부 활용' },
-  { value: 'restricted', label: '반출 불가' },
+  { value: 'public', label: '공개', description: '외부에 공개하고 활용할 수 있는 데이터' },
+  { value: 'internal', label: '내부 활용', description: '기관 내부 목적으로 활용하는 데이터' },
+  {
+    value: 'restricted',
+    label: '반출 불가',
+    description: '민감정보 노출 등의 위험으로 외부 반출이 불가한 데이터',
+  },
 ];
 
 export const governanceUsageOptions = [
@@ -145,7 +149,12 @@ export function normalizeGovernanceReview(review) {
   const decision = normalizeGovernanceDecision(review.decision);
   if (JSON.stringify(decision.allowedUses) === JSON.stringify(review.decision.allowedUses))
     return review;
-  return { ...review, decision, completed: false };
+  return {
+    ...review,
+    registered: getRegisteredGovernanceReview(review),
+    decision,
+    completed: false,
+  };
 }
 
 export function isGovernanceDecisionDraft(decision) {
@@ -164,19 +173,75 @@ export function isGovernanceDecisionDraft(decision) {
 
 export function getGovernanceReadiness(review) {
   if (!review || !getGovernanceSummary(review.columns, review.classifications).complete)
-    return { canComplete: false, reason: '모든 컬럼의 데이터 특성을 분류해 주세요.' };
+    return {
+      canComplete: false,
+      reason: '모든 컬럼의 데이터 특성을 분류해 주세요.',
+      field: 'classifications',
+    };
   const decision = review.decision;
   if (!isGovernanceDecisionDraft(decision) || !decision.sensitivity)
-    return { canComplete: false, reason: '민감도 분류를 선택해 주세요.' };
+    return { canComplete: false, reason: '민감도 분류를 선택해 주세요.', field: 'sensitivity' };
   if (
     decision.allowedUses.some(
       value => getGovernanceUsageRule(decision.sensitivity, value).status === 'blocked'
     )
   )
-    return { canComplete: false, reason: '민감도에 맞게 활용 가능 범위를 다시 선택해 주세요.' };
+    return {
+      canComplete: false,
+      reason: '민감도에 맞게 활용 가능 범위를 다시 선택해 주세요.',
+      field: 'allowedUses',
+    };
   if (!decision.allowedUses.length)
-    return { canComplete: false, reason: '활용 가능 범위를 선택해 주세요.' };
+    return { canComplete: false, reason: '활용 가능 범위를 선택해 주세요.', field: 'allowedUses' };
   if (!decision.rationale.trim())
-    return { canComplete: false, reason: '판단 근거를 작성해 주세요.' };
+    return { canComplete: false, reason: '판단 근거를 작성해 주세요.', field: 'rationale' };
   return { canComplete: true, reason: '' };
+}
+
+export function captureGovernanceRegistration(review) {
+  return {
+    classifications: { ...review.classifications },
+    decision: structuredClone(review.decision),
+  };
+}
+
+export function getRegisteredGovernanceReview(review) {
+  if (isGovernanceDecisionDraft(review?.registered?.decision)) return review.registered;
+  return review?.completed && isGovernanceDecisionDraft(review.decision)
+    ? captureGovernanceRegistration(review)
+    : null;
+}
+
+function sameGovernanceDecision(left, right) {
+  const normalized = decision => ({
+    sensitivity: decision.sensitivity,
+    allowedUses: normalizeGovernanceDecision(decision).allowedUses.sort(),
+    rationale: decision.rationale,
+  });
+  return JSON.stringify(normalized(left)) === JSON.stringify(normalized(right));
+}
+
+export function hasPendingGovernanceDecision(review) {
+  const decision = review?.decision;
+  if (!isGovernanceDecisionDraft(decision)) return false;
+  const registered = getRegisteredGovernanceReview(review);
+  if (registered) return !sameGovernanceDecision(decision, registered.decision);
+  return Boolean(decision.sensitivity || decision.allowedUses.length || decision.rationale.trim());
+}
+
+export function restoreGovernanceDecision(review) {
+  const registered = getRegisteredGovernanceReview(review);
+  const decision = normalizeGovernanceDecision(
+    registered?.decision ?? { sensitivity: '', allowedUses: [], rationale: '' }
+  );
+  const restored = { ...review, registered, decision, editing: false, completed: false };
+  restored.completed = Boolean(
+    registered &&
+    getGovernanceReadiness(restored).canComplete &&
+    getGovernanceReadiness({ ...restored, decision: registered.decision }).canComplete &&
+    review.columns.every(
+      column => review.classifications[column] === registered.classifications[column]
+    )
+  );
+  return restored;
 }

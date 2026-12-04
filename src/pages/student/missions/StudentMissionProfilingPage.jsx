@@ -1,3 +1,6 @@
+import ReviewTriggerButton from '../../../components/review/ReviewTriggerButton';
+import { getAnalysisReviewTarget, isAnalysisReviewTarget } from './missionReviewScope';
+import { hasPendingQualityDraft } from './missionReviewState';
 import useMissionGovernanceAccess from '../../../hooks/useMissionGovernanceAccess';
 import { isCurrentQualityReview, getReviewResultView } from './missionReviewState';
 import {
@@ -99,11 +102,6 @@ function DatasetProfiling({ dataset, studentId, mission }) {
       qualityDraft?.runId === result.id ||
       issues?.some(issue => issue.runId === result.id))
   );
-  const reviewButtonLabel = reviewed
-    ? '검토 결과 확인'
-    : reviewStarted
-      ? '이어서 검토하기'
-      : '품질 검토하기';
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
   const controlsDisabled = readOnly || busy || source.loading || Boolean(source.error);
   const activeView = view === 'auto' ? (result ? 'result' : 'source') : view;
@@ -123,40 +121,21 @@ function DatasetProfiling({ dataset, studentId, mission }) {
       result.checks.some(check => !checks.includes(check)))
   );
 
-  const reviewColumn =
-    qualityDraft?.runId === result?.id && result?.columns.includes(qualityDraft.column)
-      ? qualityDraft.column
-      : result?.profiles.find(profile => (profile.checks ?? result.checks).length)?.name;
-
   const selectedDistributionColumn =
-    result?.profiles.find(
-      profile =>
-        profile.distribution &&
-        profile.name ===
-          (reviewOpen && !reviewed && !readOnly && !stale ? reviewColumn : distributionColumn)
-    )?.name ?? result?.profiles.find(profile => profile.distribution)?.name;
+    result?.profiles.find(profile => profile.distribution && profile.name === distributionColumn)
+      ?.name ?? result?.profiles.find(profile => profile.distribution)?.name;
 
   function syncReviewTarget(target) {
-    if (!target || target.runId !== result?.id) return;
+    if (
+      !target ||
+      target.runId !== result?.id ||
+      isAnalysisReviewTarget(target.column, target.type)
+    )
+      return;
     setView(getReviewResultView(target.type));
     if (target.type === 'distribution') setDistributionColumn(target.column);
   }
-  function selectReviewColumn(column, type) {
-    if (!result || stale || reviewed || readOnly || busy) return;
-    switchQualityTarget(storageKey, { column, type });
-    syncReviewTarget(useStudentMissionStore.getState().qualityReviewDrafts[storageKey]);
-  }
-
   function selectResultView(nextView) {
-    if (reviewOpen && !readOnly && !stale && !reviewed && nextView !== 'source') {
-      if (nextView === 'distribution')
-        selectReviewColumn(selectedDistributionColumn, 'distribution');
-      else if (qualityDraft?.type === 'distribution') {
-        const profile = result.profiles.find(item => item.name === reviewColumn);
-        const check = (profile?.checks ?? result.checks).find(item => item !== 'distribution');
-        if (check) selectReviewColumn(reviewColumn, check);
-      }
-    }
     setView(nextView);
   }
 
@@ -330,44 +309,35 @@ function DatasetProfiling({ dataset, studentId, mission }) {
               column={selectedDistributionColumn}
               onColumnChange={column => {
                 setDistributionColumn(column);
-                if (reviewOpen) selectReviewColumn(column, 'distribution');
               }}
             />
           ) : (
-            <MissionProfilingResults
-              result={result}
-              stale={stale}
-              selectedColumn={reviewOpen ? reviewColumn : null}
-              onSelectColumn={
-                reviewOpen && !reviewed && !readOnly && !stale && !busy
-                  ? selectReviewColumn
-                  : undefined
-              }
-            />
+            <MissionProfilingResults result={result} stale={stale} />
           )}
           {!reviewOpen && (
             <div className="mt-auto flex shrink-0 justify-end pt-5">
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={reviewOpen}
-                aria-controls={reviewOpen ? reviewPanelId : undefined}
+              <ReviewTriggerButton
+                panelId={reviewPanelId}
+                completed={reviewed}
+                started={reviewStarted}
+                readOnly={readOnly}
+                initialLabel="품질 검토하기"
                 disabled={!result || stale || busy || (readOnly && !reviewed)}
-                title={stale ? '변경한 조건으로 프로파일링을 다시 실행해 주세요.' : undefined}
+                disabledReason={
+                  stale
+                    ? '변경한 조건으로 프로파일링을 다시 실행해 주세요.'
+                    : !result
+                      ? '프로파일링을 먼저 실행해 주세요.'
+                      : undefined
+                }
                 onClick={() => {
                   if (!result || stale || busy) return;
                   if (!reviewed && !readOnly) startReview(storageKey, result.id);
-                  if (activeView === 'distribution')
-                    selectReviewColumn(selectedDistributionColumn, 'distribution');
-                  else if (!reviewed && !readOnly) {
-                    selectReviewColumn(reviewColumn);
-                  } else setView('result');
+                  if (!readOnly && !hasPendingQualityDraft(qualityDraft))
+                    switchQualityTarget(storageKey, getAnalysisReviewTarget(result));
                   setReviewOpen(true);
                 }}
-                className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-border disabled:text-disabled ${reviewed ? 'border border-border bg-surface text-primary hover:bg-soft-blue' : 'bg-primary text-surface hover:bg-deep-blue'}`}
-              >
-                {reviewButtonLabel}
-              </button>
+              />
             </div>
           )}
         </ProfilingCard>
@@ -378,7 +348,6 @@ function DatasetProfiling({ dataset, studentId, mission }) {
             storageKey={storageKey}
             result={result}
             stale={stale}
-            reviewed={reviewed}
             readOnly={readOnly}
             onClose={() => setReviewOpen(false)}
             onTargetChange={syncReviewTarget}

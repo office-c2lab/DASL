@@ -1,3 +1,4 @@
+import ReviewTriggerButton from '../../../components/review/ReviewTriggerButton';
 import MissionGovernanceDecision from './MissionGovernanceDecision';
 import useMissionGovernanceAccess from '../../../hooks/useMissionGovernanceAccess';
 import { useId, useMemo, useState } from 'react';
@@ -17,6 +18,7 @@ import { getMissionDatasetKey } from './missionProfiling';
 import {
   getCurrentGovernanceReview,
   getGovernanceSummary,
+  getGovernanceReadiness,
   governanceCategories,
   governanceOptions,
 } from './missionGovernance';
@@ -38,6 +40,13 @@ function DatasetGovernance({ dataset, studentId, mission }) {
     [source.columns, source.rows]
   );
   const summary = getGovernanceSummary(version.columns, review?.classifications);
+  const completed = Boolean(review?.completed && getGovernanceReadiness(review).canComplete);
+  const reviewStarted = Boolean(
+    summary.classified ||
+    review?.decision?.sensitivity ||
+    review?.decision?.allowedUses.length ||
+    review?.decision?.rationale.trim()
+  );
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
   const mismatch =
     source.table &&
@@ -172,17 +181,16 @@ function DatasetGovernance({ dataset, studentId, mission }) {
           )}
           {!decisionOpen && (
             <div className="mt-auto flex shrink-0 justify-end pt-5">
-              <button
-                type="button"
+              <ReviewTriggerButton
+                panelId={decisionPanelId}
+                completed={completed}
+                started={reviewStarted}
+                readOnly={readOnly}
+                initialLabel="보안 및 거버넌스 검토하기"
                 disabled={source.loading || Boolean(error)}
-                aria-haspopup="dialog"
-                aria-expanded={decisionOpen}
-                aria-controls={decisionPanelId}
+                disabledReason={source.loading ? '원본 데이터를 불러오는 중입니다.' : error}
                 onClick={() => setDecisionOpen(true)}
-                className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-disabled"
-              >
-                {readOnly ? '판단 결과 확인' : '보안 및 거버넌스 판단하기'}
-              </button>
+              />
             </div>
           )}
         </section>
@@ -194,6 +202,7 @@ function DatasetGovernance({ dataset, studentId, mission }) {
             version={version}
             review={review}
             disabled={disabled}
+            disabledReason={source.loading ? '원본 데이터를 불러오는 중입니다.' : error}
             readOnly={readOnly}
           />
         )}

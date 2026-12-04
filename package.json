@@ -9,7 +9,7 @@
     "lint": "eslint . --config eslint.config.js --fix",
     "format": "prettier --write \"src/**/*.{js,jsx,css,json}\"",
     "preview": "vite preview",
-    "test:profiling": "node --test tests/missionProfiling.test.js tests/missionDistribution.test.js",
+    "test:profiling": "node --test tests/missionProfiling.test.js tests/missionDistribution.test.js tests/missionAnalysisReview.test.js",
     "test:distribution": "node --test tests/missionDistribution.test.js",
     "test:missions": "node --test tests/mission*.test.js"
   },

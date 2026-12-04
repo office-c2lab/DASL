@@ -1,7 +1,14 @@
+import { isAnalysisReviewTarget } from './missionReviewScope.js';
 import { getQualityReference, getQualityReferenceDetail } from './missionQualityReview.js';
 import { supportsProfilingCheck } from '../../../services/profiling/profilingTypes.js';
 
 export function hasReviewTarget(result, column, check) {
+  if (isAnalysisReviewTarget(column, check))
+    return Boolean(
+      result?.columns.length &&
+      result.checks.length &&
+      result.profiles.some(profile => (profile.checks ?? result.checks).length)
+    );
   const profile = result?.profiles.find(item => item.name === column);
   return Boolean(
     profile &&
@@ -14,6 +21,21 @@ export function hasReviewTarget(result, column, check) {
 // are deliberately excluded. Snapshots stay attached to the original judgment.
 export function getQualityEvidence(result, column, check) {
   if (!hasReviewTarget(result, column, check)) return null;
+  if (isAnalysisReviewTarget(column, check))
+    return {
+      schema: 2,
+      analysisVersion: result.analysisVersion ?? null,
+      rowCount: result.rowCount,
+      columns: [...result.columns].sort(),
+      checks: [...result.checks].sort(),
+      evidence: [...result.columns].sort().map(name => ({
+        column: name,
+        checks: [...result.checks]
+          .sort()
+          .filter(type => hasReviewTarget(result, name, type))
+          .map(type => getQualityEvidence(result, name, type)),
+      })),
+    };
   const profile = result.profiles.find(item => item.name === column);
   return {
     schema: 1,
@@ -43,5 +65,17 @@ export function canEditQualityReview(issue, result) {
     (issue.validatedRunId ?? issue.runId) === result.id &&
     (issue.validatedVersionId ?? issue.versionId) === result.versionId &&
     hasReviewTarget(result, issue.column, issue.type)
+  );
+}
+
+export function supersedeCoveredQualityReviews(issues, result) {
+  const analysis = issues.findLast(
+    issue => isAnalysisReviewTarget(issue.column, issue.type) && canEditQualityReview(issue, result)
+  );
+  if (!analysis) return issues;
+  return issues.map(issue =>
+    !isAnalysisReviewTarget(issue.column, issue.type) && canEditQualityReview(issue, result)
+      ? { ...issue, reviewState: 'superseded', supersededBy: analysis.id }
+      : issue
   );
 }

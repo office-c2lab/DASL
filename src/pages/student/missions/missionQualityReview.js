@@ -1,3 +1,4 @@
+import { isAnalysisReviewTarget } from './missionReviewScope.js';
 export const qualityJudgments = [
   {
     value: 'none',
@@ -23,6 +24,12 @@ export const qualityJudgments = [
 ];
 
 export function getQualityReference(result, column, check) {
+  if (isAnalysisReviewTarget(column, check))
+    return [
+      { label: '전체 행', value: result?.rowCount ?? null, unit: '행' },
+      { label: '대상 컬럼', value: result?.columns.length ?? null, unit: '개' },
+      { label: '점검 항목', value: result?.checks.length ?? null, unit: '개' },
+    ];
   const profile = result?.profiles.find(item => item.name === column);
   if (check === 'distribution')
     return [
@@ -57,6 +64,14 @@ export function getQualityReference(result, column, check) {
 
 // Saved with each judgment so later runs cannot change its evidence.
 export function getQualityReferenceDetail(result, column, check) {
+  if (result && isAnalysisReviewTarget(column, check))
+    return {
+      kind: 'analysis',
+      rowCount: result.rowCount,
+      columns: [...result.columns],
+      checks: [...result.checks],
+      profiles: structuredClone(result.profiles),
+    };
   const profile = result?.profiles.find(item => item.name === column);
   if (check !== 'distribution' || !profile?.distribution) return null;
   const distribution = profile.distribution;

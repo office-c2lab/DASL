@@ -1,3 +1,4 @@
+import { isAnalysisReviewTarget, getAnalysisReviewTarget } from './missionReviewScope.js';
 import {
   canEditQualityReview,
   getQualityEvidence,
@@ -12,6 +13,7 @@ import {
 
 export function isCurrentQualityReview(issue, result) {
   const profile = result?.profiles.find(item => item.name === issue.column);
+  const analysis = isAnalysisReviewTarget(issue.column, issue.type);
   return Boolean(
     result &&
     canEditQualityReview(issue, result) &&
@@ -20,11 +22,51 @@ export function isCurrentQualityReview(issue, result) {
       sameQualityEvidence(issue.evidence, getQualityEvidence(result, issue.column, issue.type))) &&
     issue.notes?.trim() &&
     qualityJudgments.some(item => item.value === issue.judgment) &&
-    profile &&
-    (profile.checks ?? result.checks).includes(issue.type) &&
-    supportsProfilingCheck(profile, issue.type)
+    (analysis ||
+      (profile &&
+        (profile.checks ?? result.checks).includes(issue.type) &&
+        supportsProfilingCheck(profile, issue.type)))
   );
 }
+// Saved judgments are shown in the same editor without creating an edit draft
+// or invalidating completion merely because the panel was opened.
+export function getQualityReviewEditor({ result, activeDraft, issues = [], readOnly = false }) {
+  if (!result) return null;
+  const active = activeDraft?.runId === result.id ? activeDraft : null;
+  if (!readOnly && active && hasPendingQualityDraft(active)) return active;
+  const saved =
+    issues.findLast(
+      issue =>
+        isAnalysisReviewTarget(issue.column, issue.type) && canEditQualityReview(issue, result)
+    ) ?? (readOnly ? issues.findLast(issue => canEditQualityReview(issue, result)) : null);
+  if (saved)
+    return {
+      ...(isAnalysisReviewTarget(saved.column, saved.type)
+        ? getAnalysisReviewTarget(result)
+        : {
+            column: saved.column,
+            type: saved.type,
+            columns: [saved.column],
+            checks: [saved.type],
+          }),
+      runId: result.id,
+      editingIssueId: saved.id,
+      notes: saved.notes ?? '',
+      judgment: saved.judgment ?? '',
+      evidence: saved.evidence ?? getQualityEvidence(result, saved.column, saved.type),
+      basisChanged: !isCurrentQualityReview(saved, result),
+      previousDraft: active,
+    };
+  const target = getAnalysisReviewTarget(result);
+  return {
+    ...target,
+    runId: result.id,
+    notes: '',
+    judgment: '',
+    evidence: getQualityEvidence(result, target.column, target.type),
+  };
+}
+
 // A draft is explicitly confirmed on submission; its preserved evidence may
 // refer to the previous run and must not prevent registering a new judgment.
 export function canRegisterQualityDraft(draft, result) {
@@ -44,6 +86,44 @@ export function canRegisterQualityDraft(draft, result) {
     )
   );
 }
+export function getQualityRegistrationReadiness({ result, draft, issues = [] }) {
+  if (
+    !result ||
+    result.scope !== 'full' ||
+    result.analysisVersion !== PROFILING_ANALYSIS_VERSION ||
+    draft?.runId !== result.id ||
+    !hasReviewTarget(result, draft.column, draft.type)
+  )
+    return {
+      canRegister: false,
+      reason: '현재 조건으로 프로파일링을 실행해 주세요.',
+      field: 'scope',
+    };
+  if (
+    findDuplicateQualityReview(
+      issues,
+      { ...draft, versionId: result.versionId },
+      draft.editingIssueId
+    )
+  )
+    return {
+      canRegister: false,
+      reason: '이미 등록된 판단이 있습니다. 등록된 판단을 수정해 주세요.',
+      field: 'duplicate',
+    };
+  if (!qualityJudgments.some(item => item.value === draft.judgment))
+    return { canRegister: false, reason: '품질 판단 결과를 선택해 주세요.', field: 'judgment' };
+  if (!draft.notes?.trim())
+    return { canRegister: false, reason: '판단 근거를 작성해 주세요.', field: 'notes' };
+  if (!canRegisterQualityDraft(draft, result))
+    return {
+      canRegister: false,
+      reason: '현재 분석 범위와 작성 내용을 확인해 주세요.',
+      field: 'scope',
+    };
+  return { canRegister: true, reason: '', field: null };
+}
+
 export function hasPendingQualityDraft(draft) {
   return Boolean(draft && (draft.notes?.trim() || draft.judgment || draft.editingIssueId));
 }

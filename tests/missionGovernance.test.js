@@ -1,3 +1,4 @@
+import { getReviewMode } from '../src/components/review/reviewUiState.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -9,6 +10,8 @@ import {
   getGovernanceUsageRule,
   normalizeGovernanceDecision,
   normalizeGovernanceReview,
+  getRegisteredGovernanceReview,
+  hasPendingGovernanceDecision,
 } from '../src/pages/student/missions/missionGovernance.js';
 import { getDatasetProgress } from '../src/pages/student/missions/missionProgress.js';
 import {
@@ -450,4 +453,146 @@ test('persisted version-two reviews migrate the usage policy without automatical
     columns: ['시설명'],
     checks: ['missing'],
   });
+});
+
+test('governance registration identifies missing prerequisites without relaxing store completion validation', () => {
+  const key = 'registration-feedback';
+  decide(key, { sensitivity: '', allowedUses: [], rationale: '' });
+  assert.equal(getGovernanceReadiness(store().governanceReviews[key].v1).field, 'classifications');
+  assert.equal(store().completeGovernanceReview(key, source), false);
+  columns.forEach(column => classify(key, column, 'general'));
+  assert.equal(getGovernanceReadiness(store().governanceReviews[key].v1).field, 'sensitivity');
+  decide(key, { sensitivity: 'public', allowedUses: [], rationale: '' });
+  assert.equal(getGovernanceReadiness(store().governanceReviews[key].v1).field, 'allowedUses');
+  decide(key, { sensitivity: 'public', allowedUses: ['internalAnalysis'], rationale: '' });
+  assert.equal(getGovernanceReadiness(store().governanceReviews[key].v1).field, 'rationale');
+  assert.equal(store().completeGovernanceReview(key, source), false);
+  decide(key, {
+    sensitivity: 'public',
+    allowedUses: ['internalAnalysis'],
+    rationale: '필수 항목을 모두 확인했습니다.',
+  });
+  assert.equal(getGovernanceReadiness(store().governanceReviews[key].v1).canComplete, true);
+  assert.equal(store().completeGovernanceReview(key, source), true);
+});
+
+test('registered governance opens in view mode and enters editing only through the edit action', () => {
+  const key = 'shared-view-mode';
+  columns.forEach(column => classify(key, column, 'general'));
+  decide(key);
+  store().completeGovernanceReview(key, source);
+  const opened = store().governanceReviews[key].v1;
+  assert.equal(
+    getReviewMode({
+      registered: Boolean(getRegisteredGovernanceReview(opened)),
+      editing: opened.editing,
+    }),
+    'view'
+  );
+  assert.equal(opened.completed, true);
+  assert.equal(store().beginGovernanceReviewEdit(key, source), true);
+  const editing = store().governanceReviews[key].v1;
+  assert.equal(
+    getReviewMode({
+      registered: Boolean(getRegisteredGovernanceReview(editing)),
+      editing: editing.editing,
+    }),
+    'edit'
+  );
+  assert.equal(editing.completed, false);
+  assert.deepEqual(editing.decision, validDecision);
+  store().completeGovernanceReview(key, source);
+  assert.equal(store().governanceReviews[key].v1.editing, false);
+  assert.equal(store().governanceReviews[key].v1.completed, true);
+});
+
+test('cancel restores the registered decision including selections removed during sensitivity changes', () => {
+  const key = 'shared-cancel';
+  const original = {
+    ...validDecision,
+    sensitivity: 'public',
+    allowedUses: governanceUsageOptions.map(option => option.value),
+  };
+  columns.forEach(column => classify(key, column, 'general'));
+  decide(key, original);
+  store().completeGovernanceReview(key, source);
+  store().beginGovernanceReviewEdit(key, source);
+  decide(key, {
+    ...original,
+    sensitivity: 'restricted',
+    rationale: '아직 저장하지 않은 수정 내용',
+  });
+  assert.equal(store().governanceReviews[key].v1.decision.allowedUses.includes('rawExport'), false);
+  assert.deepEqual(store().governanceReviews[key].v1.registered.decision, original);
+  assert.equal(hasPendingGovernanceDecision(store().governanceReviews[key].v1), true);
+  assert.equal(store().cancelGovernanceReviewEdit(key, source), true);
+  const restored = store().governanceReviews[key].v1;
+  assert.deepEqual(restored.decision, original);
+  assert.equal(restored.completed, true);
+  assert.equal(restored.editing, false);
+  assert.equal(hasPendingGovernanceDecision(restored), false);
+});
+
+test('cancelling panel edits preserves new column classifications and requires reconfirmation of the changed basis', () => {
+  const key = 'shared-cancel-basis';
+  columns.forEach(column => classify(key, column, 'general'));
+  decide(key);
+  store().completeGovernanceReview(key, source);
+  classify(key, '시설명', 'identifier');
+  store().beginGovernanceReviewEdit(key, source);
+  decide(key, { ...validDecision, rationale: '임시 수정 근거' });
+  store().cancelGovernanceReviewEdit(key, source);
+  const review = store().governanceReviews[key].v1;
+  assert.equal(review.classifications.시설명, 'identifier');
+  assert.equal(review.decision.rationale, validDecision.rationale);
+  assert.equal(review.completed, false);
+  assert.equal(review.editing, false);
+  store().beginGovernanceReviewEdit(key, source);
+  store().completeGovernanceReview(key, source);
+  assert.equal(store().governanceReviews[key].v1.registered.classifications.시설명, 'identifier');
+});
+
+test('cancelling initial writing clears only the decision draft and retains column classifications', () => {
+  const key = 'shared-new-cancel';
+  columns.forEach(column => classify(key, column, 'general'));
+  decide(key);
+  assert.equal(store().beginGovernanceReviewEdit(key, source), false);
+  assert.equal(store().cancelGovernanceReviewEdit(key, source), true);
+  const review = store().governanceReviews[key].v1;
+  assert.deepEqual(review.decision, { sensitivity: '', allowedUses: [], rationale: '' });
+  assert.equal(getGovernanceSummary(columns, review.classifications).complete, true);
+  assert.equal(getRegisteredGovernanceReview(review), null);
+  assert.equal(review.completed, false);
+});
+
+test('edit and cancel actions reject another original file or version without altering saved results', () => {
+  const key = 'shared-edit-source';
+  columns.forEach(column => classify(key, column, 'general'));
+  decide(key);
+  store().completeGovernanceReview(key, source);
+  const before = structuredClone(store().governanceReviews[key].v1);
+  assert.equal(store().beginGovernanceReviewEdit(key, { ...source, fileAssetId: 'other' }), false);
+  assert.equal(store().cancelGovernanceReviewEdit(key, { ...source, versionId: 'other' }), false);
+  assert.deepEqual(store().governanceReviews[key].v1, before);
+});
+
+test('cancelling an old decision cannot reinstate completion for uses prohibited by the current policy', () => {
+  const key = 'shared-policy-cancel';
+  useStudentMissionStore.setState(state => ({
+    governanceReviews: {
+      ...state.governanceReviews,
+      [key]: {
+        v1: {
+          ...source,
+          classifications: Object.fromEntries(columns.map(column => [column, 'general'])),
+          decision: { ...validDecision, allowedUses: ['internalAnalysis', 'rawExport'] },
+          completed: true,
+        },
+      },
+    },
+  }));
+  assert.equal(store().beginGovernanceReviewEdit(key, source), true);
+  assert.equal(store().cancelGovernanceReviewEdit(key, source), true);
+  assert.deepEqual(store().governanceReviews[key].v1.decision.allowedUses, ['internalAnalysis']);
+  assert.equal(store().governanceReviews[key].v1.completed, false);
 });

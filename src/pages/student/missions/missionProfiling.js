@@ -1,10 +1,12 @@
 import { normalizeDatasetTable } from '../../admin/datasets/datasetFile';
+import { buildColumnDistribution } from './missionDistribution';
 
 export const profilingChecks = [
   { value: 'missing', label: '결측값' },
   { value: 'duplicates', label: '중복값' },
   { value: 'unique', label: '고유값' },
   { value: 'statistics', label: '기초통계' },
+  { value: 'distribution', label: '데이터 분포' },
 ];
 
 export function getMissionDatasetKey(studentId, missionId, datasetId) {
@@ -55,6 +57,17 @@ export function runMissionProfiling(dataset, columnNames, checks, table) {
                   mean: numeric.reduce((sum, value) => sum + value / numeric.length, 0),
                 }
               : null,
+          }
+        : {}),
+      ...(validChecks.includes('distribution')
+        ? {
+            distribution: buildColumnDistribution({
+              frequencies,
+              numericValues: numeric,
+              isNumeric,
+              totalCount: values.length,
+              missingCount: values.length - present.length,
+            }),
           }
         : {}),
     };

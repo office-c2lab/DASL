@@ -14,6 +14,7 @@ import { studentMissions } from './studentMissionData';
 import useMissionDatasets from '../../../hooks/useMissionDatasets';
 import { getMissionDatasetKey, profilingChecks, runMissionProfiling } from './missionProfiling';
 import MissionProfilingResults from './MissionProfilingResults';
+import MissionColumnDistribution from './MissionColumnDistribution';
 import MissionSourceData from './MissionSourceData';
 import MissionQualityReviewDrawer from './MissionQualityReviewDrawer';
 import useDatasetTable from '../../../hooks/useDatasetTable';
@@ -46,6 +47,7 @@ function CheckOption({ label, checked, indeterminate, onChange, disabled }) {
 function DatasetProfiling({ dataset, studentId, mission }) {
   const source = useDatasetTable(dataset);
   const [view, setView] = useState('auto');
+  const [distributionColumn, setDistributionColumn] = useState('');
   const [busy, setBusy] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const reviewPanelId = useId();
@@ -64,9 +66,10 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   const columns = (draft?.columns ?? result?.columns ?? version.columns.slice(0, 6)).filter(
     column => version.columns.includes(column)
   );
-  const checks = (draft?.checks ?? result?.checks ?? ['missing', 'duplicates', 'unique']).filter(
-    value => profilingChecks.some(check => check.value === value)
-  );
+  const checks = (
+    draft?.checks ??
+    result?.checks ?? ['missing', 'duplicates', 'unique', 'distribution']
+  ).filter(value => profilingChecks.some(check => check.value === value));
   const reviewed = Boolean(result?.id && review?.runId === result.id);
   const reviewStarted = Boolean(
     result &&
@@ -81,7 +84,11 @@ function DatasetProfiling({ dataset, studentId, mission }) {
       : '품질 검토하기';
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
   const controlsDisabled = readOnly || busy || source.loading || Boolean(source.error);
-  const showSource = view === 'source' || (view === 'auto' && !result);
+  const activeView = view === 'auto' ? (result ? 'result' : 'source') : view;
+  const showSource = activeView === 'source';
+  const hasDistribution = Boolean(
+    result?.checks.includes('distribution') && result.profiles.some(profile => profile.distribution)
+  );
   const stale = Boolean(
     result &&
     (result.scope !== 'full' ||
@@ -98,14 +105,22 @@ function DatasetProfiling({ dataset, studentId, mission }) {
       ? qualityDraft.column
       : result?.columns[0];
 
-  function selectReviewColumn(column) {
+  const selectedDistributionColumn =
+    result?.profiles.find(
+      profile =>
+        profile.distribution &&
+        profile.name ===
+          (reviewOpen && !reviewed && !readOnly && !stale ? reviewColumn : distributionColumn)
+    )?.name ?? result?.profiles.find(profile => profile.distribution)?.name;
+
+  function selectReviewColumn(column, type) {
     if (!result || stale || reviewed || readOnly || busy) return;
     const current = qualityDraft?.runId === result.id ? qualityDraft : null;
     saveQualityDraft(storageKey, {
       ...current,
       runId: result.id,
       column,
-      type: current?.type ?? result.checks[0],
+      type: type ?? current?.type ?? result.checks[0],
       notes: current?.notes ?? '',
       judgment: '',
     });
@@ -135,7 +150,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
     try {
       const computed = runMissionProfiling(dataset, columns, checks, source.table);
       saveRun(storageKey, { ...computed, id: crypto.randomUUID() });
-      setView('result');
+      setView(checks.length === 1 && checks.includes('distribution') ? 'distribution' : 'result');
       toast.success('프로파일링이 완료되었습니다.');
     } catch (error) {
       toast.error(error.message);
@@ -242,12 +257,26 @@ function DatasetProfiling({ dataset, studentId, mission }) {
             </button>
             <button
               type="button"
-              aria-pressed={!showSource}
+              aria-pressed={activeView === 'result'}
               disabled={!result}
               onClick={() => setView('result')}
-              className={`cursor-pointer border-b-2 pb-3 text-sm font-medium disabled:cursor-not-allowed disabled:text-disabled ${!showSource ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
+              className={`cursor-pointer border-b-2 pb-3 text-sm font-medium disabled:cursor-not-allowed disabled:text-disabled ${activeView === 'result' ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
             >
               프로파일링 결과
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeView === 'distribution'}
+              disabled={!hasDistribution}
+              title={
+                !hasDistribution
+                  ? '데이터 분포 항목을 선택한 뒤 프로파일링을 실행해 주세요.'
+                  : undefined
+              }
+              onClick={() => setView('distribution')}
+              className={`cursor-pointer border-b-2 pb-3 text-sm font-medium disabled:cursor-not-allowed disabled:text-disabled ${activeView === 'distribution' ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
+            >
+              데이터 분포
             </button>
             {((showSource && !source.loading && !source.error) || (!showSource && result)) && (
               <p role="status" className="ml-auto shrink-0 pt-1 text-xs text-muted tabular-nums">
@@ -257,6 +286,16 @@ function DatasetProfiling({ dataset, studentId, mission }) {
           </div>
           {showSource ? (
             <MissionSourceData datasetName={dataset.name} source={source} />
+          ) : activeView === 'distribution' && hasDistribution ? (
+            <MissionColumnDistribution
+              result={result}
+              stale={stale}
+              column={selectedDistributionColumn}
+              onColumnChange={column => {
+                setDistributionColumn(column);
+                if (reviewOpen) selectReviewColumn(column, 'distribution');
+              }}
+            />
           ) : (
             <MissionProfilingResults
               result={result}
@@ -281,7 +320,9 @@ function DatasetProfiling({ dataset, studentId, mission }) {
                 onClick={() => {
                   if (!result || stale || busy) return;
                   if (!reviewed && !readOnly) startReview(storageKey, result.id);
-                  setView('result');
+                  if (activeView === 'distribution')
+                    selectReviewColumn(selectedDistributionColumn, 'distribution');
+                  else setView('result');
                   setReviewOpen(true);
                 }}
                 className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-border disabled:text-disabled ${reviewed ? 'border border-border bg-surface text-primary hover:bg-soft-blue' : 'bg-primary text-surface hover:bg-deep-blue'}`}

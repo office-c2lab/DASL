@@ -24,6 +24,17 @@ export const qualityJudgments = [
 
 export function getQualityReference(result, column, check) {
   const profile = result?.profiles.find(item => item.name === column);
+  if (check === 'distribution')
+    return [
+      { label: '전체 행', value: result?.rowCount ?? null, unit: '행' },
+      {
+        label: '고유값',
+        value: profile?.distribution?.distinctCount ?? null,
+        unit: '개',
+        highlight: true,
+      },
+      { label: '결측값', value: profile?.distribution?.missingCount ?? null, unit: '개' },
+    ];
   if (check === 'statistics')
     return [
       { label: '최솟값', value: profile?.statistics?.min ?? null },

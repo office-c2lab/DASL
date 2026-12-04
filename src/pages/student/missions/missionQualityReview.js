@@ -54,3 +54,18 @@ export function getQualityReference(result, column, check) {
     },
   ];
 }
+
+// Saved with each judgment so later runs cannot change its evidence.
+export function getQualityReferenceDetail(result, column, check) {
+  const profile = result?.profiles.find(item => item.name === column);
+  if (check !== 'distribution' || !profile?.distribution) return null;
+  const distribution = profile.distribution;
+  return {
+    kind: distribution.kind,
+    typeLabel: profile.typeLabel ?? profile.type,
+    validCount: distribution.validCount,
+    discrete: Boolean(distribution.discrete),
+    mode: distribution.mode ? { ...distribution.mode } : null,
+    data: distribution.data.map(item => ({ ...item })),
+  };
+}

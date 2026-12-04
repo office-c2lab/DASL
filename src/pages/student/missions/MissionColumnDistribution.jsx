@@ -34,7 +34,7 @@ export default function MissionColumnDistribution({ result, stale, column, onCol
               : '숫자형 · 구간별 분포'
             : distribution.kind === 'empty'
               ? '값 없음'
-              : '문자형 · 상위 10개 값과 나머지 합계'}
+              : `${profile.typeLabel ?? profile.type} · 상위 10개 값과 나머지 합계`}
         </p>
         <CustomDropdown
           floating
@@ -71,6 +71,14 @@ export default function MissionColumnDistribution({ result, stale, column, onCol
           </div>
         ))}
       </dl>
+      {!numeric && distribution.mode && (
+        <p className="shrink-0 break-words text-sm text-muted">
+          최빈값 <span className="font-medium text-text">{distribution.mode.label}</span>
+          {distribution.mode.tieCount > 1 ? ` 외 ${distribution.mode.tieCount - 1}개` : ''} · 각{' '}
+          {number(distribution.mode.count)}개 (
+          {number((distribution.mode.count / distribution.validCount) * 100)}%, 유효 데이터 기준)
+        </p>
+      )}
       {distribution.kind === 'empty' ? (
         <div className="flex min-h-48 flex-1 flex-col items-center justify-center gap-3 py-8 text-center text-sm text-muted">
           <ChartNoAxesCombined size={28} className="text-disabled" aria-hidden="true" />

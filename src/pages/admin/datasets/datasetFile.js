@@ -1,4 +1,4 @@
-import { storeDatasetFile } from '../../../services/mockBackupDatabase';
+import { storeDatasetFile } from '../../../services/mockBackupDatabase.js';
 
 const PREVIEW_ROWS = 50;
 const MAX_FILE_SIZE = 20 * 1024 * 1024;

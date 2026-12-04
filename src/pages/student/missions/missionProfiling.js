@@ -1,5 +1,13 @@
-import { normalizeDatasetTable } from '../../admin/datasets/datasetFile';
-import { buildColumnDistribution } from './missionDistribution';
+import {
+  PROFILING_ANALYSIS_VERSION,
+  detectColumnType,
+  profilingText,
+  parseProfilingNumber,
+  isNumericType,
+  supportsProfilingCheck,
+} from './profilingTypes.js';
+import { normalizeDatasetTable } from '../../admin/datasets/datasetFile.js';
+import { buildColumnDistribution } from './missionDistribution.js';
 
 export const profilingChecks = [
   { value: 'missing', label: '결측값' },
@@ -34,21 +42,27 @@ export function runMissionProfiling(dataset, columnNames, checks, table) {
     throw new Error('컬럼과 점검 항목을 각각 하나 이상 선택해 주세요.');
   const profiles = columns.map(name => {
     const index = version.columns.indexOf(name);
-    const values = rows.map(row => String(row[index] ?? '').trim());
+    const rawValues = rows.map(row => row[index]);
+    const type = detectColumnType(name, rawValues);
+    const appliedChecks = validChecks.filter(check => supportsProfilingCheck(type, check));
+    const values = rawValues.map(profilingText);
     const present = values.filter(value => value !== '');
     const frequencies = new Map();
     present.forEach(value => frequencies.set(value, (frequencies.get(value) ?? 0) + 1));
-    const numeric = present.map(value => Number(value.replaceAll(',', '')));
-    const isNumeric = numeric.length > 0 && numeric.every(Number.isFinite);
+    const isNumeric = isNumericType(type);
+    const numeric = isNumeric
+      ? rawValues.filter(value => profilingText(value) !== '').map(parseProfilingNumber)
+      : [];
     return {
       name,
-      type: !present.length ? '값 없음' : isNumeric ? '숫자' : '문자',
-      ...(validChecks.includes('missing') ? { missing: values.length - present.length } : {}),
-      ...(validChecks.includes('duplicates')
+      ...type,
+      checks: appliedChecks,
+      ...(appliedChecks.includes('missing') ? { missing: values.length - present.length } : {}),
+      ...(appliedChecks.includes('duplicates')
         ? { duplicates: present.length - frequencies.size }
         : {}),
-      ...(validChecks.includes('unique') ? { unique: frequencies.size } : {}),
-      ...(validChecks.includes('statistics')
+      ...(appliedChecks.includes('unique') ? { unique: frequencies.size } : {}),
+      ...(appliedChecks.includes('statistics')
         ? {
             statistics: isNumeric
               ? {
@@ -59,7 +73,7 @@ export function runMissionProfiling(dataset, columnNames, checks, table) {
               : null,
           }
         : {}),
-      ...(validChecks.includes('distribution')
+      ...(appliedChecks.includes('distribution')
         ? {
             distribution: buildColumnDistribution({
               frequencies,
@@ -72,7 +86,12 @@ export function runMissionProfiling(dataset, columnNames, checks, table) {
         : {}),
     };
   });
+  if (!profiles.some(profile => profile.checks.length))
+    throw new Error(
+      '기초통계는 숫자형 컬럼에서만 실행할 수 있습니다. 다른 점검 항목을 선택해 주세요.'
+    );
   return {
+    analysisVersion: PROFILING_ANALYSIS_VERSION,
     versionId: version.id,
     fileAssetId: version.fileAssetId,
     scope: 'full',

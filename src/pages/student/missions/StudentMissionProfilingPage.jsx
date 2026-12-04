@@ -1,4 +1,6 @@
-import { useId, useState } from 'react';
+import { isCurrentQualityReview } from './missionReviewState';
+import { PROFILING_ANALYSIS_VERSION, inferTableTypes, isNumericType } from './profilingTypes';
+import { useId, useMemo, useState } from 'react';
 import { ChartNoAxesCombined, CirclePlay, LoaderCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -61,16 +63,30 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   const qualityDraft = useStudentMissionStore(state => state.qualityReviewDrafts[storageKey]);
   const issues = useStudentMissionStore(state => state.qualityIssues[storageKey]);
   const startReview = useStudentMissionStore(state => state.startQualityReview);
-  const saveQualityDraft = useStudentMissionStore(state => state.saveQualityReviewDraft);
+  const switchQualityTarget = useStudentMissionStore(state => state.switchQualityReviewTarget);
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
   const columns = (draft?.columns ?? result?.columns ?? version.columns.slice(0, 6)).filter(
     column => version.columns.includes(column)
   );
-  const checks = (
+  const requestedChecks = (
     draft?.checks ??
     result?.checks ?? ['missing', 'duplicates', 'unique', 'distribution']
   ).filter(value => profilingChecks.some(check => check.value === value));
-  const reviewed = Boolean(result?.id && review?.runId === result.id);
+  const types = useMemo(
+    () => inferTableTypes(source.columns, source.rows),
+    [source.columns, source.rows]
+  );
+  const hasNumeric = columns.some(column => isNumericType(types[column]));
+  const checks = requestedChecks.filter(check => check !== 'statistics' || hasNumeric);
+  const eligibleChecks = profilingChecks.filter(
+    check => check.value !== 'statistics' || hasNumeric
+  );
+  const reviewed = Boolean(
+    result?.analysisVersion === PROFILING_ANALYSIS_VERSION &&
+    result?.id &&
+    review?.runId === result.id &&
+    issues?.some(issue => isCurrentQualityReview(issue, result))
+  );
   const reviewStarted = Boolean(
     result &&
     (reviewSession === result.id ||
@@ -92,6 +108,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   const stale = Boolean(
     result &&
     (result.scope !== 'full' ||
+      result.analysisVersion !== PROFILING_ANALYSIS_VERSION ||
       version.id !== result.versionId ||
       version.fileAssetId !== result.fileAssetId ||
       result.columns.length !== columns.length ||
@@ -115,21 +132,16 @@ function DatasetProfiling({ dataset, studentId, mission }) {
 
   function selectReviewColumn(column, type) {
     if (!result || stale || reviewed || readOnly || busy) return;
-    const current = qualityDraft?.runId === result.id ? qualityDraft : null;
-    saveQualityDraft(storageKey, {
-      ...current,
-      runId: result.id,
-      column,
-      type: type ?? current?.type ?? result.checks[0],
-      notes: current?.notes ?? '',
-      judgment: '',
-    });
+    switchQualityTarget(storageKey, { column, type });
   }
 
   function setColumns(update) {
+    const nextColumns = typeof update === 'function' ? update(columns) : update;
     saveDraft(storageKey, {
-      columns: typeof update === 'function' ? update(columns) : update,
-      checks,
+      columns: nextColumns,
+      checks: nextColumns.some(column => isNumericType(types[column]))
+        ? checks
+        : checks.filter(check => check !== 'statistics'),
     });
   }
   function setChecks(update) {
@@ -149,6 +161,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
     setBusy(true);
     try {
       const computed = runMissionProfiling(dataset, columns, checks, source.table);
+      saveDraft(storageKey, { columns: computed.columns, checks: computed.checks });
       saveRun(storageKey, { ...computed, id: crypto.randomUUID() });
       setView(checks.length === 1 && checks.includes('distribution') ? 'distribution' : 'result');
       toast.success('프로파일링이 완료되었습니다.');
@@ -206,10 +219,10 @@ function DatasetProfiling({ dataset, studentId, mission }) {
               <div className="mb-2 border-b border-border pb-2">
                 <CheckOption
                   label="전체 항목"
-                  checked={checks.length === profilingChecks.length}
-                  indeterminate={checks.length > 0 && checks.length < profilingChecks.length}
+                  checked={eligibleChecks.every(check => checks.includes(check.value))}
+                  indeterminate={checks.length > 0 && checks.length < eligibleChecks.length}
                   onChange={event =>
-                    setChecks(event.target.checked ? profilingChecks.map(check => check.value) : [])
+                    setChecks(event.target.checked ? eligibleChecks.map(check => check.value) : [])
                   }
                   disabled={controlsDisabled}
                 />
@@ -217,10 +230,10 @@ function DatasetProfiling({ dataset, studentId, mission }) {
               {profilingChecks.map(check => (
                 <CheckOption
                   key={check.value}
-                  label={check.label}
+                  label={check.value === 'statistics' ? '기초통계 · 숫자형만' : check.label}
                   checked={checks.includes(check.value)}
                   onChange={event => toggle(setChecks, check.value, event.target.checked)}
-                  disabled={controlsDisabled}
+                  disabled={controlsDisabled || (check.value === 'statistics' && !hasNumeric)}
                 />
               ))}
             </fieldset>

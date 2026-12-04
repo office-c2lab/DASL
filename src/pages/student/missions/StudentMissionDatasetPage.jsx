@@ -25,6 +25,7 @@ function DatasetSelection({ mission }) {
   const selectDataset = useStudentMissionStore(state => state.selectDataset);
   const profilingRuns = useStudentMissionStore(state => state.profilingRuns);
   const profilingReviews = useStudentMissionStore(state => state.profilingReviews);
+  const qualityIssues = useStudentMissionStore(state => state.qualityIssues);
   const [previewId, setPreviewId] = useState(null);
   const datasets = useMissionDatasets(mission.id);
   const selectedIds = getSelectedDatasetIds(savedSelection);
@@ -43,6 +44,7 @@ function DatasetSelection({ mission }) {
           const progress = getDatasetProgress(dataset, studentId, mission.id, {
             profilingRuns,
             profilingReviews,
+            qualityIssues,
           });
           return (
             <article

@@ -81,7 +81,9 @@ export default function MissionProfilingResults({ result, stale, selectedColumn,
                     profile.name
                   )}
                 </th>
-                <td className="px-3 py-3 text-xs whitespace-nowrap text-muted">{profile.type}</td>
+                <td className="px-3 py-3 text-xs whitespace-nowrap text-muted">
+                  {profile.typeLabel ?? profile.type}
+                </td>
                 {metrics.map(metric => (
                   <td key={metric.key} className="px-3 py-3 tabular-nums">
                     {number(profile[metric.key])}
@@ -89,7 +91,13 @@ export default function MissionProfilingResults({ result, stale, selectedColumn,
                 ))}
                 {showStatistics &&
                   ['min', 'max', 'mean'].map(key => (
-                    <td key={key} className="px-3 py-3 tabular-nums">
+                    <td
+                      key={key}
+                      title={
+                        !profile.statistics ? '기초통계는 숫자형 컬럼에만 적용됩니다.' : undefined
+                      }
+                      className="px-3 py-3 tabular-nums"
+                    >
                       {number(profile.statistics?.[key])}
                     </td>
                   ))}

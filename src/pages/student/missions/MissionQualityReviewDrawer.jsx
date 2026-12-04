@@ -1,9 +1,9 @@
+import { getReviewReadiness, isCurrentQualityReview } from './missionReviewState';
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStudentMissionStore } from '../../../stores/useStudentMissionStore';
 import MissionQualityAssessment from './MissionQualityAssessment';
-import { qualityJudgments } from './missionQualityReview';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import './MissionQualityReviewDrawer.css';
 
@@ -27,17 +27,16 @@ export default function MissionQualityReviewDrawer({
   const cancelEdit = useStudentMissionStore(state => state.cancelQualityIssueEdit);
   const draft = useStudentMissionStore(state => state.qualityReviewDrafts[storageKey]);
   const issues = useStudentMissionStore(state => state.qualityIssues[storageKey] ?? emptyIssues);
-  const hasPendingDraft =
-    draft?.runId === result.id && Boolean(draft.notes?.trim() || draft.judgment);
+  const conditions = useStudentMissionStore(state => state.profilingDrafts[storageKey]);
+  const readiness = getReviewReadiness({ result, conditions, issues, activeDraft: draft });
   const viewOnly = readOnly;
   const activeTab = viewOnly ? 'history' : tab;
   const formId = `${titleId}-form`;
   const editing = draft?.runId === result.id && Boolean(draft.editingIssueId);
   const canRegister =
     !stale &&
-    draft?.runId === result.id &&
-    Boolean(draft.notes?.trim()) &&
-    qualityJudgments.some(item => item.value === draft.judgment);
+    Boolean(draft) &&
+    isCurrentQualityReview({ ...draft, versionId: result.versionId }, result);
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -59,7 +58,7 @@ export default function MissionQualityReviewDrawer({
   }, []);
 
   function complete() {
-    if (viewOnly || stale || hasPendingDraft) return;
+    if (viewOnly || stale || !readiness.canComplete) return;
     if (completeReview(storageKey, result.id)) {
       onClose();
       toast.success('데이터셋 검토가 완료되었습니다.');
@@ -131,9 +130,6 @@ export default function MissionQualityReviewDrawer({
           aria-label="품질 검토 작업"
           className="shrink-0 space-y-2 border-t border-border bg-surface px-5 py-3"
         >
-          {activeTab === 'history' && hasPendingDraft && (
-            <p className="text-xs text-muted">작성 중인 판단을 먼저 등록해 주세요.</p>
-          )}
           {activeTab === 'write' ? (
             <div className="flex gap-2">
               {editing && (
@@ -160,7 +156,7 @@ export default function MissionQualityReviewDrawer({
           ) : (
             <button
               type="button"
-              disabled={stale || hasPendingDraft || reviewed}
+              disabled={stale || !readiness.canComplete || reviewed}
               onClick={complete}
               className="inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-disabled"
             >

@@ -18,7 +18,7 @@ import { getMissionDatasetKey } from './missionProfiling';
 import {
   getCurrentGovernanceReview,
   getGovernanceSummary,
-  getGovernanceReadiness,
+  isGovernanceReviewComplete,
   governanceCategories,
   governanceOptions,
 } from './missionGovernance';
@@ -40,7 +40,7 @@ function DatasetGovernance({ dataset, studentId, mission }) {
     [source.columns, source.rows]
   );
   const summary = getGovernanceSummary(version.columns, review?.classifications);
-  const completed = Boolean(review?.completed && getGovernanceReadiness(review).canComplete);
+  const completed = isGovernanceReviewComplete(review);
   const reviewStarted = Boolean(
     summary.classified ||
     review?.decision?.sensitivity ||

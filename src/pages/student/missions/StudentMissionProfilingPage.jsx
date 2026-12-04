@@ -2,7 +2,7 @@ import ReviewTriggerButton from '../../../components/review/ReviewTriggerButton'
 import { getAnalysisReviewTarget, isAnalysisReviewTarget } from './missionReviewScope';
 import { hasPendingQualityDraft } from './missionReviewState';
 import useMissionGovernanceAccess from '../../../hooks/useMissionGovernanceAccess';
-import { isCurrentQualityReview, getReviewResultView } from './missionReviewState';
+import { getProfilingCompletion, getReviewResultView } from './missionReviewState';
 import {
   PROFILING_ANALYSIS_VERSION,
   inferTableTypes,
@@ -68,6 +68,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   const draft = useStudentMissionStore(state => state.profilingDrafts[storageKey]);
   const saveDraft = useStudentMissionStore(state => state.saveProfilingDraft);
   const review = useStudentMissionStore(state => state.profilingReviews[storageKey]);
+  const draftBank = useStudentMissionStore(state => state.qualityReviewDraftBank[storageKey]);
   const reviewSession = useStudentMissionStore(state => state.qualityReviewSessions[storageKey]);
   const qualityDraft = useStudentMissionStore(state => state.qualityReviewDrafts[storageKey]);
   const issues = useStudentMissionStore(state => state.qualityIssues[storageKey]);
@@ -90,12 +91,15 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   const eligibleChecks = profilingChecks.filter(
     check => check.value !== 'statistics' || hasNumeric
   );
-  const reviewed = Boolean(
-    result?.analysisVersion === PROFILING_ANALYSIS_VERSION &&
-    result?.id &&
-    review?.runId === result.id &&
-    issues?.some(issue => isCurrentQualityReview(issue, result))
-  );
+  const reviewed = getProfilingCompletion({
+    dataset,
+    result,
+    conditions: draft,
+    completed: review,
+    issues,
+    activeDraft: qualityDraft,
+    draftBank,
+  }).complete;
   const reviewStarted = Boolean(
     result &&
     (reviewSession === result.id ||

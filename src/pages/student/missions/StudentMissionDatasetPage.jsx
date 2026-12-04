@@ -23,6 +23,9 @@ function DatasetSelection({ mission }) {
   );
   const selectDataset = useStudentMissionStore(state => state.selectDataset);
   const profilingRuns = useStudentMissionStore(state => state.profilingRuns);
+  const profilingDrafts = useStudentMissionStore(state => state.profilingDrafts);
+  const qualityReviewDrafts = useStudentMissionStore(state => state.qualityReviewDrafts);
+  const qualityReviewDraftBank = useStudentMissionStore(state => state.qualityReviewDraftBank);
   const profilingReviews = useStudentMissionStore(state => state.profilingReviews);
   const qualityIssues = useStudentMissionStore(state => state.qualityIssues);
   const governanceReviews = useStudentMissionStore(state => state.governanceReviews);
@@ -42,6 +45,9 @@ function DatasetSelection({ mission }) {
         <legend className="sr-only">실습에 사용할 데이터셋 선택</legend>
         {datasets.map(dataset => {
           const progress = getDatasetProgress(dataset, studentId, mission.id, {
+            profilingDrafts,
+            qualityReviewDrafts,
+            qualityReviewDraftBank,
             profilingRuns,
             profilingReviews,
             qualityIssues,

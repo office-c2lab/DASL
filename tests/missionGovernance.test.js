@@ -160,8 +160,7 @@ test('dataset progress reaches two stages only after profiling and governance ar
     id: 'quality-progress',
     runId: result.id,
     versionId: result.versionId,
-    column: '시설명',
-    type: 'missing',
+    ...getAnalysisReviewTarget(result),
     judgment: 'none',
     notes: '결측값이 없습니다.',
   });
@@ -177,6 +176,89 @@ test('dataset progress reaches two stages only after profiling and governance ar
     getDatasetProgress(dataset, 'progress-student', 'mission', store()).completedSteps,
     2
   );
+  const progress = (state = store(), currentDataset = dataset) =>
+    getDatasetProgress(currentDataset, 'progress-student', 'mission', state).completedSteps;
+  const state = store();
+  // Condition changes and unsaved work must be reflected in the card too.
+  assert.equal(
+    progress({
+      ...state,
+      profilingDrafts: { [key]: { columns: ['시설명'], checks: ['missing'] } },
+    }),
+    0
+  );
+  assert.equal(
+    progress({
+      ...state,
+      qualityReviewDrafts: {
+        [key]: {
+          runId: result.id,
+          ...getAnalysisReviewTarget(result),
+          judgment: 'none',
+          notes: '작성 중',
+        },
+      },
+    }),
+    0
+  );
+  assert.equal(progress({ ...state, profilingReviews: { [key]: { runId: 'previous-run' } } }), 0);
+  assert.equal(
+    progress(state, {
+      ...dataset,
+      versions: [{ ...dataset.versions[0], fileAssetId: 'changed-file' }],
+    }),
+    0
+  );
+  assert.equal(
+    progress({
+      ...state,
+      qualityIssues: {
+        [key]: [
+          {
+            ...state.qualityIssues[key][0],
+            column: '시설명',
+            type: 'missing',
+            evidence: undefined,
+          },
+        ],
+      },
+    }),
+    0
+  );
+
+  assert.equal(store().beginGovernanceReviewEdit(key, source), true);
+  assert.equal(progress(), 1);
+  store().cancelGovernanceReviewEdit(key, source);
+  assert.equal(progress(), 2);
+
+  assert.equal(store().beginQualityIssueEdit(key, 'quality-progress'), true);
+  assert.equal(progress(), 0);
+  store().cancelQualityIssueEdit(key);
+  assert.equal(store().completeProfilingReview(key, result.id), true);
+  assert.equal(progress(), 2);
+
+  const identical = { ...result, id: 'profile-progress-rerun' };
+  store().saveProfilingRun(key, identical);
+  assert.equal(progress(), 2);
+  const changed = {
+    ...identical,
+    id: 'profile-progress-changed',
+    profiles: identical.profiles.map((profile, index) =>
+      index === 0 ? { ...profile, missing: 1 } : profile
+    ),
+  };
+  store().saveProfilingRun(key, changed);
+  assert.equal(progress(), 0);
+  // Restore the registered evidence before testing incomplete governance.
+  store().saveProfilingRun(key, result);
+  store().beginQualityIssueEdit(key, 'quality-progress');
+  store().updateQualityIssue(key, 'quality-progress', {
+    ...getAnalysisReviewTarget(result),
+    notes: '종합 품질 평가',
+    judgment: 'none',
+  });
+  store().cancelQualityIssueEdit(key);
+  store().completeProfilingReview(key, result.id);
   classify(key, '시설명', '');
   assert.equal(
     getDatasetProgress(dataset, 'progress-student', 'mission', store()).completedSteps,

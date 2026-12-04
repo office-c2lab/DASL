@@ -223,3 +223,48 @@ export function getReviewReadiness({ result, conditions, issues = [], activeDraf
     };
   return { ...base, canComplete: true, reason: '' };
 }
+
+// Shared stage completion for review UI, navigation guards, and dataset progress.
+export function getProfilingCompletion({
+  dataset,
+  result,
+  conditions,
+  issues = [],
+  completed,
+  activeDraft,
+  draftBank,
+}) {
+  if (!dataset) return { complete: false, reason: '실습에 사용할 데이터셋을 먼저 선택해 주세요.' };
+  const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
+  if (
+    !version ||
+    !result ||
+    result.scope !== 'full' ||
+    result.analysisVersion !== PROFILING_ANALYSIS_VERSION ||
+    result.versionId !== version.id ||
+    result.fileAssetId !== version.fileAssetId
+  )
+    return {
+      complete: false,
+      reason: '현재 데이터로 프로파일링한 뒤 종합 품질 평가를 완료해 주세요.',
+    };
+  if (
+    conditions &&
+    ['columns', 'checks'].some(
+      field =>
+        conditions[field].length !== result[field].length ||
+        conditions[field].some(value => !result[field].includes(value))
+    )
+  )
+    return { complete: false, reason: '변경한 조건으로 프로파일링을 다시 실행해 주세요.' };
+  if (
+    completed?.runId !== result.id ||
+    !issues.some(
+      issue =>
+        isAnalysisReviewTarget(issue.column, issue.type) && isCurrentQualityReview(issue, result)
+    ) ||
+    !getReviewReadiness({ result, conditions, issues, activeDraft, draftBank }).canComplete
+  )
+    return { complete: false, reason: '현재 프로파일링의 종합 품질 평가를 완료해 주세요.' };
+  return { complete: true, reason: '' };
+}

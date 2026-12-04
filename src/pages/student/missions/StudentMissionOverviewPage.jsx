@@ -64,6 +64,9 @@ export default function StudentMissionOverviewPage() {
     state => state.datasetSelections[studentId]?.[missionId]
   );
   const profilingRuns = useStudentMissionStore(state => state.profilingRuns);
+  const profilingDrafts = useStudentMissionStore(state => state.profilingDrafts);
+  const qualityReviewDrafts = useStudentMissionStore(state => state.qualityReviewDrafts);
+  const qualityReviewDraftBank = useStudentMissionStore(state => state.qualityReviewDraftBank);
   const profilingReviews = useStudentMissionStore(state => state.profilingReviews);
   const qualityIssues = useStudentMissionStore(state => state.qualityIssues);
   const governanceReviews = useStudentMissionStore(state => state.governanceReviews);
@@ -84,16 +87,17 @@ export default function StudentMissionOverviewPage() {
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
   const deadline = canPractice ? getMissionDeadline(mission.dueDate) : null;
   const selected = datasets.find(dataset => getSelectedDatasetIds(selection).includes(dataset.id));
-  const completedSteps = canPractice
-    ? selected
-      ? getDatasetProgress(selected, studentId, mission.id, {
-          profilingRuns,
-          profilingReviews,
-          qualityIssues,
-          governanceReviews,
-        }).completedSteps
-      : 0
-    : Math.min(mission.completedSteps, mission.totalSteps);
+  const completedSteps = selected
+    ? getDatasetProgress(selected, studentId, mission.id, {
+        profilingDrafts,
+        qualityReviewDrafts,
+        qualityReviewDraftBank,
+        profilingRuns,
+        profilingReviews,
+        qualityIssues,
+        governanceReviews,
+      }).completedSteps
+    : 0;
 
   return (
     <section aria-labelledby="mission-overview-title" className="space-y-7 sm:space-y-8">

@@ -74,7 +74,7 @@ test('whole-analysis evidence covers selected columns and only applicable checks
   assert.equal(snapshot.profiles[0].duplicates, 1);
 });
 
-test('one whole-analysis judgment registers once and unlocks governance', () => {
+test('one whole-analysis judgment unlocks governance only after assessment completion', () => {
   const key = 'analysis-register',
     result = run('register');
   store().saveProfilingRun(key, result);
@@ -92,6 +92,23 @@ test('one whole-analysis judgment registers once and unlocks governance', () => 
   assert.equal(isCurrentQualityReview(store().qualityIssues[key][0], result), true);
   assert.equal(
     getGovernanceAccess({ dataset, result, issues: store().qualityIssues[key] }).allowed,
+    false
+  );
+  // UI clears the submitted draft before confirming assessment completion.
+  store().saveQualityReviewDraft(key, {
+    ...store().qualityReviewDrafts[key],
+    notes: '',
+    judgment: '',
+    evidence: null,
+  });
+  assert.equal(store().completeProfilingReview(key, result.id), true);
+  assert.equal(
+    getGovernanceAccess({
+      dataset,
+      result,
+      issues: store().qualityIssues[key],
+      completed: store().profilingReviews[key],
+    }).allowed,
     true
   );
 });

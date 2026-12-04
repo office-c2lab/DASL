@@ -1,4 +1,5 @@
-import { isCurrentQualityReview } from './missionReviewState.js';
+import { getReviewReadiness, isCurrentQualityReview } from './missionReviewState.js';
+import { isAnalysisReviewTarget } from './missionReviewScope.js';
 import { PROFILING_ANALYSIS_VERSION } from '../../../services/profiling/profilingTypes.js';
 
 export const governanceCategories = [
@@ -42,7 +43,15 @@ export function getCurrentGovernanceReview(dataset, versions = {}) {
   return normalizeGovernanceReview(review);
 }
 
-export function getGovernanceAccess({ dataset, result, conditions, issues = [] }) {
+export function getGovernanceAccess({
+  dataset,
+  result,
+  conditions,
+  issues = [],
+  completed,
+  activeDraft,
+  draftBank,
+}) {
   if (!dataset) return { allowed: false, reason: '실습에 사용할 데이터셋을 먼저 선택해 주세요.' };
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
   if (
@@ -55,7 +64,7 @@ export function getGovernanceAccess({ dataset, result, conditions, issues = [] }
   )
     return {
       allowed: false,
-      reason: '현재 데이터로 프로파일링한 뒤 검토 결과를 1건 이상 등록해 주세요.',
+      reason: '현재 데이터로 프로파일링한 뒤 종합 품질 평가를 완료해 주세요.',
     };
   if (
     conditions &&
@@ -66,8 +75,15 @@ export function getGovernanceAccess({ dataset, result, conditions, issues = [] }
     )
   )
     return { allowed: false, reason: '변경한 조건으로 프로파일링을 다시 실행해 주세요.' };
-  if (!issues.some(issue => isCurrentQualityReview(issue, result)))
-    return { allowed: false, reason: '검토 결과를 1건 이상 등록해 주세요.' };
+  if (
+    completed?.runId !== result.id ||
+    !issues.some(
+      issue =>
+        isAnalysisReviewTarget(issue.column, issue.type) && isCurrentQualityReview(issue, result)
+    ) ||
+    !getReviewReadiness({ result, conditions, issues, activeDraft, draftBank }).canComplete
+  )
+    return { allowed: false, reason: '현재 프로파일링의 종합 품질 평가를 완료해 주세요.' };
   return { allowed: true, reason: '' };
 }
 

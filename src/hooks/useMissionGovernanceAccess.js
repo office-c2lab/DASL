@@ -17,5 +17,16 @@ export default function useMissionGovernanceAccess(missionId) {
   const result = useStudentMissionStore(state => state.profilingRuns[key]);
   const conditions = useStudentMissionStore(state => state.profilingDrafts[key]);
   const issues = useStudentMissionStore(state => state.qualityIssues[key]);
-  return getGovernanceAccess({ dataset, result, conditions, issues });
+  const completed = useStudentMissionStore(state => state.profilingReviews[key]);
+  const activeDraft = useStudentMissionStore(state => state.qualityReviewDrafts[key]);
+  const draftBank = useStudentMissionStore(state => state.qualityReviewDraftBank[key]);
+  return getGovernanceAccess({
+    dataset,
+    result,
+    conditions,
+    issues,
+    completed,
+    activeDraft,
+    draftBank,
+  });
 }

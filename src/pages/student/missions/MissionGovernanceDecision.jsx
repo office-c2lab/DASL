@@ -207,6 +207,10 @@ export default function MissionGovernanceDecision({
             placeholder="데이터 특성과 활용 목적을 근거로 민감도와 활용 범위를 판단한 이유를 작성하세요."
             className="block w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-sm leading-6 text-text placeholder:text-disabled focus:border-primary focus:outline-2 focus:outline-primary disabled:bg-background"
           />
+          <p className="mt-2 text-xs leading-5 break-keep text-muted">
+            학생의 판단은 교육용 실습 결과이며 실제 데이터 접근 및 반출 정책에는 영향을 미치지
+            않습니다.
+          </p>
         </div>
       </form>
     </ReviewPanel>

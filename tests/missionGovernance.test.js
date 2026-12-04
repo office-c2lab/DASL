@@ -1,3 +1,4 @@
+import { getAnalysisReviewTarget } from '../src/pages/student/missions/missionReviewScope.js';
 import { getReviewMode } from '../src/components/review/reviewUiState.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -183,7 +184,7 @@ test('dataset progress reaches two stages only after profiling and governance ar
   );
 });
 
-test('governance access requires one registered valid review but does not require overall review completion', () => {
+test('governance access requires completed whole-analysis quality assessment', () => {
   const key = 'governance-access';
   const result = {
     id: 'access-run',
@@ -201,6 +202,9 @@ test('governance access requires one registered valid review but does not requir
       result: store().profilingRuns[key],
       conditions: store().profilingDrafts[key],
       issues: store().qualityIssues[key],
+      completed: store().profilingReviews[key],
+      activeDraft: store().qualityReviewDrafts[key],
+      draftBank: store().qualityReviewDraftBank[key],
     });
   assert.equal(access().allowed, false);
   store().saveQualityReviewDraft(key, {
@@ -220,8 +224,34 @@ test('governance access requires one registered valid review but does not requir
     judgment: 'none',
     notes: '결측값이 없습니다.',
   });
+  // UI clears the submitted draft before confirming assessment completion.
+  store().saveQualityReviewDraft(key, {
+    ...store().qualityReviewDrafts[key],
+    notes: '',
+    judgment: '',
+    evidence: null,
+  });
   assert.equal(store().profilingReviews[key], null);
+  assert.equal(access().allowed, false);
+  assert.equal(store().completeProfilingReview(key, result.id), true);
+  assert.equal(access().allowed, false); // 개별 판단 완료만으로는 종합 평가를 대체할 수 없다.
+  store().addQualityIssue(key, {
+    id: 'access-overall',
+    runId: result.id,
+    versionId: result.versionId,
+    ...getAnalysisReviewTarget(result),
+    judgment: 'none',
+    notes: '현재 분석 범위의 종합 품질 평가',
+  });
+  assert.equal(access().allowed, false);
+  assert.equal(store().completeProfilingReview(key, result.id), true);
   assert.equal(access().allowed, true);
+  assert.equal(store().beginQualityIssueEdit(key, 'access-overall'), true);
+  assert.equal(access().allowed, false);
+  store().cancelQualityIssueEdit(key);
+  store().completeProfilingReview(key, result.id);
+  assert.equal(access().allowed, true);
+  store().removeQualityIssue(key, 'access-overall');
   store().removeQualityIssue(key, 'access-issue');
   assert.equal(access().allowed, false);
 });
@@ -240,14 +270,21 @@ test('governance access rejects stale, superseded, mismatched and previous-sourc
     id: 'current',
     runId: result.id,
     versionId: result.versionId,
-    column: '시설명',
-    type: 'missing',
+    ...getAnalysisReviewTarget(result),
     judgment: 'none',
     notes: '결측값 확인',
   };
   const check = overrides =>
-    getGovernanceAccess({ dataset, result, issues: [issue], ...overrides });
+    getGovernanceAccess({
+      dataset,
+      result,
+      issues: [issue],
+      completed: { runId: result.id },
+      ...overrides,
+    });
   assert.equal(check({}).allowed, true);
+  assert.equal(check({ completed: null }).allowed, false);
+  assert.equal(check({ completed: { runId: 'previous-run' } }).allowed, false);
   for (const changes of [
     { runId: 'old' },
     { versionId: 'old' },

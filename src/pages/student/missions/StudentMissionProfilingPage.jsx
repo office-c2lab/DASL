@@ -14,7 +14,7 @@ import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import SelectionCheckbox from '../../../components/forms/SelectionCheckbox';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
-import PageActionBar from '../../../layout/PageActionBar';
+import StudentMissionActionBar from '../../../layout/StudentMissionActionBar';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import {
   getSelectedDatasetIds,
@@ -354,31 +354,15 @@ function DatasetProfiling({ dataset, studentId, mission }) {
           />
         )}
       </div>
-      <PageActionBar label="데이터 프로파일링 작업" reserveClassName="h-16 lg:h-0">
-        <Link
-          to={`/student/missions/${encodeURIComponent(mission.id)}/dataset`}
-          className={`${secondaryButtonClass} mr-auto`}
-        >
-          데이터 선택으로
-        </Link>
-        {governanceAccess.allowed && !busy ? (
-          <Link
-            to={`/student/missions/${encodeURIComponent(mission.id)}/governance`}
-            className="inline-flex min-h-9 items-center justify-center rounded-lg bg-primary px-4 py-2 text-center text-sm font-semibold text-surface hover:bg-deep-blue hover:text-surface"
-          >
-            보안 및 거버넌스 판단으로
-          </Link>
-        ) : (
-          <button
-            type="button"
-            disabled
-            title={governanceAccess.reason || '프로파일링 중입니다.'}
-            className="inline-flex min-h-9 cursor-not-allowed items-center justify-center rounded-lg bg-border px-4 py-2 text-center text-sm font-semibold text-disabled"
-          >
-            보안 및 거버넌스 판단으로
-          </button>
-        )}
-      </PageActionBar>
+      <StudentMissionActionBar
+        missionId={mission.id}
+        current="profiling"
+        previous="dataset"
+        next="governance"
+        nextDisabled={!governanceAccess.allowed || busy}
+        nextDisabledReason={governanceAccess.reason || '프로파일링 중입니다.'}
+        reserveClassName="h-16 lg:h-0"
+      />
     </>
   );
 }
@@ -423,11 +407,7 @@ function MissionProfiling({ mission }) {
         </div>
       )}
       {!selected && (
-        <PageActionBar label="데이터 프로파일링 작업">
-          <Link to={`${basePath}/dataset`} className={`${secondaryButtonClass} mr-auto`}>
-            데이터 선택으로
-          </Link>
-        </PageActionBar>
+        <StudentMissionActionBar missionId={mission.id} current="profiling" previous="dataset" />
       )}
     </section>
   );

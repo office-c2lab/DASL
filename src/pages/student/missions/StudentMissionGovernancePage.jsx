@@ -5,7 +5,7 @@ import { useId, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
-import PageActionBar from '../../../layout/PageActionBar';
+import StudentMissionActionBar from '../../../layout/StudentMissionActionBar';
 import useDatasetTable from '../../../hooks/useDatasetTable';
 import useMissionDatasets from '../../../hooks/useMissionDatasets';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -56,7 +56,6 @@ function DatasetGovernance({ dataset, studentId, mission }) {
   const error =
     source.error || (mismatch ? '원본 데이터와 등록된 버전 정보가 일치하지 않습니다.' : '');
   const disabled = readOnly || source.loading || Boolean(error);
-  const basePath = `/student/missions/${encodeURIComponent(mission.id)}`;
 
   function save(column, value) {
     if (disabled) return;
@@ -207,11 +206,12 @@ function DatasetGovernance({ dataset, studentId, mission }) {
           />
         )}
       </div>
-      <PageActionBar label="보안 및 거버넌스 판단 작업" reserveClassName="h-16 lg:h-0">
-        <Link to={`${basePath}/profiling`} className={`${secondaryButtonClass} mr-auto`}>
-          데이터 프로파일링으로
-        </Link>
-      </PageActionBar>
+      <StudentMissionActionBar
+        missionId={mission.id}
+        current="governance"
+        previous="profiling"
+        reserveClassName="h-16 lg:h-0"
+      />
     </>
   );
 }
@@ -259,14 +259,11 @@ export default function StudentMissionGovernancePage() {
               데이터 프로파일링으로
             </Link>
           </div>
-          <PageActionBar label="보안 및 거버넌스 판단 작업">
-            <Link
-              to={`/student/missions/${encodeURIComponent(mission.id)}/profiling`}
-              className={`${secondaryButtonClass} mr-auto`}
-            >
-              데이터 프로파일링으로
-            </Link>
-          </PageActionBar>
+          <StudentMissionActionBar
+            missionId={mission.id}
+            current="governance"
+            previous="profiling"
+          />
         </>
       ) : selected && sourceAvailable ? (
         <DatasetGovernance
@@ -282,14 +279,7 @@ export default function StudentMissionGovernancePage() {
               ? '선택한 데이터셋에 등록된 원본 파일이 없습니다.'
               : '실습에 사용할 데이터셋을 먼저 선택해 주세요.'}
           </div>
-          <PageActionBar label="보안 및 거버넌스 판단 작업">
-            <Link
-              to={`/student/missions/${encodeURIComponent(mission.id)}/dataset`}
-              className={`${secondaryButtonClass} mr-auto`}
-            >
-              데이터 선택으로
-            </Link>
-          </PageActionBar>
+          <StudentMissionActionBar missionId={mission.id} current="governance" previous="dataset" />
         </>
       )}
     </section>

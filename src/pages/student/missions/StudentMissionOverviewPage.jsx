@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
-import PageActionBar from '../../../layout/PageActionBar';
+import StudentMissionActionBar from '../../../layout/StudentMissionActionBar';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import {
   getSelectedDatasetIds,
@@ -15,8 +15,6 @@ import useMissionDatasets from '../../../hooks/useMissionDatasets';
 
 const cardClass = 'min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-7';
 const headingClass = 'text-base font-semibold text-text sm:text-lg';
-const actionClass =
-  'inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue hover:text-surface';
 
 function MissionInfoCard({ title, rows }) {
   return (
@@ -96,7 +94,6 @@ export default function StudentMissionOverviewPage() {
         }).completedSteps
       : 0
     : Math.min(mission.completedSteps, mission.totalSteps);
-  const datasetPath = `/student/missions/${encodeURIComponent(mission.id)}/dataset`;
 
   return (
     <section aria-labelledby="mission-overview-title" className="space-y-7 sm:space-y-8">
@@ -261,18 +258,12 @@ export default function StudentMissionOverviewPage() {
         </aside>
       </div>
 
-      <PageActionBar label="미션 개요 작업">
-        <div className="flex w-full items-center justify-between gap-3">
-          <Link to="/student/missions" className={secondaryButtonClass}>
-            목록으로
-          </Link>
-          {canPractice && (
-            <Link to={datasetPath} className={actionClass}>
-              데이터 선택으로 이동
-            </Link>
-          )}
-        </div>
-      </PageActionBar>
+      <StudentMissionActionBar
+        missionId={mission.id}
+        current="overview"
+        previous="list"
+        next={canPractice ? 'dataset' : undefined}
+      />
     </section>
   );
 }

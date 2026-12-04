@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Database } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import PageActionBar from '../../../layout/PageActionBar';
+import { Link, useParams } from 'react-router-dom';
+import StudentMissionActionBar from '../../../layout/StudentMissionActionBar';
 import SelectionCheckbox from '../../../components/forms/SelectionCheckbox';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -15,7 +15,6 @@ import MissionDatasetPreviewDialog from './MissionDatasetPreviewDialog';
 import { getDatasetProgress } from './missionProgress';
 
 function DatasetSelection({ mission }) {
-  const navigate = useNavigate();
   const studentId = useAuthStore(
     state => state.profile.userId || state.profile.username || state.name
   );
@@ -123,28 +122,14 @@ function DatasetSelection({ mission }) {
           </div>
         )}
       </fieldset>
-      <PageActionBar label="데이터 선택 작업">
-        <div className="flex w-full items-center justify-between gap-3">
-          <Link
-            to={`/student/missions/${encodeURIComponent(mission.id)}/overview`}
-            className={secondaryButtonClass}
-          >
-            미션 개요로
-          </Link>
-          {canPractice && (
-            <button
-              type="button"
-              disabled={selected.length === 0}
-              onClick={() =>
-                navigate(`/student/missions/${encodeURIComponent(mission.id)}/profiling`)
-              }
-              className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              데이터 프로파일링으로 이동
-            </button>
-          )}
-        </div>
-      </PageActionBar>
+      <StudentMissionActionBar
+        missionId={mission.id}
+        current="dataset"
+        previous="overview"
+        next={canPractice ? 'profiling' : undefined}
+        nextDisabled={selected.length === 0}
+        nextDisabledReason="실습에 사용할 데이터셋을 선택해 주세요."
+      />
       {preview && (
         <MissionDatasetPreviewDialog
           key={preview.id}

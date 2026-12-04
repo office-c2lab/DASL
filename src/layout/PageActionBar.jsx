@@ -5,9 +5,10 @@ export default function PageActionBar({
   children,
   label = '페이지 작업',
   reserveClassName = 'h-16',
+  fullWidth = false,
 }) {
   const { pathname } = useLocation();
-  const wide = isWideMissionPage(pathname);
+  const wide = fullWidth || isWideMissionPage(pathname);
   return (
     <div className={reserveClassName}>
       <footer

@@ -1,3 +1,4 @@
+import { getStudentMissionDestination } from '../routes/studentMissionNavigation';
 import useMissionGovernanceAccess from '../hooks/useMissionGovernanceAccess';
 import { ArrowLeft, ClipboardList, Database } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
@@ -5,17 +6,20 @@ import { toast } from 'sonner';
 import { missionSteps } from '../pages/student/missions/studentMissionData';
 
 export default function StudentMissionSidebar({ mission }) {
+  const overview = getStudentMissionDestination(mission.id, 'overview');
+  const dataset = getStudentMissionDestination(mission.id, 'dataset');
+  const list = getStudentMissionDestination(mission.id, 'list');
   const governanceAccess = useMissionGovernanceAccess(mission.id);
   return (
     <nav aria-label="현재 미션 실습 메뉴" className="sidebar-nav flex flex-col gap-3 px-4">
       <Link
-        to="/student/missions"
-        title="실습 미션 목록"
+        to={list.to}
+        title={list.label}
         aria-label="실습 미션 목록으로 돌아가기"
         className="sidebar-item flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-xs text-muted hover:bg-background hover:text-primary"
       >
         <ArrowLeft size={16} className="shrink-0" aria-hidden="true" />
-        <span className="sidebar-label whitespace-nowrap">실습 미션 목록</span>
+        <span className="sidebar-label whitespace-nowrap">{list.label}</span>
       </Link>
 
       <section
@@ -29,31 +33,31 @@ export default function StudentMissionSidebar({ mission }) {
       </section>
 
       <NavLink
-        to={`/student/missions/${encodeURIComponent(mission.id)}/overview`}
+        to={overview.to}
         end
-        title="미션 개요"
-        aria-label="미션 개요"
+        title={overview.label}
+        aria-label={overview.label}
         className={({ isActive }) =>
           `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-xs font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
         }
       >
         <ClipboardList size={16} className="shrink-0" aria-hidden="true" />
-        <span className="sidebar-label whitespace-nowrap">미션 개요</span>
+        <span className="sidebar-label whitespace-nowrap">{overview.label}</span>
       </NavLink>
 
       <div>
         <p className="sidebar-label mb-2 px-1 text-xs text-muted">실습 단계</p>
         <NavLink
-          to={`/student/missions/${encodeURIComponent(mission.id)}/dataset`}
+          to={dataset.to}
           end
-          title="데이터 선택"
-          aria-label="데이터 선택"
+          title={dataset.label}
+          aria-label={dataset.label}
           className={({ isActive }) =>
             `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-xs font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
           }
         >
           <Database size={16} className="shrink-0" aria-hidden="true" />
-          <span className="sidebar-label whitespace-nowrap">데이터 선택</span>
+          <span className="sidebar-label whitespace-nowrap">{dataset.label}</span>
         </NavLink>
 
         <ol className="mt-1 flex flex-col gap-1">
@@ -86,7 +90,12 @@ export default function StudentMissionSidebar({ mission }) {
                   </button>
                 ) : index < 2 ? (
                   <NavLink
-                    to={`/student/missions/${encodeURIComponent(mission.id)}/${index === 0 ? 'profiling' : 'governance'}`}
+                    to={
+                      getStudentMissionDestination(
+                        mission.id,
+                        index === 0 ? 'profiling' : 'governance'
+                      ).to
+                    }
                     end
                     title={label}
                     aria-label={label}

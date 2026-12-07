@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { getStudentMissionDestination } from '../../../routes/studentMissionNavigation';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import { missionStatuses } from './studentMissionData';
 import { getMissionDeadline } from './missionDeadline';
@@ -70,8 +71,13 @@ export default function StudentMissionCard({ mission }) {
           type="button"
           aria-label={`${mission.title} ${status.action}`}
           onClick={() => {
-            if (mission.status === 'notStarted' || mission.status === 'expired') {
-              navigate(`/student/missions/${encodeURIComponent(mission.id)}/overview`);
+            if (canPractice || mission.status === 'expired') {
+              navigate(
+                getStudentMissionDestination(
+                  mission.id,
+                  inProgress ? mission.resumeDestination : 'overview'
+                ).to
+              );
             } else {
               toast.info(status.preparationMessage);
             }

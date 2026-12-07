@@ -1,3 +1,4 @@
+import StudentMissionPreprocessingPage from '../pages/student/missions/StudentMissionPreprocessingPage';
 import StudentMissionGovernancePage from '../pages/student/missions/StudentMissionGovernancePage';
 import { Navigate } from 'react-router-dom';
 import AuthLayout from '../layout/AuthLayout';
@@ -67,6 +68,10 @@ function createRoleRoutes(role, LoginPage) {
                 {
                   path: 'missions/:missionId/governance',
                   element: <StudentMissionGovernancePage />,
+                },
+                {
+                  path: 'missions/:missionId/preprocessing',
+                  element: <StudentMissionPreprocessingPage />,
                 },
                 ...[
                   'overview',

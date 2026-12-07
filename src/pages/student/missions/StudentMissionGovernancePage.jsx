@@ -210,6 +210,13 @@ function DatasetGovernance({ dataset, studentId, mission }) {
         missionId={mission.id}
         current="governance"
         previous="profiling"
+        next="preprocessing"
+        nextDisabled={!completed || source.loading || Boolean(error)}
+        nextDisabledReason={
+          source.loading
+            ? '원본 데이터를 불러오는 중입니다.'
+            : error || '보안 및 거버넌스 검토를 완료해 주세요.'
+        }
         reserveClassName="h-16 lg:h-0"
       />
     </>

@@ -6,6 +6,7 @@ export const studentMissionNavigation = {
   dataset: { label: '데이터 선택' },
   profiling: { label: missionSteps[0] },
   governance: { label: missionSteps[1] },
+  preprocessing: { label: missionSteps[2] },
 };
 
 export function getStudentMissionDestination(missionId, destination) {

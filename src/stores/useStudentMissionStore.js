@@ -43,6 +43,11 @@ export function getSelectedDatasetIds(selection) {
 export const useStudentMissionStore = create(
   persist(
     (set, get) => ({
+      preprocessingSessions: {},
+      savePreprocessingSession: (key, session) =>
+        set(state => ({
+          preprocessingSessions: { ...state.preprocessingSessions, [key]: session },
+        })),
       datasetSelections: {},
       profilingRuns: {},
       governanceReviews: {},

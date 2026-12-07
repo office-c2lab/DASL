@@ -1,14 +1,9 @@
 import { Link, useParams } from 'react-router-dom';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import StudentMissionActionBar from '../../../layout/StudentMissionActionBar';
-import { useAuthStore } from '../../../stores/useAuthStore';
-import {
-  getSelectedDatasetIds,
-  useStudentMissionStore,
-} from '../../../stores/useStudentMissionStore';
 import { getMissionDeadline } from './missionDeadline';
-import { getDatasetProgress } from './missionProgress';
-import { studentMissions, missionStatuses } from './studentMissionData';
+import { missionStatuses } from './studentMissionData';
+import useStudentMissions from '../../../hooks/useStudentMissions';
 import { getMissionOverview } from './studentMissionOverviewData';
 import MissionOverviewDatasets from './MissionOverviewDatasets';
 import useMissionDatasets from '../../../hooks/useMissionDatasets';
@@ -57,19 +52,7 @@ function MissionBackground({ overview }) {
 export default function StudentMissionOverviewPage() {
   const { missionId } = useParams();
   const datasets = useMissionDatasets(missionId);
-  const studentId = useAuthStore(
-    state => state.profile.userId || state.profile.username || state.name
-  );
-  const selection = useStudentMissionStore(
-    state => state.datasetSelections[studentId]?.[missionId]
-  );
-  const profilingRuns = useStudentMissionStore(state => state.profilingRuns);
-  const profilingDrafts = useStudentMissionStore(state => state.profilingDrafts);
-  const qualityReviewDrafts = useStudentMissionStore(state => state.qualityReviewDrafts);
-  const qualityReviewDraftBank = useStudentMissionStore(state => state.qualityReviewDraftBank);
-  const profilingReviews = useStudentMissionStore(state => state.profilingReviews);
-  const qualityIssues = useStudentMissionStore(state => state.qualityIssues);
-  const governanceReviews = useStudentMissionStore(state => state.governanceReviews);
+  const studentMissions = useStudentMissions();
   const mission = studentMissions.find(item => item.id === missionId);
 
   if (!mission)
@@ -86,18 +69,6 @@ export default function StudentMissionOverviewPage() {
   const overview = getMissionOverview(mission);
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
   const deadline = canPractice ? getMissionDeadline(mission.dueDate) : null;
-  const selected = datasets.find(dataset => getSelectedDatasetIds(selection).includes(dataset.id));
-  const completedSteps = selected
-    ? getDatasetProgress(selected, studentId, mission.id, {
-        profilingDrafts,
-        qualityReviewDrafts,
-        qualityReviewDraftBank,
-        profilingRuns,
-        profilingReviews,
-        qualityIssues,
-        governanceReviews,
-      }).completedSteps
-    : 0;
 
   return (
     <section aria-labelledby="mission-overview-title" className="space-y-7 sm:space-y-8">
@@ -232,7 +203,7 @@ export default function StudentMissionOverviewPage() {
               <div className="flex items-center justify-between gap-3 text-sm font-medium">
                 <span>진행도</span>
                 <span className="tabular-nums">
-                  {completedSteps} / {mission.totalSteps}단계
+                  {mission.completedSteps} / {mission.totalSteps}단계
                 </span>
               </div>
             </div>

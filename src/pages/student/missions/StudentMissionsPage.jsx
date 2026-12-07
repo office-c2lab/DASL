@@ -3,7 +3,8 @@ import { ClipboardList } from 'lucide-react';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import ListFilterBar from '../../../components/filters/ListFilterBar';
 import StudentMissionCard from './StudentMissionCard';
-import { missionStatuses, studentMissions } from './studentMissionData';
+import { missionStatuses } from './studentMissionData';
+import useStudentMissions from '../../../hooks/useStudentMissions';
 
 const filters = [
   { value: 'all', label: '전체' },
@@ -19,6 +20,7 @@ const sortOptions = [
 ];
 
 export default function StudentMissionsPage() {
+  const studentMissions = useStudentMissions();
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('default');
   const [searchInput, setSearchInput] = useState('');

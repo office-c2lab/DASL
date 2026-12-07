@@ -1,3 +1,4 @@
+import useMissionPreprocessingAccess from '../hooks/useMissionPreprocessingAccess';
 import { getStudentMissionDestination } from '../routes/studentMissionNavigation';
 import useMissionGovernanceAccess from '../hooks/useMissionGovernanceAccess';
 import { ArrowLeft, ClipboardList, Database } from 'lucide-react';
@@ -9,6 +10,7 @@ export default function StudentMissionSidebar({ mission }) {
   const overview = getStudentMissionDestination(mission.id, 'overview');
   const dataset = getStudentMissionDestination(mission.id, 'dataset');
   const list = getStudentMissionDestination(mission.id, 'list');
+  const preprocessingAccess = useMissionPreprocessingAccess(mission.id);
   const governanceAccess = useMissionGovernanceAccess(mission.id);
   return (
     <nav aria-label="현재 미션 실습 메뉴" className="sidebar-nav flex flex-col gap-3 px-4">
@@ -78,22 +80,23 @@ export default function StudentMissionSidebar({ mission }) {
               'sidebar-item flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-xs transition-colors';
             return (
               <li key={step}>
-                {index === 1 && !governanceAccess.allowed ? (
+                {(index === 1 && !governanceAccess.allowed) ||
+                (index === 2 && !preprocessingAccess.allowed) ? (
                   <button
                     type="button"
                     disabled
-                    title={governanceAccess.reason}
-                    aria-label={`${label}: ${governanceAccess.reason}`}
+                    title={index === 1 ? governanceAccess.reason : preprocessingAccess.reason}
+                    aria-label={`${label}: ${index === 1 ? governanceAccess.reason : preprocessingAccess.reason}`}
                     className={`${itemClass} cursor-not-allowed text-disabled`}
                   >
                     {content}
                   </button>
-                ) : index < 2 ? (
+                ) : index < 3 ? (
                   <NavLink
                     to={
                       getStudentMissionDestination(
                         mission.id,
-                        index === 0 ? 'profiling' : 'governance'
+                        ['profiling', 'governance', 'preprocessing'][index]
                       ).to
                     }
                     end

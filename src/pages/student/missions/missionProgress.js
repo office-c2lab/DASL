@@ -1,13 +1,11 @@
+import { getPreprocessingSourceId } from './missionPreprocessing.js';
 import { getCurrentGovernanceReview, isGovernanceReviewComplete } from './missionGovernance.js';
 import { getProfilingCompletion } from './missionReviewState.js';
 import { missionSteps } from './studentMissionData.js';
 import { getMissionDatasetKey } from './missionProfiling.js';
 
-export function getDatasetProgress(
-  dataset,
-  studentId,
-  missionId,
-  {
+export function getDatasetProgress(dataset, studentId, missionId, state) {
+  const {
     profilingRuns = {},
     profilingReviews = {},
     profilingDrafts = {},
@@ -15,8 +13,7 @@ export function getDatasetProgress(
     qualityReviewDrafts = {},
     qualityReviewDraftBank = {},
     governanceReviews = {},
-  }
-) {
+  } = state;
   const key = getMissionDatasetKey(studentId, missionId, dataset.id);
   const profilingComplete = getProfilingCompletion({
     dataset,
@@ -29,10 +26,42 @@ export function getDatasetProgress(
   }).complete;
   const governance = getCurrentGovernanceReview(dataset, governanceReviews[key]);
   const governanceComplete = isGovernanceReviewComplete(governance);
-  const completedSteps = profilingComplete ? (governanceComplete ? 2 : 1) : 0;
+  const preprocessing = state.preprocessingSessions?.[key];
+  const preprocessingComplete = Boolean(
+    preprocessing?.completed &&
+    preprocessing.sourceId === getPreprocessingSourceId(dataset, key, state)
+  );
+  const completedSteps = profilingComplete
+    ? governanceComplete
+      ? preprocessingComplete
+        ? 3
+        : 2
+      : 1
+    : 0;
   return {
     completedSteps,
     totalSteps: missionSteps.length,
     nextStep: missionSteps[completedSteps],
+  };
+}
+
+export function getMissionPracticeState(mission, studentId, datasets, state) {
+  const selection = state.datasetSelections?.[studentId]?.[mission.id];
+  const selectedId = Array.isArray(selection) ? selection[0] : selection;
+  const selected = datasets.find(dataset => dataset.id === selectedId);
+  const progress = selected ? getDatasetProgress(selected, studentId, mission.id, state) : null;
+  const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
+
+  return {
+    ...mission,
+    status: canPractice ? (selected ? 'inProgress' : 'notStarted') : mission.status,
+    completedSteps: progress?.completedSteps ?? 0,
+    resumeDestination: selected
+      ? progress.completedSteps >= 2
+        ? 'preprocessing'
+        : progress.completedSteps > 0
+          ? 'governance'
+          : 'profiling'
+      : 'dataset',
   };
 }

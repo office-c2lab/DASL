@@ -1,3 +1,4 @@
+import { getPreprocessingSourceId } from '../src/pages/student/missions/missionPreprocessing.js';
 import { getAnalysisReviewTarget } from '../src/pages/student/missions/missionReviewScope.js';
 import { getReviewMode } from '../src/components/review/reviewUiState.js';
 import test from 'node:test';
@@ -14,7 +15,10 @@ import {
   getRegisteredGovernanceReview,
   hasPendingGovernanceDecision,
 } from '../src/pages/student/missions/missionGovernance.js';
-import { getDatasetProgress } from '../src/pages/student/missions/missionProgress.js';
+import {
+  getDatasetProgress,
+  getMissionPracticeState,
+} from '../src/pages/student/missions/missionProgress.js';
 import {
   getMissionDatasetKey,
   runMissionProfiling,
@@ -171,7 +175,15 @@ test('dataset progress reaches two stages only after profiling and governance ar
     getDatasetProgress(dataset, 'progress-student', 'mission', store()).completedSteps,
     0
   );
+  store().selectDataset('progress-student', 'mission', dataset.id);
+  const mission = { id: 'mission', status: 'notStarted' };
+  const practiceState = () =>
+    getMissionPracticeState(mission, 'progress-student', [dataset], store());
+  assert.equal(practiceState().resumeDestination, 'profiling');
   store().completeProfilingReview(key, result.id);
+  assert.equal(practiceState().resumeDestination, 'preprocessing');
+  assert.equal(practiceState().status, 'inProgress');
+  assert.equal(practiceState().completedSteps, 2);
   assert.equal(
     getDatasetProgress(dataset, 'progress-student', 'mission', store()).completedSteps,
     2
@@ -179,6 +191,30 @@ test('dataset progress reaches two stages only after profiling and governance ar
   const progress = (state = store(), currentDataset = dataset) =>
     getDatasetProgress(currentDataset, 'progress-student', 'mission', state).completedSteps;
   const state = store();
+  const preprocessed = {
+    ...state,
+    preprocessingSessions: {
+      [key]: {
+        sourceId: getPreprocessingSourceId(dataset, key, state),
+        operations: [],
+        completed: true,
+      },
+    },
+  };
+  assert.equal(progress(preprocessed), 3);
+  assert.equal(
+    progress({ ...preprocessed, profilingReviews: { ...state.profilingReviews, [key]: null } }),
+    0
+  );
+  assert.equal(
+    progress({
+      ...preprocessed,
+      preprocessingSessions: {
+        [key]: { ...preprocessed.preprocessingSessions[key], sourceId: 'old-source' },
+      },
+    }),
+    2
+  );
   // Condition changes and unsaved work must be reflected in the card too.
   assert.equal(
     progress({
@@ -714,4 +750,22 @@ test('cancelling an old decision cannot reinstate completion for uses prohibited
   assert.equal(store().cancelGovernanceReviewEdit(key, source), true);
   assert.deepEqual(store().governanceReviews[key].v1.decision.allowedUses, ['internalAnalysis']);
   assert.equal(store().governanceReviews[key].v1.completed, false);
+});
+
+test('lobby state follows the current student selection and preserves read-only statuses', () => {
+  const mission = { id: 'lobby-mission', status: 'inProgress', completedSteps: 2 };
+  const state = { datasetSelections: { student: { [mission.id]: dataset.id } } };
+  const resolve = (studentId = 'student', datasets = [dataset], status = mission.status) =>
+    getMissionPracticeState({ ...mission, status }, studentId, datasets, state);
+  assert.equal(resolve().status, 'inProgress');
+  assert.equal(resolve().completedSteps, 0);
+  assert.equal(resolve().resumeDestination, 'profiling');
+  assert.equal(resolve('other-student').status, 'notStarted');
+  assert.equal(resolve('other-student').resumeDestination, 'dataset');
+  assert.equal(resolve('student', []).status, 'notStarted');
+  for (const status of ['submitted', 'reviewed', 'expired']) {
+    assert.equal(resolve('student', [dataset], status).status, status);
+  }
+  state.datasetSelections.student[mission.id] = [dataset.id];
+  assert.equal(resolve().status, 'inProgress');
 });

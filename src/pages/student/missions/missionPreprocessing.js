@@ -1,3 +1,4 @@
+import { parseDataDate } from '../../../services/profiling/parseDataDate.js';
 import {
   parseProfilingNumber,
   profilingText,
@@ -124,14 +125,8 @@ function booleanValue(value) {
 }
 
 function dateValue(value) {
-  if (value instanceof Date && Number.isFinite(value.getTime())) return value.getTime();
-  const text = profilingText(value);
-  const match = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(.*)$/);
-  if (!match) throw new Error('비교할 날짜를 올바르게 입력해 주세요.');
-  const normalized = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
-  convertPreprocessingValue(normalized, 'date');
-  const timestamp = Date.parse(`${normalized}${match[4] || 'T00:00:00Z'}`);
-  if (!Number.isFinite(timestamp)) throw new Error('비교할 날짜를 올바르게 입력해 주세요.');
+  const timestamp = parseDataDate(value);
+  if (timestamp === null) throw new Error('유효하지 않은 날짜가 포함되어 있습니다.');
   return timestamp;
 }
 
@@ -225,16 +220,8 @@ function quantile(sorted, position) {
 export function convertPreprocessingValue(value, type) {
   if (isMissingValue(value)) return value;
   if (type === 'text') return profilingText(value);
-  if (type === 'date') {
-    if (value instanceof Date && !Number.isFinite(value.getTime()))
-      throw new Error('유효하지 않은 날짜가 포함되어 있습니다.');
-    const text = value instanceof Date ? value.toISOString().slice(0, 10) : profilingText(value);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw new Error('날짜는 YYYY-MM-DD 형식이어야 합니다.');
-    const parsed = new Date(`${text}T00:00:00Z`);
-    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== text)
-      throw new Error('유효하지 않은 날짜가 포함되어 있습니다.');
-    return text;
-  }
+  if (type === 'date') return new Date(dateValue(value)).toISOString().slice(0, 10);
+
   const numeric = parseProfilingNumber(value);
   if (numeric === null || (type === 'integer' && !Number.isSafeInteger(numeric)))
     throw new Error(
@@ -431,19 +418,23 @@ function getPreprocessingTool(kind) {
 }
 
 export function replayPreprocessing(columns, rows, operations = []) {
+  const lastReset = operations.findLastIndex(
+    operation => operation.kind === 'reset' && !operation.reverted
+  );
   return operations.reduce(
     (table, operation, index) => {
       try {
         if (operation.reverted) {
           const tool = getPreprocessingTool(operation.kind);
-          if (!tool) throw new Error('전처리 작업을 찾을 수 없습니다.');
+          if (!tool && index >= lastReset) throw new Error('전처리 작업을 찾을 수 없습니다.');
           return {
             ...table,
             history: [
               ...table.history,
               {
                 ...operation,
-                label: tool.label,
+                label: tool?.label ?? '이전 전처리 작업',
+                skippedByReset: index < lastReset,
                 detail: operation.revertedDetail ?? '',
                 affected: 0,
                 rowCount: table.rows.length,
@@ -467,8 +458,25 @@ export function replayPreprocessing(columns, rows, operations = []) {
             ],
           };
         }
-        return applyPreprocessingOperation(table, operation);
+        const next = applyPreprocessingOperation(table, operation);
+        if (index < lastReset) next.history[next.history.length - 1].skippedByReset = true;
+        return next;
       } catch (error) {
+        if (index < lastReset)
+          return {
+            ...table,
+            history: [
+              ...table.history,
+              {
+                ...operation,
+                label: getPreprocessingTool(operation.kind)?.label ?? '이전 전처리 작업',
+                detail: `복원 실패: ${error.message}`,
+                affected: 0,
+                rowCount: table.rows.length,
+                skippedByReset: true,
+              },
+            ],
+          };
         throw new Error(
           `${index + 1}번 작업 (${getPreprocessingTool(operation.kind)?.label ?? '전처리'}): ${error.message}`,
           { cause: error }

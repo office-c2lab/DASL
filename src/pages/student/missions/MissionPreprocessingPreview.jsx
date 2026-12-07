@@ -22,6 +22,7 @@ export default function MissionPreprocessingPreview({
   onCancelEdit,
   onToggleOperation,
   sourceChanged,
+  restorationFailed,
 }) {
   const [showChanges, setShowChanges] = useState(true);
   const rows = result.rows;
@@ -228,7 +229,7 @@ export default function MissionPreprocessingPreview({
             <button
               type="button"
               onClick={onComplete}
-              disabled={disabled || editingOperation || !result.rows.length}
+              disabled={disabled || restorationFailed || editingOperation || !result.rows.length}
               className="min-h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
             >
               {editing ? '수정 사항 저장' : '전처리 결과 저장'}

@@ -5,7 +5,7 @@ import { Equal, Link2, Plus, X } from 'lucide-react';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import SelectionCheckbox from '../../../components/forms/SelectionCheckbox';
 import { getStudentMissionDestination } from '../../../routes/studentMissionNavigation';
-import { changeLinkageBase, linkageJoinOptions } from './missionLinkageEngine';
+import { changeLinkageBase, linkageJoinOptions, getLinkageKeyErrors } from './missionLinkageEngine';
 import { getLinkageColumnOptions, updateLinkageKeyColumn } from './missionLinkageColumns';
 
 const sectionClass = 'space-y-4 border-b border-border py-5';
@@ -29,6 +29,7 @@ export default function MissionLinkageSettings({
 }) {
   const base = inputs.find(input => input.id === config.baseDatasetId) ?? inputs[0];
   const ordered = [base, ...inputs.filter(input => input.id !== base.id)];
+  const keyErrors = getLinkageKeyErrors(inputs, config);
   function updateKey(index, id, column) {
     onChange(updateLinkageKeyColumn(inputs, config, index, id, column));
   }
@@ -118,49 +119,56 @@ export default function MissionLinkageSettings({
           </button>
         </div>
         {config.keys.map((key, index) => (
-          <div key={key.id} className="flex items-end gap-2">
-            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-end">
-              {ordered.map((input, inputIndex) => {
-                const column = input.id === base.id ? key.baseColumn : key.targets[input.id];
-                return (
-                  <Fragment key={input.id}>
-                    {inputIndex > 0 && (
-                      <span
-                        aria-hidden="true"
-                        className="flex h-6 shrink-0 items-center justify-center text-muted sm:h-10"
-                      >
-                        <Equal size={14} />
-                      </span>
-                    )}
-                    <Field label={input.name} className="min-w-0 flex-1">
-                      <CustomDropdown
-                        ariaLabel={`${index + 1}번 연결 기준 ${input.name}`}
-                        value={column}
-                        options={getLinkageColumnOptions(inputs, config, index, input.id)}
-                        onChange={value => updateKey(index, input.id, value)}
-                        disabled={disabled}
-                        className="[&>button]:h-10 [&>button]:rounded-full [&>button]:bg-surface"
-                        floating
-                      />
-                    </Field>
-                  </Fragment>
-                );
-              })}
+          <div key={key.id} className="space-y-2">
+            <div className="flex items-end gap-2">
+              <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-end">
+                {ordered.map((input, inputIndex) => {
+                  const column = input.id === base.id ? key.baseColumn : key.targets[input.id];
+                  return (
+                    <Fragment key={input.id}>
+                      {inputIndex > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="flex h-6 shrink-0 items-center justify-center text-muted sm:h-10"
+                        >
+                          <Equal size={14} />
+                        </span>
+                      )}
+                      <Field label={input.name} className="min-w-0 flex-1">
+                        <CustomDropdown
+                          ariaLabel={`${index + 1}번 연결 기준 ${input.name}`}
+                          value={column}
+                          options={getLinkageColumnOptions(inputs, config, index, input.id)}
+                          onChange={value => updateKey(index, input.id, value)}
+                          disabled={disabled}
+                          className="[&>button]:h-10 [&>button]:rounded-full [&>button]:bg-surface"
+                          floating
+                        />
+                      </Field>
+                    </Fragment>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                aria-label={`${index + 1}번 연결 기준 삭제`}
+                disabled={disabled || config.keys.length === 1}
+                onClick={() =>
+                  onChange({
+                    ...config,
+                    keys: config.keys.filter((_, position) => position !== index),
+                  })
+                }
+                className="flex h-10 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-background disabled:cursor-not-allowed disabled:text-disabled"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
             </div>
-            <button
-              type="button"
-              aria-label={`${index + 1}번 연결 기준 삭제`}
-              disabled={disabled || config.keys.length === 1}
-              onClick={() =>
-                onChange({
-                  ...config,
-                  keys: config.keys.filter((_, position) => position !== index),
-                })
-              }
-              className="flex h-10 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-background disabled:cursor-not-allowed disabled:text-disabled"
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
+            {keyErrors[index] && (
+              <p role="alert" className="text-xs leading-5 text-primary">
+                {keyErrors[index]}
+              </p>
+            )}
           </div>
         ))}
       </section>
@@ -170,42 +178,55 @@ export default function MissionLinkageSettings({
         onChange={onChange}
         disabled={disabled}
       />
-      <section className="space-y-4 py-5" aria-label="연계 방식">
-        <h2 className={titleClass}>연계 방식</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {linkageJoinOptions.map(option => (
-            <label
-              key={option.value}
-              className={`relative block rounded-xl border p-4 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${config.joinType === option.value ? 'border-primary bg-soft-blue' : 'border-border bg-surface'}`}
-            >
-              <span className="flex items-center gap-2 text-sm text-text">
-                <SelectionCheckbox
-                  type="radio"
-                  name="linkage-join-type"
-                  aria-label={option.label}
-                  checked={config.joinType === option.value}
-                  disabled={disabled}
-                  onChange={() => onChange({ ...config, joinType: option.value })}
-                />
-                {option.label}
-              </span>
-              <div aria-hidden="true" className="relative mx-auto my-4 h-24 w-36">
-                <div
-                  className={`absolute left-0 size-24 rounded-full border border-muted ${option.value === 'left' ? 'bg-primary/30' : 'bg-background'}`}
-                />
-                <div className="absolute left-12 size-24 rounded-full border border-muted bg-background" />
-                <div className="absolute left-12 size-24 overflow-hidden rounded-full">
-                  <div className="absolute -left-12 size-24 rounded-full bg-primary" />
+      {inputs.length > 1 && (
+        <section className="space-y-4 py-5" aria-label="연계 방식">
+          <h2 className={titleClass}>연계 방식</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {linkageJoinOptions.map(option => (
+              <label
+                key={option.value}
+                className={`relative block rounded-xl border p-4 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${config.joinType === option.value ? 'border-primary bg-soft-blue' : 'border-border bg-surface'}`}
+              >
+                <span className="flex items-center gap-2 text-sm text-text">
+                  <SelectionCheckbox
+                    type="radio"
+                    name="linkage-join-type"
+                    aria-label={option.label}
+                    checked={config.joinType === option.value}
+                    disabled={disabled}
+                    onChange={() => onChange({ ...config, joinType: option.value })}
+                  />
+                  {option.label}
+                </span>
+                <div aria-hidden="true" className="relative mx-auto my-4 h-24 w-36">
+                  <div
+                    className={`absolute left-0 size-24 rounded-full border border-muted ${option.value === 'left' ? 'bg-primary/30' : 'bg-background'}`}
+                  />
+                  <div className="absolute left-12 size-24 rounded-full border border-muted bg-background" />
+                  <div className="absolute left-12 size-24 overflow-hidden rounded-full">
+                    <div className="absolute -left-12 size-24 rounded-full bg-primary" />
+                  </div>
+                  <span className="absolute top-10 left-5 text-xs text-text">A</span>
+                  <span className="absolute top-10 right-5 text-xs text-text">B</span>
                 </div>
-                <span className="absolute top-10 left-5 text-xs text-text">A</span>
-                <span className="absolute top-10 right-5 text-xs text-text">B</span>
-              </div>
-              <p className="text-center text-xs text-muted">{option.sql}</p>
-              <p className="mt-3 text-xs leading-5 text-muted">{option.description}</p>
-            </label>
-          ))}
-        </div>
-      </section>
+                <p className="text-center text-xs text-muted">{option.sql}</p>
+                <div className="my-3 space-y-1 text-xs leading-5 text-muted">
+                  <p>A: {base.name}</p>
+                  <p>
+                    B:{' '}
+                    {ordered
+                      .slice(1)
+                      .map(input => input.name)
+                      .join(' · ')}
+                  </p>
+                </div>
+
+                <p className="mt-3 text-xs leading-5 text-muted">{option.description}</p>
+              </label>
+            ))}
+          </div>
+        </section>
+      )}
       {preview.result && (
         <section aria-label="연계 방식 미리보기" className="rounded-xl bg-background p-4">
           <h2 className="mb-3 text-xs font-medium text-text">연계 방식 미리보기 · 최대 5행</h2>

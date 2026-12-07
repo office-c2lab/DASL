@@ -1,13 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPreprocessingTable } from '../src/pages/student/missions/missionPreprocessing.js';
 import {
-  createLinkageConfig,
-  runMissionLinkage,
+  getPreprocessingColumnType,
+  createPreprocessingTable,
+} from '../src/pages/student/missions/missionPreprocessing.js';
+import {
+  createLinkageConfig as createEmptyLinkageConfig,
+  calculateLinkageExample as runMissionLinkage,
   changeLinkageBase,
   getLinkageBasicStatistics,
   getLinkageFunctionSql,
 } from '../src/pages/student/missions/missionLinkageEngine.js';
+// Explicit arithmetic fixtures: the student form deliberately starts empty.
+function createLinkageConfig(inputs) {
+  const config = createEmptyLinkageConfig(inputs);
+  for (const input of inputs) {
+    const key = config.keys[0];
+    if (input.id !== config.baseDatasetId && !key.targets[input.id])
+      key.targets[input.id] = input.columns.includes(key.baseColumn)
+        ? key.baseColumn
+        : input.columns[0];
+    const column = input.columns.find(name => name !== key.baseColumn) ?? input.columns[0];
+    config.aggregations[input.id] = [
+      {
+        id: input.id,
+        column,
+        fn: ['integer', 'real'].includes(getPreprocessingColumnType(input, column))
+          ? 'sum'
+          : 'count',
+        alias: `${input.id} 집계`,
+      },
+    ];
+  }
+  return config;
+}
 const input = (id, columns, rows) => ({
   ...createPreprocessingTable(columns, rows),
   id,

@@ -254,8 +254,8 @@ test('preprocessing completes step three and unlocks only the separate linkage s
     getMissionPracticeState({ id: 'mission', status: 'inProgress' }, student, [dataset], store())
       .resumeDestination;
   assert.equal(progress().completedSteps, 3);
-  assert.equal(progress().totalSteps, 7);
-  assert.equal(progress().nextStep, '데이터 연계');
+  assert.equal(progress().totalSteps, 3);
+  assert.equal(progress().nextStep, null);
   assert.equal(resume(), 'linkage');
   store().beginPreprocessingEdit(key, sourceId);
   assert.equal(progress().completedSteps, 2);
@@ -264,4 +264,29 @@ test('preprocessing completes step three and unlocks only the separate linkage s
   store().cancelPreprocessingEdit(key);
   assert.equal(progress().completedSteps, 3);
   assert.equal(resume(), 'linkage');
+});
+
+test('previous-source conditions survive reuse, cancellation and reload without inheriting completion', async () => {
+  const { key, sourceId, operations } = setup('condition-archive-student');
+  const nextSourceId = JSON.stringify(['v2', 'file2', columns]);
+  store().savePreprocessingSession(key, {
+    sourceId: nextSourceId,
+    operations: [],
+    completed: false,
+  });
+  assert.deepEqual(store().preprocessingConditionHistory[key][0].operations, operations);
+  assert.equal(store().preprocessingConditionHistory[key][0].sourceId, sourceId);
+  store().savePreprocessingSession(key, {
+    sourceId: nextSourceId,
+    operations,
+    completed: false,
+    archivePrevious: true,
+  });
+  assert.equal(store().preprocessingSessions[key].completed, false);
+  assert.equal(store().preprocessingSessions[key].registered, null);
+  const persisted = storage.get('dasl.studentMissionSelections');
+  useStudentMissionStore.setState({ preprocessingConditionHistory: {} });
+  storage.set('dasl.studentMissionSelections', persisted);
+  await useStudentMissionStore.persist.rehydrate();
+  assert.deepEqual(store().preprocessingConditionHistory[key][0].operations, operations);
 });

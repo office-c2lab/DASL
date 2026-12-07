@@ -85,20 +85,20 @@ function prepare(studentId, dataset, mission = missionId) {
 }
 const selection = student => getMissionLinkageSelection(datasets, student, missionId, state());
 
-test('only currently completed datasets may be selected and two are required for linkage settings', () => {
+test('only currently completed datasets may be selected and one is sufficient for aggregate analysis', () => {
   const student = 'linkage-eligibility';
   assert.equal(state().selectLinkageDataset(student, missionId, datasets[0], true), false);
   prepare(student, datasets[0]);
   assert.equal(state().selectLinkageDataset(student, missionId, datasets[0], true), true);
   assert.equal(selection(student).selected.length, 1);
-  assert.equal(selection(student).canConfigure, false);
+  assert.equal(selection(student).canConfigure, true);
   prepare(student, datasets[1]);
   assert.equal(state().selectLinkageDataset(student, missionId, datasets[1], true), true);
   assert.equal(selection(student).canConfigure, true);
   assert.equal(selection(student).entries[2].allowed, false);
   assert.equal(state().selectLinkageDataset(student, missionId, datasets[2], true), false);
   state().selectLinkageDataset(student, missionId, datasets[0], false);
-  assert.equal(selection(student).canConfigure, false);
+  assert.equal(selection(student).canConfigure, true);
 });
 
 test('linkage selection is independent of the primary practice dataset and isolated per student and mission', () => {
@@ -131,7 +131,7 @@ test('editing or changing a selected preprocessing result blocks linkage until a
     .slice(0, 2)
     .forEach(dataset => state().selectLinkageDataset(student, missionId, dataset, true));
   state().beginPreprocessingEdit(first.key, first.sourceId);
-  assert.equal(selection(student).canConfigure, false);
+  assert.equal(selection(student).canConfigure, true);
   assert.match(selection(student).entries[0].reason, /수정 중/);
   state().cancelPreprocessingEdit(first.key);
   assert.equal(selection(student).canConfigure, true);
@@ -143,7 +143,7 @@ test('editing or changing a selected preprocessing result blocks linkage until a
   });
   assert.equal(selection(student).entries[0].allowed, true);
   assert.equal(selection(student).entries[0].selected, false);
-  assert.equal(selection(student).canConfigure, false);
+  assert.equal(selection(student).canConfigure, true);
   state().selectLinkageDataset(student, missionId, datasets[0], true);
   assert.equal(selection(student).canConfigure, true);
 });
@@ -195,6 +195,10 @@ function completedLinkage(student) {
     fingerprint: getLinkageDatasetReadiness(dataset, student, missionId, state()).fingerprint,
   }));
   const config = createLinkageConfig(inputs);
+  for (const input of inputs)
+    config.aggregations[input.id] = [
+      { column: '__rows__', fn: 'count', alias: `${input.id} 행 수` },
+    ];
   const sourceId = getLinkageSourceSignature(inputs);
   const key = getMissionLinkageKey(student, missionId);
   state().saveLinkageDraft(key, sourceId, config);
@@ -209,10 +213,16 @@ function completedLinkage(student) {
     error: '',
   };
   assert.equal(state().saveLinkageRun(key, run), true);
+  assert.equal(
+    getMissionPracticeState({ id: missionId, status: 'inProgress' }, student, datasets, state())
+      .completedSteps,
+    3
+  );
+  assert.equal(state().completeLinkage(key, sourceId), true);
   return { key, run, inputs, first, config, sourceId };
 }
 
-test('successful linkage completes stage four; draft edits and changed preprocessing invalidate current completion', () => {
+test('execution awaits confirmation; editing invalidates progress and cancellation restores confirmed stage four', () => {
   const student = 'linkage-completion';
   const { key, run, first, config, sourceId } = completedLinkage(student);
   const progress = () =>
@@ -222,9 +232,12 @@ test('successful linkage completes stage four; draft edits and changed preproces
   assert.equal(progress().resumeDestination, 'linkageSettings');
   state().setLinkageTab(key, 'history');
   assert.equal(progress().completedSteps, 4);
+  assert.equal(state().beginLinkageEdit(key), true);
   state().saveLinkageDraft(key, sourceId, { ...config, joinType: 'left' });
   assert.equal(progress().completedSteps, 3);
   state().saveLinkageDraft(key, sourceId, config);
+  assert.equal(progress().completedSteps, 3);
+  assert.equal(state().cancelLinkageEdit(key), true);
   assert.equal(progress().completedSteps, 4);
   state().saveProfilingRun(first.key, { ...first.result, id: 'linkage-completion-equivalent' });
   assert.equal(progress().completedSteps, 4);
@@ -246,6 +259,7 @@ test('history appends immutable successful and failed runs and survives reload',
     error: '조건 오류',
     config: { ...config, joinType: 'invalid' },
   };
+  state().beginLinkageEdit(key);
   state().saveLinkageRun(key, failed);
   assert.equal(state().linkageRuns[key].length, 2);
   assert.equal(state().linkageWorkspaces[key].activeRunId, run.id);
@@ -263,4 +277,65 @@ test('history appends immutable successful and failed runs and survives reload',
   await useStudentMissionStore.persist.rehydrate();
   assert.equal(state().linkageRuns[key].length, 3);
   assert.equal(getCurrentLinkageRun(state(), key, sourceId).id, 'rerun-linkage-success');
+});
+
+test('rerunning while editing does not confirm and cancel restores the original run after reload', async () => {
+  const student = 'linkage-confirmation-cancel';
+  const { key, run, sourceId, config, inputs } = completedLinkage(student);
+  const progress = () =>
+    getMissionPracticeState({ id: missionId, status: 'inProgress' }, student, datasets, state())
+      .completedSteps;
+  state().saveLinkageDraft(key, sourceId, { ...config, joinType: 'left' });
+  assert.equal(state().linkageWorkspaces[key].config.joinType, config.joinType);
+  state().beginLinkageEdit(key);
+  const nextConfig = { ...config, joinType: 'left' };
+  state().saveLinkageRun(key, {
+    ...run,
+    id: 'editing-run',
+    config: nextConfig,
+    result: runMissionLinkage(inputs, nextConfig),
+  });
+  assert.equal(progress(), 3);
+  assert.equal(state().linkageWorkspaces[key].confirmedRunId, run.id);
+  const persisted = storage.get('dasl.studentMissionSelections');
+  useStudentMissionStore.setState({ linkageWorkspaces: {} });
+  storage.set('dasl.studentMissionSelections', persisted);
+  await useStudentMissionStore.persist.rehydrate();
+  assert.equal(state().linkageWorkspaces[key].editing, true);
+  state().cancelLinkageEdit(key);
+  assert.equal(state().linkageWorkspaces[key].activeRunId, run.id);
+  assert.equal(state().linkageRuns[key].length, 2);
+  assert.equal(progress(), 4);
+  state().beginLinkageEdit(key);
+  state().saveLinkageRun(key, { ...run, id: 'new-confirmed', config: nextConfig });
+  assert.equal(state().completeLinkage(key, sourceId), true);
+  assert.equal(state().linkageWorkspaces[key].confirmedRunId, 'new-confirmed');
+  assert.equal(progress(), 4);
+});
+
+test('old results without disclosure protection cannot be confirmed', () => {
+  const { key, run, sourceId } = completedLinkage('linkage-old-result');
+  state().beginLinkageEdit(key);
+  const legacy = structuredClone(run);
+  legacy.id = 'legacy-run';
+  delete legacy.result.privacyVersion;
+  state().saveLinkageRun(key, legacy);
+  assert.equal(getCurrentLinkageRun(state(), key, sourceId), null);
+  assert.equal(state().completeLinkage(key, sourceId), false);
+});
+
+test('new source selection starts editable settings without reusing the old active result', () => {
+  const { key, run, sourceId, config } = completedLinkage('linkage-source-switch');
+  const nextSourceId = `${sourceId}-new`;
+  const nextConfig = {
+    ...config,
+    datasetIds: ['population'],
+    aggregations: { population: config.aggregations.population },
+  };
+  state().saveLinkageDraft(key, nextSourceId, nextConfig);
+  assert.equal(state().linkageWorkspaces[key].tab, 'settings');
+  assert.equal(state().linkageWorkspaces[key].activeRunId, null);
+  assert.equal(state().linkageWorkspaces[key].confirmedRunId, run.id);
+  state().saveLinkageDraft(key, nextSourceId, { ...nextConfig, joinType: 'left' });
+  assert.equal(state().linkageWorkspaces[key].config.joinType, 'left');
 });

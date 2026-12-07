@@ -2,6 +2,7 @@ import MissionWorkHistoryTable from './MissionWorkHistoryTable';
 import { RotateCcw, RotateCw } from 'lucide-react';
 
 function getOutcome(item) {
+  if (item.skippedByReset) return '초기화 이전 작업';
   if (item.kind === 'reset') return '원본 복원';
   const count = item.affected.toLocaleString();
   if (item.kind === 'role') return `${count}개 컬럼 설정`;

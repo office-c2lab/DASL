@@ -1,5 +1,5 @@
 import { createPreprocessingTable } from './missionPreprocessing.js';
-import { runMissionLinkage } from './missionLinkageEngine.js';
+import { calculateLinkageExample } from './missionLinkageEngine.js';
 
 export const linkageFunctionGuides = [
   {
@@ -94,5 +94,5 @@ export function calculateLinkageGuideExample(guide) {
       reference: [{ id: 'rows', column: '__rows__', fn: 'count', alias: '기준 행 수' }],
     },
   };
-  return runMissionLinkage([sample, reference], config).rows[0][1];
+  return calculateLinkageExample([sample, reference], config).rows[0][1];
 }

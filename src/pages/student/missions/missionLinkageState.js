@@ -5,6 +5,7 @@ import {
 import { getCurrentGovernanceReview, isGovernanceReviewComplete } from './missionGovernance.js';
 import { getProfilingCompletion } from './missionReviewState.js';
 import { getMissionDatasetKey } from './missionProfiling.js';
+import { LINKAGE_PRIVACY_VERSION } from './missionLinkagePrivacy.js';
 
 export const getMissionLinkageKey = (studentId, missionId) =>
   JSON.stringify([studentId, missionId]);
@@ -44,11 +45,30 @@ export function getCurrentLinkageRun(state, key, sourceId) {
   const workspace = state.linkageWorkspaces?.[key];
   const run = state.linkageRuns?.[key]?.find(item => item.id === workspace?.activeRunId);
   return run?.status === 'success' &&
+    run.result?.privacyVersion === LINKAGE_PRIVACY_VERSION &&
     run.sourceId === sourceId &&
     workspace.sourceId === sourceId &&
     getLinkageConfigSignature(workspace.config) === getLinkageConfigSignature(run.config)
     ? run
     : null;
+}
+
+export function getConfirmedLinkageRun(state, key, sourceId) {
+  const workspace = state.linkageWorkspaces?.[key];
+  const run = getCurrentLinkageRun(state, key, sourceId);
+  return run && !workspace.editing && workspace.confirmedRunId === run.id ? run : null;
+}
+
+export function getLinkageSourceChanges(run, inputs) {
+  return inputs.flatMap(input => {
+    const previous = run.sources.find(source => source.id === input.id);
+    if (!previous) return [`${input.name}: 새로 선택한 데이터셋`];
+    if (previous.versionId !== input.versionId || previous.fileAssetId !== input.fileAssetId)
+      return [`${input.name}: 데이터 버전 또는 원본 파일 변경`];
+    return previous.fingerprint !== input.fingerprint
+      ? [`${input.name}: 전처리 또는 검토 결과 변경`]
+      : [];
+  });
 }
 
 export function getMissionLinkageCompletion(datasets, studentId, missionId, state) {
@@ -81,8 +101,8 @@ export function getMissionLinkageCompletion(datasets, studentId, missionId, stat
     ]);
     return saved[dataset.id] === fingerprint ? [{ id: dataset.id, fingerprint }] : [];
   });
-  if (inputs.length < 2) return null;
-  return getCurrentLinkageRun(
+  if (!inputs.length) return null;
+  return getConfirmedLinkageRun(
     state,
     getMissionLinkageKey(studentId, missionId),
     getLinkageSourceSignature(inputs)

@@ -5,7 +5,13 @@ import { getLinkageFunctionSql, linkageJoinLabel } from './missionLinkageEngine'
 const actionClass =
   'inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-primary hover:bg-soft-blue focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled';
 
-export default function MissionLinkageHistory({ history, disabled, onLoad, onRun }) {
+export default function MissionLinkageHistory({
+  history,
+  disabled,
+  onLoad,
+  onRun,
+  confirmedRunId,
+}) {
   return (
     <div
       tabIndex={0}
@@ -39,6 +45,11 @@ export default function MissionLinkageHistory({ history, disabled, onLoad, onRun
                 }).format(new Date(run.savedAt))}
               >
                 데이터 연계
+                {run.id === confirmedRunId && (
+                  <span className="mt-1 block text-xs font-medium text-primary">
+                    현재 확정 결과
+                  </span>
+                )}
                 <time className="sr-only" dateTime={run.savedAt}>
                   {run.savedAt}
                 </time>
@@ -102,7 +113,7 @@ export default function MissionLinkageHistory({ history, disabled, onLoad, onRun
                   <button
                     type="button"
                     aria-label={`${index + 1}번 연계 작업 재실행`}
-                    onClick={() => onRun(run.config)}
+                    onClick={() => onRun(run)}
                     disabled={disabled}
                     className={actionClass}
                   >

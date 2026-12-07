@@ -8,12 +8,19 @@ import { useStudentMissionStore } from '../../../stores/useStudentMissionStore';
 import StudentMissionActionBar from '../../../layout/StudentMissionActionBar';
 import { getStudentMissionDestination } from '../../../routes/studentMissionNavigation';
 import { studentMissions } from './studentMissionData';
-import { createLinkageConfig, runMissionLinkage } from './missionLinkageEngine';
+import {
+  createLinkageConfig,
+  runMissionLinkage,
+  getLinkageKeyErrors,
+} from './missionLinkageEngine';
 import { getMissionLinkageKey, getCurrentLinkageRun } from './missionLinkageState';
 import MissionLinkageSettings from './MissionLinkageSettings';
 import MissionLinkageResults from './MissionLinkageResults';
 import MissionLinkageHistory from './MissionLinkageHistory';
 import MissionSourceData from './MissionSourceData';
+import ConfirmDialog from '../../../components/dialogs/ConfirmDialog';
+import { secondaryButtonClass, primaryButtonClass } from '../../../components/buttons/buttonStyles';
+import { getConfirmedLinkageRun, getLinkageSourceChanges } from './missionLinkageState';
 
 const emptyHistory = [];
 function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
@@ -25,6 +32,9 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
   const config = workspace?.sourceId === sourceId && workspace.config ? workspace.config : defaults;
   const run = history.find(item => item.id === workspace?.activeRunId);
   const currentRun = getCurrentLinkageRun(state, key, sourceId);
+  const confirmed = getConfirmedLinkageRun(state, key, sourceId);
+  const editing = Boolean(workspace?.editing);
+  const [pendingRun, setPendingRun] = useState(null);
   const tab =
     workspace?.sourceId === sourceId
       ? (workspace.tab ?? (run ? 'result' : 'settings'))
@@ -40,7 +50,7 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
     }
   }, [inputs, config]);
   function change(next) {
-    if (readOnly) return;
+    if (readOnly || confirmed) return;
     state.saveLinkageDraft(key, sourceId, next);
     setError('');
   }
@@ -50,7 +60,7 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
     setError('');
   }
   function execute(nextConfig = config) {
-    if (readOnly) return;
+    if (readOnly || confirmed) return;
     const record = {
       id: crypto.randomUUID(),
       savedAt: new Date().toISOString(),
@@ -71,11 +81,26 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
       const result = runMissionLinkage(inputs, nextConfig);
       state.saveLinkageRun(key, { ...record, result, status: 'success', error: '' });
       setError('');
-      toast.info('데이터 연계를 완료했습니다.');
+      toast.info('연계를 실행했습니다. 결과를 확인한 후 연계 완료를 눌러 주세요.');
     } catch (cause) {
       state.saveLinkageRun(key, { ...record, result: null, status: 'error', error: cause.message });
       setError(cause.message);
     }
+  }
+  function canUsePrevious(selected) {
+    if (
+      selected.config.datasetIds.length !== inputs.length ||
+      inputs.some(input => !selected.config.datasetIds.includes(input.id))
+    ) {
+      setError('이 작업의 데이터셋을 다시 선택한 후 조건을 불러와 주세요.');
+      return false;
+    }
+    return true;
+  }
+  function requestRerun(selected) {
+    if (!canUsePrevious(selected)) return;
+    if (getLinkageSourceChanges(selected, inputs).length) setPendingRun(selected);
+    else execute(selected.config);
   }
   return (
     <section
@@ -122,53 +147,122 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
               inputs={inputs}
               config={config}
               onChange={change}
-              disabled={readOnly}
+              disabled={readOnly || Boolean(confirmed)}
               preview={preview}
             />
           </div>
         ) : tab === 'result' ? (
-          <MissionLinkageResults run={run} current={Boolean(currentRun)} />
+          <MissionLinkageResults
+            run={run}
+            current={Boolean(currentRun)}
+            confirmed={Boolean(confirmed)}
+          />
         ) : (
           <MissionLinkageHistory
             history={history}
-            disabled={readOnly}
+            disabled={readOnly || Boolean(confirmed)}
+            confirmedRunId={
+              history.find(item => item.id === workspace?.confirmedRunId)?.sourceId === sourceId
+                ? workspace?.confirmedRunId
+                : null
+            }
             onLoad={selected => {
-              if (
-                selected.config.datasetIds.length !== inputs.length ||
-                inputs.some(input => !selected.config.datasetIds.includes(input.id))
-              ) {
-                setError('이 작업의 데이터셋을 다시 선택한 후 조건을 불러와 주세요.');
-                return;
-              }
+              if (!canUsePrevious(selected)) return;
+              const changes = getLinkageSourceChanges(selected, inputs);
+              if (changes.length)
+                toast.info(`${changes.join(' · ')}. 현재 데이터에 이전 조건을 적용합니다.`);
               change(selected.config);
               setTab('settings');
             }}
-            onRun={execute}
+            onRun={requestRerun}
           />
         )}
-        {(tab === 'settings' || error) && (
-          <footer className="mt-4 flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
-            {(error || (tab === 'settings' && preview.error)) && (
-              <p
-                role="alert"
-                className="mr-auto max-h-20 overflow-y-auto text-xs leading-5 text-primary"
-              >
-                {error || preview.error}
-              </p>
-            )}
-            {tab === 'settings' && (
+        <footer className="mt-4 flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+          {(error ||
+            (tab === 'settings' &&
+              preview.error &&
+              !getLinkageKeyErrors(inputs, config).includes(preview.error))) && (
+            <p
+              role="alert"
+              className="mr-auto max-h-20 overflow-y-auto text-xs leading-5 text-primary"
+            >
+              {error || preview.error}
+            </p>
+          )}
+          {editing && (
+            <button
+              type="button"
+              disabled={readOnly}
+              onClick={() => {
+                state.cancelLinkageEdit(key);
+                setError('');
+              }}
+              className={secondaryButtonClass}
+            >
+              수정 취소
+            </button>
+          )}
+          {confirmed ? (
+            <button
+              type="button"
+              disabled={readOnly}
+              onClick={() => state.beginLinkageEdit(key)}
+              className={primaryButtonClass}
+            >
+              연계 수정
+            </button>
+          ) : (
+            <>
+              {tab === 'settings' && (
+                <button
+                  type="button"
+                  disabled={readOnly || Boolean(preview.error)}
+                  onClick={() => execute()}
+                  className="min-h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
+                >
+                  연계 실행
+                </button>
+              )}
               <button
                 type="button"
-                disabled={readOnly}
-                onClick={() => execute()}
-                className="min-h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
+                disabled={readOnly || !currentRun}
+                onClick={() => {
+                  if (state.completeLinkage(key, sourceId)) {
+                    setError('');
+                    toast.info('연계 결과를 확정했습니다.');
+                  }
+                }}
+                className={primaryButtonClass}
               >
-                연계 실행
+                {editing ? '수정 사항 저장' : '연계 완료'}
               </button>
-            )}
-          </footer>
-        )}
+            </>
+          )}
+        </footer>
       </section>
+      {pendingRun && (
+        <ConfirmDialog
+          title="현재 데이터로 재실행"
+          description={
+            <>
+              <p>이전 실행 이후 데이터가 변경되었습니다.</p>
+              {getLinkageSourceChanges(pendingRun, inputs).map(message => (
+                <p key={message}>{message}</p>
+              ))}
+              <p className="mt-3">
+                이전 조건을 현재 버전의 전처리 데이터에 적용하여 새 작업으로 실행하시겠습니까?
+              </p>
+            </>
+          }
+          confirmLabel="현재 데이터로 실행"
+          onCancel={() => setPendingRun(null)}
+          onConfirm={() => {
+            const selected = pendingRun;
+            setPendingRun(null);
+            execute(selected.config);
+          }}
+        />
+      )}
       <StudentMissionActionBar
         missionId={mission.id}
         current="linkageSettings"

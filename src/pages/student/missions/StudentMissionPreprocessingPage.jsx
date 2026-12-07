@@ -22,6 +22,7 @@ import {
 import MissionSourceData from './MissionSourceData';
 import MissionPreprocessingSettings from './MissionPreprocessingSettings';
 import MissionPreprocessingPreview from './MissionPreprocessingPreview';
+import MissionPreprocessingConditions from './MissionPreprocessingConditions';
 
 const emptyOperations = [];
 function DatasetPreprocessing({ mission, dataset, studentId }) {
@@ -74,11 +75,24 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
   const completed = Boolean(session?.completed && !editing && !replay.error);
   const unavailable = readOnly || source.loading || Boolean(sourceError);
-  function save(nextOperations, complete = false) {
+  const previousConditions = [
+    ...(saved && !session ? [saved] : []),
+    ...(store.preprocessingConditionHistory[key] ?? []),
+  ].filter(
+    (item, index, items) =>
+      item.operations?.length &&
+      items.findIndex(
+        other =>
+          other.sourceId === item.sourceId &&
+          JSON.stringify(other.operations) === JSON.stringify(item.operations)
+      ) === index
+  );
+  function save(nextOperations, complete = false, archivePrevious = false) {
     store.savePreprocessingSession(key, {
       sourceId,
       operations: nextOperations,
       completed: complete,
+      archivePrevious,
     });
     setError('');
   }
@@ -101,6 +115,30 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
   }
   return (
     <div className="flex h-[calc(100dvh-6rem)] min-h-0 flex-col sm:h-[calc(100dvh-7.25rem)]">
+      <div className="mb-3 shrink-0">
+        <MissionPreprocessingConditions
+          conditions={previousConditions}
+          disabled={unavailable || completed || editingOperation}
+          onLoad={selected => {
+            try {
+              replayPreprocessing(source.columns, source.rows, selected.operations);
+              store.savePreprocessingSession(key, {
+                sourceId,
+                operations: structuredClone(selected.operations),
+                completed: false,
+                archivePrevious: true,
+              });
+              setError('');
+              setTab('result');
+              toast.info(
+                '이전 작업 조건을 현재 데이터에 적용했습니다. 결과를 확인하고 저장해 주세요.'
+              );
+            } catch (cause) {
+              setError(`이전 조건을 적용할 수 없습니다. ${cause.message}`);
+            }
+          }}
+        />
+      </div>
       <div className="grid min-h-0 flex-1 items-stretch gap-5 overflow-y-auto overscroll-contain lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-visible">
         <MissionPreprocessingSettings
           columns={source.columns}
@@ -134,6 +172,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
             originalRows={source.rows}
             result={replay.result}
             sourceChanged={Boolean(saved && !session)}
+            restorationFailed={Boolean(replay.error)}
             tab={tab}
             onTabChange={setTab}
             completed={completed}
@@ -189,7 +228,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
             setResetOpen(false);
             try {
               const next = resetPreprocessingOperations(source.columns, source.rows, operations);
-              save(next.operations);
+              save(next.operations, false, true);
               setTab('result');
               toast.info('원본으로 초기화했습니다. 작업 이력은 유지됩니다.');
             } catch (cause) {

@@ -1,4 +1,8 @@
 import { getLinkageDatasetReadiness } from '../pages/student/missions/missionLinkage.js';
+import {
+  getCurrentLinkageRun,
+  getConfirmedLinkageRun,
+} from '../pages/student/missions/missionLinkageState.js';
 import { getMissionDatasets } from '../pages/student/missions/studentMissionDatasetData.js';
 import { studentMissions } from '../pages/student/missions/studentMissionData.js';
 import {
@@ -53,12 +57,83 @@ export const useStudentMissionStore = create(
       linkageWorkspaces: {},
       linkageRuns: {},
       saveLinkageDraft: (key, sourceId, config) =>
+        set(state =>
+          getConfirmedLinkageRun(state, key, sourceId)
+            ? state
+            : {
+                linkageWorkspaces: {
+                  ...state.linkageWorkspaces,
+                  [key]: {
+                    ...state.linkageWorkspaces[key],
+                    sourceId,
+                    config: structuredClone(config),
+                    tab:
+                      state.linkageWorkspaces[key]?.sourceId === sourceId
+                        ? state.linkageWorkspaces[key].tab
+                        : 'settings',
+                    activeRunId:
+                      state.linkageWorkspaces[key]?.sourceId === sourceId
+                        ? state.linkageWorkspaces[key].activeRunId
+                        : null,
+                  },
+                },
+              }
+        ),
+      completeLinkage: (key, sourceId) => {
+        const run = getCurrentLinkageRun(get(), key, sourceId);
+        if (!run) return false;
         set(state => ({
           linkageWorkspaces: {
             ...state.linkageWorkspaces,
-            [key]: { ...state.linkageWorkspaces[key], sourceId, config: structuredClone(config) },
+            [key]: {
+              ...state.linkageWorkspaces[key],
+              confirmedRunId: run.id,
+              confirmedAt: new Date().toISOString(),
+              editing: false,
+              editBackup: null,
+              tab: 'result',
+            },
           },
-        })),
+        }));
+        return true;
+      },
+      beginLinkageEdit: key => {
+        const old = get().linkageWorkspaces[key];
+        if (!old?.confirmedRunId || old.editing) return false;
+        set(state => ({
+          linkageWorkspaces: {
+            ...state.linkageWorkspaces,
+            [key]: {
+              ...old,
+              editing: true,
+              editBackup: {
+                sourceId: old.sourceId,
+                config: structuredClone(old.config),
+                activeRunId: old.activeRunId,
+              },
+              tab: 'settings',
+            },
+          },
+        }));
+        return true;
+      },
+      cancelLinkageEdit: key => {
+        const old = get().linkageWorkspaces[key];
+        if (!old?.editing || !old.editBackup) return false;
+        set(state => ({
+          linkageWorkspaces: {
+            ...state.linkageWorkspaces,
+            [key]: {
+              ...old,
+              ...structuredClone(old.editBackup),
+              editing: false,
+              editBackup: null,
+              tab: 'result',
+            },
+          },
+        }));
+        return true;
+      },
       setLinkageTab: (key, tab) => {
         if (!['source', 'settings', 'result', 'history'].includes(tab)) return;
         set(state => ({
@@ -121,6 +196,7 @@ export const useStudentMissionStore = create(
         return true;
       },
       preprocessingSessions: {},
+      preprocessingConditionHistory: {},
       savePreprocessingSession: (key, session) =>
         set(state => {
           const old = state.preprocessingSessions[key];
@@ -136,7 +212,26 @@ export const useStudentMissionStore = create(
               ? { operations: structuredClone(operations) }
               : (previous?.registered ?? null),
           };
-          return { preprocessingSessions: { ...state.preprocessingSessions, [key]: next } };
+          delete next.archivePrevious;
+          const bank = [...(state.preprocessingConditionHistory[key] ?? [])];
+          if (
+            old &&
+            (old.sourceId !== session.sourceId || session.archivePrevious) &&
+            !bank.some(
+              item =>
+                item.sourceId === old.sourceId &&
+                JSON.stringify(item.operations) === JSON.stringify(old.operations)
+            )
+          )
+            bank.push({
+              sourceId: old.sourceId,
+              operations: structuredClone(old.operations),
+              savedAt: new Date().toISOString(),
+            });
+          return {
+            preprocessingSessions: { ...state.preprocessingSessions, [key]: next },
+            preprocessingConditionHistory: { ...state.preprocessingConditionHistory, [key]: bank },
+          };
         }),
       beginPreprocessingEdit: (key, sourceId, editor = null) => {
         const old = get().preprocessingSessions[key];

@@ -1,8 +1,13 @@
+import { parseDataDate } from '../../../services/profiling/parseDataDate.js';
 import {
-  getPreprocessingColumnType,
-  isMissingValue,
-  convertPreprocessingValue,
-} from './missionPreprocessing.js';
+  getLinkageColumnRestriction,
+  isPersonalLinkageInput,
+  protectLinkageGroup,
+  LINKAGE_PRIVACY_VERSION,
+  MINIMUM_LINKAGE_GROUP_SIZE,
+  SUPPRESSED_LINKAGE_CELL,
+} from './missionLinkagePrivacy.js';
+import { getPreprocessingColumnType, isMissingValue } from './missionPreprocessing.js';
 import { parseProfilingNumber, profilingText } from '../../../services/profiling/profilingTypes.js';
 import { areLinkageTypesCompatible } from './missionLinkageColumns.js';
 
@@ -36,14 +41,115 @@ export const linkageJoinLabel = type =>
   linkageJoinOptions.find(option => option.value === type)?.label ?? type;
 const numeric = type => ['integer', 'real'].includes(type);
 
+export function getLinkageMetricAlias(metric) {
+  if (!metric.column || !metric.fn) return '';
+  const column = metric.column === '__rows__' ? '전체 행' : metric.column;
+  const suffix = {
+    sum: '합계',
+    avg: '평균',
+    count: '개수',
+    countDistinct: '종류 수',
+    min: '최솟값',
+    max: '최댓값',
+  }[metric.fn];
+  return `${column} ${suffix ?? ''}`.trim();
+}
+
+export function updateLinkageMetric(metric, changes) {
+  const next = { ...metric, ...changes };
+  // Legacy saved aliases are treated as deliberately named and preserved.
+  if (!Object.hasOwn(changes, 'alias') && metric.aliasEdited === false)
+    next.alias = getLinkageMetricAlias(next);
+  return next;
+}
+
+export function describeLinkageMetric(input, metric, keys) {
+  if (!metric.fn || !metric.column) return '집계 함수와 대상 컬럼을 선택해 주세요.';
+  const action = {
+    sum: `${metric.column}의 합계를 구합니다`,
+    avg: `${metric.column}의 평균을 구합니다`,
+    count: `${metric.column}에서 빈 값을 제외한 개수를 셉니다`,
+    countDistinct: `${metric.column}에서 빈 값과 중복을 제외한 종류 수를 셉니다`,
+    min: `${metric.column}의 최솟값을 구합니다`,
+    max: `${metric.column}의 최댓값을 구합니다`,
+  }[metric.fn];
+  return `${input.name}에서 ${keys.join(' · ') || '선택한 기준'}별로 ${metric.column === '__rows__' ? '전체 행의 개수를 셉니다' : action} → ${metric.alias || '결과 컬럼명'}`;
+}
+
+export function getLinkageKeyErrors(inputs, config) {
+  const errors = (config.keys ?? []).map((key, index) => {
+    const types = [];
+    for (const input of inputs) {
+      const column = input.id === config.baseDatasetId ? key.baseColumn : key.targets?.[input.id];
+      if (!input.columns.includes(column)) return `${input.name}: 연결 기준 컬럼을 선택해 주세요.`;
+      const restriction = getLinkageColumnRestriction(input, column);
+      if (restriction) return `${input.name} · ${column}: ${restriction}`;
+      const duplicate = config.keys.some(
+        (other, position) =>
+          position !== index &&
+          (input.id === config.baseDatasetId ? other.baseColumn : other.targets?.[input.id]) ===
+            column
+      );
+      if (duplicate) return `${input.name}: 동일한 연결 기준 컬럼을 중복 지정할 수 없습니다.`;
+      const type = getPreprocessingColumnType(input, column);
+      if (type === 'mixed') return `${column}: 혼합 유형은 데이터 유형을 통일한 후 연계해 주세요.`;
+      types.push(type);
+    }
+    return areLinkageTypesCompatible(types)
+      ? ''
+      : `${key.baseColumn}: 양쪽 연계 기준 컬럼의 데이터 유형을 맞춰 주세요.`;
+  });
+  if (errors.every(error => !error) && errors.length) {
+    for (const input of inputs.filter(isPersonalLinkageInput)) {
+      try {
+        const columns = config.keys.map(key =>
+          input.id === config.baseDatasetId ? key.baseColumn : key.targets?.[input.id]
+        );
+        const tokens = input.rows.map(row =>
+          JSON.stringify(
+            columns.map(column =>
+              keyValue(
+                row[input.columns.indexOf(column)],
+                getPreprocessingColumnType(input, column)
+              )
+            )
+          )
+        );
+        if (tokens.length && new Set(tokens).size === tokens.length)
+          errors[0] = `${input.name}: 개인 단위 직접 연계는 허용되지 않습니다. 개인을 구분하지 않는 집계 기준을 선택해 주세요.`;
+      } catch (cause) {
+        errors[0] = cause.message;
+      }
+    }
+  }
+  return errors;
+}
+
 export function createLinkageConfig(inputs) {
   const [base, ...targets] = inputs;
   if (!base)
     return { datasetIds: [], baseDatasetId: '', keys: [], aggregations: {}, joinType: 'inner' };
-  const shared = base.columns.find(column =>
-    targets.every(target => target.columns.includes(column))
+  const shared = base.columns.find(
+    column =>
+      !getLinkageColumnRestriction(base, column) &&
+      targets.every(
+        target =>
+          target.columns.includes(column) &&
+          !getLinkageColumnRestriction(target, column) &&
+          areLinkageTypesCompatible([
+            getPreprocessingColumnType(base, column),
+            getPreprocessingColumnType(target, column),
+          ])
+      )
   );
-  const baseColumn = shared ?? base.columns[0] ?? '';
+  const baseColumn =
+    shared ??
+    base.columns.find(
+      column =>
+        !getLinkageColumnRestriction(base, column) &&
+        getPreprocessingColumnType(base, column) !== 'mixed'
+    ) ??
+    '';
   return {
     datasetIds: inputs.map(input => input.id),
     baseDatasetId: base.id,
@@ -52,33 +158,22 @@ export function createLinkageConfig(inputs) {
       {
         id: 'key-1',
         baseColumn,
-        targets: Object.fromEntries(
-          targets.map(target => [target.id, shared ?? target.columns[0] ?? ''])
-        ),
+        targets: Object.fromEntries(targets.map(target => [target.id, shared ?? ''])),
       },
     ],
     aggregations: Object.fromEntries(
-      inputs.map((input, index) => {
-        const column =
-          input.columns.find(
-            name => name !== baseColumn && numeric(getPreprocessingColumnType(input, name))
-          ) ??
-          input.columns.find(name => name !== baseColumn) ??
-          input.columns[0] ??
-          '';
-        const fn = numeric(getPreprocessingColumnType(input, column)) ? 'sum' : 'count';
-        return [
-          input.id,
-          [
-            {
-              id: `${input.id}-metric-1`,
-              column,
-              fn,
-              alias: `${column} ${fn === 'sum' ? '합계' : '수'} ${index + 1}`,
-            },
-          ],
-        ];
-      })
+      inputs.map(input => [
+        input.id,
+        [
+          {
+            id: `${input.id}-metric-1`,
+            column: '',
+            fn: '',
+            alias: '',
+            aliasEdited: false,
+          },
+        ],
+      ])
     ),
   };
 }
@@ -108,12 +203,9 @@ function keyValue(value, type) {
     return parsed;
   }
   if (type === 'date') {
-    if (value instanceof Date && Number.isFinite(value.getTime())) return value.toISOString();
-    const text = profilingText(value);
-    const match = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
-    if (!match) throw new Error('날짜 연계 기준은 YYYY-MM-DD 형식으로 전처리해 주세요.');
-    const date = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
-    return `${convertPreprocessingValue(date, 'date')}T00:00:00.000Z`;
+    const timestamp = parseDataDate(value);
+    if (timestamp === null) throw new Error('날짜 연계 기준에 유효하지 않은 값이 있습니다.');
+    return new Date(timestamp).toISOString();
   }
   if (type === 'boolean') {
     if (typeof value === 'boolean') return value;
@@ -126,8 +218,8 @@ function keyValue(value, type) {
 }
 
 export function validateLinkageConfig(inputs, config) {
-  if (inputs.length < 2 || new Set(inputs.map(input => input.id)).size !== inputs.length)
-    throw new Error('서로 다른 데이터셋을 두 개 이상 선택해 주세요.');
+  if (inputs.length < 1 || new Set(inputs.map(input => input.id)).size !== inputs.length)
+    throw new Error('전처리 완료 데이터셋을 하나 이상 선택해 주세요.');
   if (
     !config ||
     !Array.isArray(config.datasetIds) ||
@@ -140,23 +232,10 @@ export function validateLinkageConfig(inputs, config) {
   if (!base) throw new Error('기준 데이터셋을 선택해 주세요.');
   if (!['inner', 'left'].includes(config.joinType)) throw new Error('연계 방식을 선택해 주세요.');
   if (!config.keys?.length) throw new Error('연계 기준을 하나 이상 설정해 주세요.');
-  if (new Set(config.keys.map(key => key.baseColumn)).size !== config.keys.length)
-    throw new Error('동일한 기준 컬럼을 중복으로 지정할 수 없습니다.');
+  const keyErrors = getLinkageKeyErrors(inputs, config);
+  const keyError = keyErrors.find(Boolean);
+  if (keyError) throw new Error(keyError);
   const aliases = new Set(config.keys.map(key => key.baseColumn));
-  for (const key of config.keys) {
-    const types = [];
-    for (const input of inputs) {
-      const column = input.id === base.id ? key.baseColumn : key.targets?.[input.id];
-      if (!input.columns.includes(column))
-        throw new Error(`${input.name}: 연계 기준 컬럼을 선택해 주세요.`);
-      const type = getPreprocessingColumnType(input, column);
-      if (type === 'mixed')
-        throw new Error(`${column}: 혼합 유형은 데이터 유형을 통일한 후 연계해 주세요.`);
-      types.push(type);
-    }
-    if (!areLinkageTypesCompatible(types))
-      throw new Error(`${key.baseColumn}: 양쪽 연계 기준 컬럼의 데이터 유형을 맞춰 주세요.`);
-  }
   for (const input of inputs) {
     const metrics = config.aggregations?.[input.id];
     if (!metrics?.length) throw new Error(`${input.name}: 집계 조건을 하나 이상 추가해 주세요.`);
@@ -166,6 +245,10 @@ export function validateLinkageConfig(inputs, config) {
     if (new Set(keys).size !== keys.length)
       throw new Error(`${input.name}: 동일한 연계 컬럼을 중복 지정할 수 없습니다.`);
     for (const metric of metrics) {
+      if (metric.column !== '__rows__' && getLinkageColumnRestriction(input, metric.column))
+        throw new Error(
+          `${input.name} · ${metric.column}: ${getLinkageColumnRestriction(input, metric.column)}`
+        );
       if (!linkageAggregateOptions.some(option => option.value === metric.fn))
         throw new Error('집계 함수를 선택해 주세요.');
       if (
@@ -192,7 +275,9 @@ export function validateLinkageConfig(inputs, config) {
 }
 
 function aggregate(values, fn, type) {
-  const present = values.filter(value => !isMissingValue(value));
+  const present = values.filter(
+    value => !isMissingValue(value) && value !== SUPPRESSED_LINKAGE_CELL
+  );
   if (fn === 'count') return present.length;
   if (fn === 'countDistinct')
     return new Set(
@@ -217,7 +302,7 @@ function aggregate(values, fn, type) {
   return result;
 }
 
-export function runMissionLinkage(inputs, config) {
+function calculateLinkage(inputs, config, protect = true) {
   const { base, ordered } = validateLinkageConfig(inputs, config);
   const grouped = ordered.map(input => {
     const keyColumns = config.keys.map(key =>
@@ -241,6 +326,14 @@ export function runMissionLinkage(inputs, config) {
         )
       );
     });
+    if (
+      isPersonalLinkageInput(input) &&
+      groups.size &&
+      [...groups.values()].every(group => group.rowCount === 1)
+    )
+      throw new Error(
+        `${input.name}: 개인 단위 직접 연계는 허용되지 않습니다. 개인을 구분하지 않는 집계 기준을 선택해 주세요.`
+      );
     for (const group of groups.values())
       group.aggregates = metrics.map((metric, index) =>
         aggregate(
@@ -261,17 +354,27 @@ export function runMissionLinkage(inputs, config) {
     const matches = grouped.map(({ groups }, index) =>
       index === 0 ? group : group.hasNull ? null : groups.get(token)
     );
-    const complete = !group.hasNull && matches.every(Boolean);
+    const complete = grouped.length === 1 || (!group.hasNull && matches.every(Boolean));
     if (complete) matched.add(token);
     if (config.joinType === 'inner' && !complete) continue;
     rows.push([
       ...group.values,
-      ...grouped.flatMap(
-        ({ metrics }, index) => matches[index]?.aggregates ?? metrics.map(() => null)
+      ...grouped.flatMap(({ metrics }, index) =>
+        matches[index]
+          ? protect
+            ? protectLinkageGroup(matches[index], metrics)
+            : matches[index].aggregates
+          : metrics.map(() => null)
       ),
     ]);
   }
   return {
+    privacyVersion: protect ? LINKAGE_PRIVACY_VERSION : null,
+    minimumGroupSize: protect ? MINIMUM_LINKAGE_GROUP_SIZE : null,
+    suppressedCells: rows.reduce(
+      (sum, row) => sum + row.filter(value => value === SUPPRESSED_LINKAGE_CELL).length,
+      0
+    ),
     columns: [
       ...config.keys.map(key => key.baseColumn),
       ...grouped.flatMap(({ metrics }) => metrics.map(metric => metric.alias.trim())),
@@ -301,10 +404,10 @@ export function runMissionLinkage(inputs, config) {
       groupCount: groups.size,
       keyColumns,
       matchedGroups: [...groups.keys()].filter(
-        token => matched.has(token) && !groups.get(token).hasNull
+        token => matched.has(token) && (grouped.length === 1 || !groups.get(token).hasNull)
       ).length,
       unmatchedGroups: [...groups.keys()].filter(
-        token => !matched.has(token) || groups.get(token).hasNull
+        token => !matched.has(token) || (grouped.length > 1 && groups.get(token).hasNull)
       ).length,
       missingKeyGroups: [...groups.values()].filter(group => group.hasNull).length,
       aggregations: structuredClone(metrics),
@@ -312,10 +415,21 @@ export function runMissionLinkage(inputs, config) {
   };
 }
 
+export function runMissionLinkage(inputs, config) {
+  return calculateLinkage(inputs, config, true);
+}
+
+// Pure arithmetic for synthetic teaching examples, never for saved mission results.
+export function calculateLinkageExample(inputs, config) {
+  return calculateLinkage(inputs, config, false);
+}
+
 export function getLinkageBasicStatistics(result) {
   return result.columns.map((column, index) => {
     const values = result.rows.map(row => row[index]);
-    const present = values.filter(value => !isMissingValue(value));
+    const present = values.filter(
+      value => !isMissingValue(value) && value !== SUPPRESSED_LINKAGE_CELL
+    );
     const numbers = present.map(parseProfilingNumber);
     const isNumeric =
       numbers.length > 0 &&
@@ -326,10 +440,40 @@ export function getLinkageBasicStatistics(result) {
     return {
       column,
       count: present.length,
-      missing: values.length - present.length,
+      missing: values.filter(isMissingValue).length,
+      suppressed: values.filter(value => value === SUPPRESSED_LINKAGE_CELL).length,
       min: isNumeric ? numbers.reduce((min, value) => Math.min(min, value), Infinity) : null,
       max: isNumeric ? numbers.reduce((max, value) => Math.max(max, value), -Infinity) : null,
       mean: isNumeric ? numbers.reduce((sum, value) => sum + value / numbers.length, 0) : null,
+    };
+  });
+}
+
+export function compareLinkageMetrics(result, keyCount, first, second) {
+  const left = result.columns.indexOf(first);
+  const right = result.columns.indexOf(second);
+  return result.rows.map(row => {
+    const a = row[left];
+    const b = row[right];
+    const suppressed = a === SUPPRESSED_LINKAGE_CELL || b === SUPPRESSED_LINKAGE_CELL;
+    const valid = typeof a === 'number' && typeof b === 'number' && first !== second;
+    return {
+      key: row
+        .slice(0, keyCount)
+        .map(value => value ?? '빈 값')
+        .join(' · '),
+      first: a,
+      second: b,
+      difference: suppressed
+        ? SUPPRESSED_LINKAGE_CELL
+        : valid && Number.isFinite(b - a)
+          ? b - a
+          : null,
+      ratio: suppressed
+        ? SUPPRESSED_LINKAGE_CELL
+        : valid && a !== 0 && Number.isFinite(b / a)
+          ? b / a
+          : null,
     };
   });
 }

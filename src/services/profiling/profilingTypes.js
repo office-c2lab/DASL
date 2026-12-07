@@ -1,3 +1,4 @@
+import { parseDataDate } from './parseDataDate.js';
 export const PROFILING_ANALYSIS_VERSION = 2;
 const identifierName =
   /코드|번호|우편|학번|사번|식별|(?:^|[_\s])id(?:$|[_\s])|(?:^|[_\s])code(?:$|[_\s])|uuid|postal|zip/i;
@@ -26,35 +27,6 @@ export function parseProfilingNumber(value) {
   const parsed = Number(value.trim().replaceAll(',', ''));
   return Number.isFinite(parsed) ? parsed : null;
 }
-function validDate(value, compact) {
-  if (value instanceof Date) return Number.isFinite(value.getTime());
-  const text = String(value).trim();
-  const match =
-    text.match(
-      /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/
-    ) ?? (compact ? text.match(/^(\d{4})(\d{2})(\d{2})$/) : null);
-  if (!match) return false;
-  const [, year, month, day, hour, minute, second, zone] = match;
-  const date = new Date(0);
-  date.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
-  date.setUTCHours(0, 0, 0, 0);
-  if (
-    date.getUTCFullYear() !== Number(year) ||
-    date.getUTCMonth() + 1 !== Number(month) ||
-    date.getUTCDate() !== Number(day)
-  )
-    return false;
-  if (hour === undefined) return true;
-  if (Number(hour) > 23 || Number(minute) > 59 || Number(second ?? 0) > 59) return false;
-  return (
-    !zone ||
-    Number.isFinite(
-      Date.parse(
-        `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}T${hour}:${minute}:${second ?? '00'}${zone}`
-      )
-    )
-  );
-}
 function cellKind(value, name) {
   const text = profilingText(value);
   if (
@@ -63,7 +35,7 @@ function cellKind(value, name) {
     ((booleanName.test(name) || booleanCamelName.test(name)) && /^[01]$/.test(text))
   )
     return 'boolean';
-  if (validDate(value, dateName.test(name))) return 'date';
+  if (parseDataDate(value, dateName.test(name)) !== null) return 'date';
   if (
     typeof value === 'string' &&
     (/^0\d+$/.test(text) || (/^[+-]?\d+$/.test(text) && !Number.isSafeInteger(Number(text))))

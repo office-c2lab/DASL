@@ -24,7 +24,7 @@ function LinkageDatasetSelection({ mission }) {
         <span className="font-medium text-primary">{selected.length}개</span> 데이터셋 선택
       </p>
       <fieldset className="min-w-0 space-y-3">
-        <legend className="sr-only">전처리가 완료된 데이터셋을 두 개 이상 선택하세요.</legend>
+        <legend className="sr-only">전처리가 완료된 데이터셋을 하나 이상 선택하세요.</legend>
         {entries.map(({ dataset, allowed, reason, selected: checked }) => {
           const selectable = allowed && !readOnly;
           return (
@@ -57,7 +57,7 @@ function LinkageDatasetSelection({ mission }) {
         previous="preprocessing"
         next={readOnly ? undefined : 'linkageSettings'}
         nextDisabled={!canConfigure}
-        nextDisabledReason="전처리가 완료된 데이터셋을 두 개 이상 선택해 주세요."
+        nextDisabledReason="전처리가 완료된 데이터셋을 하나 이상 선택해 주세요."
       />
       {preview && (
         <MissionDatasetPreviewDialog

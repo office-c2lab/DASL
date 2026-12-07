@@ -3,17 +3,41 @@ import MissionAggregationGuideDialog from './MissionAggregationGuideDialog';
 import { ArrowRight, CircleHelp, Plus, X } from 'lucide-react';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import { getPreprocessingColumnType } from './missionPreprocessing';
-import { linkageFunctionLabel, linkageAggregateOptions } from './missionLinkageEngine';
+import {
+  linkageFunctionLabel,
+  linkageAggregateOptions,
+  updateLinkageMetric,
+  describeLinkageMetric,
+} from './missionLinkageEngine';
+import { getLinkageColumnRestriction } from './missionLinkagePrivacy';
 
 export default function MissionLinkageAggregations({ inputs, config, onChange, disabled }) {
   const [guideOpen, setGuideOpen] = useState(false);
   function update(inputId, index, changes) {
+    let updated = updateLinkageMetric(config.aggregations[inputId][index], changes);
+    if (updated.alias && updated.aliasEdited === false) {
+      const used = new Set(
+        Object.entries(config.aggregations).flatMap(([id, metrics]) =>
+          metrics
+            .filter((_, position) => id !== inputId || position !== index)
+            .map(metric => metric.alias)
+        )
+      );
+      if (used.has(updated.alias))
+        updated = {
+          ...updated,
+          alias: `${inputs.find(input => input.id === inputId).name} ${updated.alias}`,
+        };
+      const baseAlias = updated.alias;
+      let suffix = 2;
+      while (used.has(updated.alias)) updated = { ...updated, alias: `${baseAlias} ${suffix++}` };
+    }
     onChange({
       ...config,
       aggregations: {
         ...config.aggregations,
         [inputId]: config.aggregations[inputId].map((metric, position) =>
-          position === index ? { ...metric, ...changes } : metric
+          position === index ? updated : metric
         ),
       },
     });
@@ -55,9 +79,10 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                         ...config.aggregations[input.id],
                         {
                           id: crypto.randomUUID(),
-                          column: '__rows__',
-                          fn: 'count',
-                          alias: `${input.name} 개수 ${config.aggregations[input.id].length + 1}`,
+                          column: '',
+                          fn: '',
+                          alias: '',
+                          aliasEdited: false,
                         },
                       ],
                     },
@@ -82,11 +107,11 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                     <CustomDropdown
                       ariaLabel={`${input.name} ${index + 1}번 집계 함수`}
                       value={metric.fn}
-                      selectedLabel={linkageFunctionLabel(metric.fn)}
+                      selectedLabel={metric.fn ? linkageFunctionLabel(metric.fn) : undefined}
                       options={linkageAggregateOptions.map(option => ({
                         ...option,
                         disabled:
-                          option.value === 'count'
+                          !metric.column || option.value === 'count'
                             ? false
                             : option.value === 'countDistinct'
                               ? metric.column === '__rows__'
@@ -94,7 +119,7 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                       }))}
                       onChange={fn => update(input.id, index, { fn })}
                       disabled={disabled}
-                      className="w-max shrink-0 [&>button]:h-8 [&>button]:w-auto [&>button]:whitespace-nowrap [&>button]:gap-1 [&>button]:border-soft-blue [&>button]:bg-soft-blue [&>button]:px-2 [&>button]:text-xs [&>button]:text-primary [&>button>svg]:hidden"
+                      className="w-max shrink-0 [&>button]:h-8 [&>button]:w-auto [&>button]:whitespace-nowrap [&>button]:gap-1 [&>button]:border-soft-blue [&>button]:bg-soft-blue [&>button]:px-2 [&>button]:text-xs [&>button]:text-primary"
                       floating
                     />
                     <span aria-hidden="true" className="shrink-0 text-muted">
@@ -105,7 +130,11 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                       value={metric.column}
                       options={[
                         { value: '__rows__', label: '전체 행' },
-                        ...input.columns.map(column => ({ value: column, label: column })),
+                        ...input.columns.map(column => ({
+                          value: column,
+                          label: `${column}${getLinkageColumnRestriction(input, column) ? ` · ${getLinkageColumnRestriction(input, column)}` : ''}`,
+                          disabled: Boolean(getLinkageColumnRestriction(input, column)),
+                        })),
                       ]}
                       onChange={column =>
                         update(input.id, index, {
@@ -115,7 +144,9 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                             getPreprocessingColumnType(input, column)
                           ) &&
                             !['count', 'countDistinct'].includes(metric.fn))
-                            ? { fn: 'count' }
+                            ? metric.fn && metric.fn !== 'count'
+                              ? { fn: '' }
+                              : {}
                             : {}),
                         })
                       }
@@ -132,7 +163,9 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                       value={metric.alias}
                       maxLength={100}
                       disabled={disabled}
-                      onChange={event => update(input.id, index, { alias: event.target.value })}
+                      onChange={event =>
+                        update(input.id, index, { alias: event.target.value, aliasEdited: true })
+                      }
                       className="h-9 min-w-32 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-text focus:border-primary focus:outline-2 focus:outline-primary/20 disabled:bg-background"
                     />
                     <button
@@ -155,6 +188,19 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                       <X size={14} aria-hidden="true" />
                     </button>
                   </div>
+                  <p className="px-3 py-2 text-xs leading-5 text-muted">
+                    {describeLinkageMetric(
+                      input,
+                      metric,
+                      config.keys
+                        .map(key =>
+                          input.id === config.baseDatasetId
+                            ? key.baseColumn
+                            : key.targets?.[input.id]
+                        )
+                        .filter(Boolean)
+                    )}
+                  </p>
                 </div>
               );
             })}

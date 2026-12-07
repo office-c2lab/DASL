@@ -34,5 +34,5 @@ export function getMissionLinkageSelection(datasets, studentId, missionId, state
     };
   });
   const selected = entries.filter(entry => entry.selected).map(entry => entry.dataset);
-  return { entries, selected, canConfigure: selected.length >= 2 };
+  return { entries, selected, canConfigure: selected.length >= 1 };
 }

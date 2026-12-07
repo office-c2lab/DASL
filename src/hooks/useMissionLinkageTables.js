@@ -1,3 +1,4 @@
+import { getCurrentGovernanceReview } from '../pages/student/missions/missionGovernance';
 import { useEffect, useState } from 'react';
 import { loadDatasetTable } from '../services/loadDatasetTable';
 import { normalizeDatasetTable } from '../services/profiling/table';
@@ -17,6 +18,7 @@ export default function useMissionLinkageTables(datasets, studentId, missionId) 
       dataset: {
         id: dataset.id,
         name: dataset.name,
+        dataUnit: dataset.dataUnit,
         currentVersionId: dataset.currentVersionId,
         versions: dataset.versions
           .filter(version => version.id === dataset.currentVersionId)
@@ -28,6 +30,11 @@ export default function useMissionLinkageTables(datasets, studentId, missionId) 
             rowCount,
           })),
       },
+      classifications:
+        getCurrentGovernanceReview(
+          dataset,
+          state.governanceReviews?.[getMissionDatasetKey(studentId, missionId, dataset.id)]
+        )?.classifications ?? {},
       fingerprint: getLinkageDatasetReadiness(dataset, studentId, missionId, state).fingerprint,
       operations: getCurrentPreprocessingSession(
         dataset,
@@ -42,7 +49,7 @@ export default function useMissionLinkageTables(datasets, studentId, missionId) 
     let active = true;
     const descriptors = JSON.parse(inputsJson);
     Promise.all(
-      descriptors.map(async ({ dataset, fingerprint, operations }) => {
+      descriptors.map(async ({ dataset, fingerprint, operations, classifications }) => {
         if (!fingerprint || !operations)
           throw new Error('전처리가 완료된 데이터셋을 다시 선택해 주세요.');
         const raw = normalizeDatasetTable(await loadDatasetTable(dataset));
@@ -56,6 +63,8 @@ export default function useMissionLinkageTables(datasets, studentId, missionId) 
         return {
           ...replayPreprocessing(raw.columns, raw.rows, operations),
           original: raw,
+          classifications,
+          dataUnit: dataset.dataUnit,
           id: dataset.id,
           name: dataset.name,
           versionId: version.id,

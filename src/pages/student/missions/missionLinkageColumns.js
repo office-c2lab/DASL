@@ -1,4 +1,5 @@
 import { getPreprocessingColumnType, getPreprocessingTypeLabel } from './missionPreprocessing.js';
+import { getLinkageColumnRestriction } from './missionLinkagePrivacy.js';
 
 const family = type =>
   ['integer', 'real'].includes(type)
@@ -52,13 +53,16 @@ export function getLinkageColumnOptions(inputs, config, keyIndex, inputId) {
       const compatible = areLinkageTypesCompatible(
         isBase ? [type] : [referenceType, ...peerTypes, type]
       );
-      const reason = duplicate
-        ? '다른 연결 기준에서 사용 중'
-        : type === 'mixed'
-          ? '유형 정리 필요'
-          : !compatible
-            ? '유형 불일치'
-            : '';
+      const restriction = getLinkageColumnRestriction(input, name);
+      const reason =
+        restriction ||
+        (duplicate
+          ? '다른 연결 기준에서 사용 중'
+          : type === 'mixed'
+            ? '유형 정리 필요'
+            : !compatible
+              ? '유형 불일치'
+              : '');
       const recommended =
         !reason && Boolean(referenceName) && normalizeName(name) === normalizeName(referenceName);
       return {

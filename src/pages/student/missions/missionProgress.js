@@ -38,8 +38,8 @@ export function getDatasetProgress(dataset, studentId, missionId, state) {
     : 0;
   return {
     completedSteps,
-    totalSteps: missionSteps.length,
-    nextStep: missionSteps[completedSteps],
+    totalSteps: 3,
+    nextStep: completedSteps < 3 ? missionSteps[completedSteps] : null,
   };
 }
 

@@ -1,10 +1,12 @@
+import MissionPreprocessingColumnSummary from './MissionPreprocessingColumnSummary';
 import { ChevronRight } from 'lucide-react';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import {
   preprocessingTools,
   roleOptions,
   typeOptions,
-  filterOptions,
+  getPreprocessingFilterOptions,
+  getPreprocessingColumnType,
   createPreprocessingSettings,
 } from './missionPreprocessing';
 
@@ -32,8 +34,11 @@ export default function MissionPreprocessingSettings({
   onApply,
   disabled,
   error,
+  table,
+  editingOperation,
+  onCancelOperation,
 }) {
-  const tool = preprocessingTools.find(item => item.value === settings.kind);
+  const columnType = getPreprocessingColumnType(table, settings.column);
   function select(label, field, options) {
     return (
       <div className="space-y-2">
@@ -84,23 +89,37 @@ export default function MissionPreprocessingSettings({
           ))}
         </div>
         <div className="space-y-4 border-t border-border pt-5">
-          <div>
-            <h3 className="text-sm font-semibold text-text">{tool.label}</h3>
-            <p className="mt-2 text-xs leading-5 text-muted">{tool.description}</p>
-          </div>
           {select(settings.kind === 'duplicate' ? '중복 판단 기준' : '대상 컬럼', 'column', [
             ...(settings.kind === 'duplicate' ? [{ value: '__all__', label: '전체 컬럼' }] : []),
             ...columns.map(column => ({ value: column, label: column })),
           ])}
+          <MissionPreprocessingColumnSummary
+            kind={settings.kind}
+            table={table}
+            column={settings.column}
+            criterion={settings.criterion}
+          />
           {settings.kind === 'role' && select('컬럼 역할', 'role', roleOptions)}
           {settings.kind === 'outlier' &&
             select('탐지 기준', 'criterion', [
               { value: 'iqr', label: 'IQR (사분위 범위)' },
               { value: 'zscore', label: 'Z-score (표준편차 3배)' },
             ])}
-          {methods[settings.kind] && select('처리 방법', 'method', methods[settings.kind])}
+          {methods[settings.kind] &&
+            select(
+              '처리 방법',
+              'method',
+              methods[settings.kind].map(option => ({
+                ...option,
+                disabled:
+                  settings.kind === 'missing' &&
+                  ['mean', 'median'].includes(option.value) &&
+                  !['integer', 'real'].includes(columnType),
+              }))
+            )}
           {settings.kind === 'type' && select('변경할 유형', 'type', typeOptions)}
-          {settings.kind === 'filter' && select('조건', 'operator', filterOptions)}
+          {settings.kind === 'filter' &&
+            select('조건', 'operator', getPreprocessingFilterOptions(columnType))}
           {(settings.kind === 'filter' ||
             (settings.kind === 'missing' && settings.method === 'replace')) && (
             <label className="block space-y-2 text-xs text-muted">
@@ -128,8 +147,18 @@ export default function MissionPreprocessingSettings({
           onClick={onApply}
           className="min-h-10 w-full cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
         >
-          전처리 적용
+          {editingOperation ? '작업 수정 적용' : '전처리 적용'}
         </button>
+        {editingOperation && (
+          <button
+            type="button"
+            onClick={onCancelOperation}
+            disabled={disabled}
+            className="mt-2 min-h-9 w-full cursor-pointer rounded-lg border border-border text-xs text-muted hover:bg-background disabled:cursor-not-allowed"
+          >
+            작업 수정 취소
+          </button>
+        )}
       </div>
     </aside>
   );

@@ -7,6 +7,9 @@ import {
   countMissingValues,
   convertPreprocessingValue,
   getPreprocessingSourceId,
+  getCurrentPreprocessingSession,
+  getPreprocessingColumnSummary,
+  revisePreprocessingOperations,
 } from '../src/pages/student/missions/missionPreprocessing.js';
 
 const columns = ['지역', '기준연도', '인구', '비고'];
@@ -143,7 +146,7 @@ test('preprocessing provenance changes when source files or registered reviews c
   };
   const state = { profilingReviews: { key: { runId: 'run1' } } };
   const original = getPreprocessingSourceId(dataset, 'key', state);
-  assert.notEqual(
+  assert.equal(
     getPreprocessingSourceId(dataset, 'key', { profilingReviews: { key: { runId: 'run2' } } }),
     original
   );
@@ -155,4 +158,108 @@ test('preprocessing provenance changes when source files or registered reviews c
     ),
     original
   );
+});
+
+test('missing-value replacement validates inferred numeric, date, boolean and empty column types', () => {
+  const numeric = createPreprocessingTable(['수치'], [[10], [null], [20]]);
+  const replace = { kind: 'missing', column: '수치', method: 'replace', value: '오류' };
+  assert.throws(() => apply(replace, numeric), /정수/);
+  assert.equal(apply({ ...replace, value: '1,234' }, numeric).rows[1][0], 1234);
+  assert.throws(() => apply({ ...replace, value: '1.2' }, numeric), /정수/);
+  const dates = createPreprocessingTable(['날짜'], [['2025-01-01'], ['']]);
+  assert.throws(
+    () => apply({ ...replace, column: '날짜', value: '2025-02-29' }, dates),
+    /유효하지/
+  );
+  const booleans = createPreprocessingTable(['사용여부'], [[true], [false], ['']]);
+  assert.equal(
+    apply({ ...replace, column: '사용여부', value: '아니오' }, booleans).rows[2][0],
+    false
+  );
+  assert.throws(() => apply({ ...replace, column: '사용여부' }, booleans), /논리 값/);
+  const empty = createPreprocessingTable(['빈컬럼'], [[null]]);
+  assert.throws(() => apply({ ...replace, column: '빈컬럼', value: '10' }, empty), /유형을 먼저/);
+  const typed = apply({ kind: 'type', column: '빈컬럼', type: 'integer' }, empty);
+  assert.equal(apply({ ...replace, column: '빈컬럼', value: '10' }, typed).rows[0][0], 10);
+});
+
+test('filters compare numbers, dates, booleans and identifiers according to their column types', () => {
+  const filter = (table, column, operator, value) =>
+    apply({ kind: 'filter', column, operator, value }, table).rowIds;
+  const numeric = createPreprocessingTable(['금액'], [['1,000'], ['1000.0'], [2000], [null]]);
+  assert.deepEqual(filter(numeric, '금액', 'eq', '1000'), [0, 1]);
+  assert.deepEqual(filter(numeric, '금액', 'ne', '1000'), [2]);
+  assert.throws(() => filter(numeric, '금액', 'contains', '1'), /사용할 수 없는/);
+  const dates = createPreprocessingTable(['날짜'], [['2025/1/2'], ['2025-01-10'], [null]]);
+  assert.deepEqual(filter(dates, '날짜', 'eq', '2025-01-02'), [0]);
+  assert.deepEqual(filter(dates, '날짜', 'gt', '2025-01-02'), [1]);
+  assert.throws(() => filter(dates, '날짜', 'eq', '2025-02-29'), /유효하지/);
+  const codes = createPreprocessingTable(['식별코드'], [['001'], ['1'], [null]]);
+  assert.deepEqual(filter(codes, '식별코드', 'eq', '001'), [0]);
+  assert.deepEqual(filter(codes, '식별코드', 'eq', '1'), [1]);
+  const boolean = createPreprocessingTable(['사용여부'], [[true], [false], ['예'], [null]]);
+  assert.deepEqual(filter(boolean, '사용여부', 'eq', '1'), [0, 2]);
+  assert.throws(() => filter(boolean, '사용여부', 'gt', '1'), /사용할 수 없는/);
+});
+
+test('editing or deleting an operation reruns all dependent operations atomically', () => {
+  const source = [['1'], ['2'], ['3']];
+  const operations = [
+    { kind: 'type', column: '값', type: 'integer' },
+    { kind: 'filter', column: '값', operator: 'gte', value: '2' },
+  ];
+  const original = JSON.stringify(operations);
+  const changed = revisePreprocessingOperations(['값'], source, operations, 1, {
+    ...operations[1],
+    value: '3',
+  });
+  assert.deepEqual(changed.result.rows, [[3]]);
+  assert.equal(changed.operations.length, 2);
+  assert.deepEqual(revisePreprocessingOperations(['값'], source, operations, 1).result.rows, [
+    [1],
+    [2],
+    [3],
+  ]);
+  const dependent = [
+    { kind: 'type', column: '값', type: 'text' },
+    { kind: 'filter', column: '값', operator: 'contains', value: '1' },
+  ];
+  assert.throws(
+    () => revisePreprocessingOperations(['값'], source, dependent, 0),
+    /1번 작업.*사용할 수 없는/
+  );
+  assert.throws(
+    () =>
+      revisePreprocessingOperations(['값'], source, dependent, 0, {
+        kind: 'type',
+        column: '값',
+        type: 'integer',
+      }),
+    /2번 작업.*사용할 수 없는/
+  );
+  assert.equal(JSON.stringify(operations), original);
+});
+
+test('target summaries use the selected criterion and the current transformed rows', () => {
+  const table = createPreprocessingTable(['값'], [[10], [11], [12], [13], [1000], [null]]);
+  const summary = getPreprocessingColumnSummary(table, '값', 'iqr');
+  assert.equal(summary.missing, 1);
+  assert.equal(summary.outliers, 1);
+  assert.equal(summary.total, 6);
+  const transformed = apply({ kind: 'missing', column: '값', method: 'remove' }, table);
+  assert.equal(getPreprocessingColumnSummary(transformed, '값').missing, 0);
+  assert.equal(getPreprocessingColumnSummary(initial(), '지역').outliers, null);
+});
+
+test('current-session lookup supports old execution-based signatures without discarding registered work', () => {
+  const dataset = {
+    currentVersionId: 'v1',
+    versions: [{ id: 'v1', fileAssetId: 'file1', columns }],
+  };
+  const state = { profilingReviews: { key: { runId: 'legacy-run' } } };
+  const signature = JSON.parse(getPreprocessingSourceId(dataset, 'key', state));
+  signature[3] = 'legacy-run';
+  const session = { sourceId: JSON.stringify(signature), operations: [], completed: true };
+  state.preprocessingSessions = { key: session };
+  assert.equal(getCurrentPreprocessingSession(dataset, 'key', state), session);
 });

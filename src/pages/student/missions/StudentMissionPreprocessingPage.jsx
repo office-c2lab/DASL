@@ -10,7 +10,8 @@ import { getStudentMissionDestination } from '../../../routes/studentMissionNavi
 import { studentMissions } from './studentMissionData';
 import { getMissionDatasetKey } from './missionProfiling';
 import {
-  applyPreprocessingOperation,
+  getCurrentPreprocessingSession,
+  revisePreprocessingOperations,
   getPreprocessingSourceId,
   replayPreprocessing,
   createPreprocessingSettings,
@@ -24,11 +25,11 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
   const source = useDatasetTable(dataset);
   const store = useStudentMissionStore();
   const key = getMissionDatasetKey(studentId, mission.id, dataset.id);
-  const sourceId = getPreprocessingSourceId(dataset, key, store);
   const saved = store.preprocessingSessions[key];
-  const session = saved?.sourceId === sourceId ? saved : null;
+  const session = getCurrentPreprocessingSession(dataset, key, store);
+  const sourceId = session?.sourceId ?? getPreprocessingSourceId(dataset, key, store);
   const operations = session?.operations ?? emptyOperations;
-  const [settings, setSettings] = useState(() =>
+  const [newSettings, setSettings] = useState(() =>
     createPreprocessingSettings(
       'role',
       dataset.versions.find(item => item.id === dataset.currentVersionId)?.columns[0]
@@ -36,7 +37,10 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
   );
   const [tab, setTab] = useState('result');
   const [error, setError] = useState('');
-  const [editing, setEditing] = useState(false);
+  const editing = Boolean(session?.editing);
+  const editor = session?.editor;
+  const settings = editor?.settings ?? newSettings;
+  const editingOperation = Number.isInteger(editor?.index);
   const replay = useMemo(() => {
     try {
       return { result: replayPreprocessing(source.columns, source.rows, operations), error: '' };
@@ -47,6 +51,14 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
       };
     }
   }, [source.columns, source.rows, operations]);
+  const settingsTable = useMemo(() => {
+    if (!editingOperation) return replay.result;
+    try {
+      return replayPreprocessing(source.columns, source.rows, operations.slice(0, editor.index));
+    } catch {
+      return replay.result;
+    }
+  }, [editingOperation, editor, replay.result, source.columns, source.rows, operations]);
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
   const mismatch =
     source.table &&
@@ -69,10 +81,15 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
   function apply() {
     if (unavailable || completed || replay.error) return;
     try {
-      const next = applyPreprocessingOperation(replay.result, settings);
-      save([...operations, { ...settings }]);
+      const nextOperations = editingOperation
+        ? revisePreprocessingOperations(source.columns, source.rows, operations, editor.index, {
+            ...settings,
+          }).operations
+        : [...operations, { ...settings }];
+      const next = replayPreprocessing(source.columns, source.rows, nextOperations);
+      save(nextOperations);
       setTab('result');
-      const last = next.history.at(-1);
+      const last = next.history[editingOperation ? editor.index : next.history.length - 1];
       toast.message(`${last.label} 적용 · ${last.affected}개 처리·확인`);
     } catch (cause) {
       setError(cause.message);
@@ -80,20 +97,20 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
   }
   return (
     <div className="flex h-[calc(100dvh-6rem)] min-h-0 flex-col sm:h-[calc(100dvh-7.25rem)]">
-      {saved && !session && (
-        <p
-          role="status"
-          className="mb-4 max-h-24 shrink-0 overflow-y-auto rounded-lg bg-soft-blue p-3 text-xs leading-5 text-primary"
-        >
-          원본 또는 검토 결과가 변경되어 현재 데이터를 기준으로 전처리를 다시 진행합니다.
-        </p>
-      )}
       <div className="grid min-h-0 flex-1 items-stretch gap-5 overflow-y-auto overscroll-contain lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-visible">
         <MissionPreprocessingSettings
           columns={source.columns}
           settings={settings}
           onChange={value => {
-            setSettings(value);
+            if (editingOperation)
+              store.updatePreprocessingEditor(key, { ...editor, settings: value });
+            else setSettings(value);
+            setError('');
+          }}
+          table={settingsTable}
+          editingOperation={editingOperation}
+          onCancelOperation={() => {
+            store.updatePreprocessingEditor(key, null);
             setError('');
           }}
           onApply={apply}
@@ -112,18 +129,40 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
             columns={source.columns}
             originalRows={source.rows}
             result={replay.result}
+            sourceChanged={Boolean(saved && !session)}
             tab={tab}
             onTabChange={setTab}
             completed={completed}
+            editing={editing}
+            editingOperation={editingOperation}
+            onCancelEdit={() => {
+              store.cancelPreprocessingEdit(key);
+              setError('');
+            }}
+            onRevertOperation={index => {
+              if (unavailable || completed || editingOperation) return;
+              try {
+                const next = revisePreprocessingOperations(
+                  source.columns,
+                  source.rows,
+                  operations,
+                  index
+                );
+                save(next.operations);
+                toast.message(`${index + 1}번 작업을 되돌렸습니다.`);
+              } catch (cause) {
+                setError(`작업을 되돌릴 수 없습니다. ${cause.message}`);
+              }
+            }}
             disabled={unavailable}
             hasOperations={operations.length > 0}
             onComplete={() => {
-              if (unavailable || replay.error || !replay.result.rows.length) return;
+              if (unavailable || replay.error || editingOperation || !replay.result.rows.length)
+                return;
               save(operations, true);
-              setEditing(false);
               toast.message('전처리 결과를 저장했습니다.');
             }}
-            onEdit={() => setEditing(true)}
+            onEdit={() => store.beginPreprocessingEdit(key, sourceId)}
             onReset={() => {
               if (
                 !unavailable &&
@@ -133,9 +172,6 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
                 save([]);
                 setTab('result');
               }
-            }}
-            onUndo={() => {
-              if (!unavailable && !completed) save(operations.slice(0, -1));
             }}
           />
         )}

@@ -1,4 +1,8 @@
 import {
+  ANALYSIS_REVIEW_COLUMN,
+  ANALYSIS_REVIEW_CHECK,
+} from '../pages/student/missions/missionReviewScope.js';
+import {
   isAnalysisReviewTarget,
   getAnalysisReviewTarget,
 } from '../pages/student/missions/missionReviewScope.js';
@@ -45,9 +49,69 @@ export const useStudentMissionStore = create(
     (set, get) => ({
       preprocessingSessions: {},
       savePreprocessingSession: (key, session) =>
+        set(state => {
+          const old = state.preprocessingSessions[key];
+          const previous = old?.sourceId === session.sourceId ? old : null;
+          const operations = structuredClone(session.operations);
+          const next = {
+            ...previous,
+            ...session,
+            operations,
+            editing: session.completed ? false : Boolean(previous?.editing),
+            editor: null,
+            registered: session.completed
+              ? { operations: structuredClone(operations) }
+              : (previous?.registered ?? null),
+          };
+          return { preprocessingSessions: { ...state.preprocessingSessions, [key]: next } };
+        }),
+      beginPreprocessingEdit: (key, sourceId, editor = null) => {
+        const old = get().preprocessingSessions[key];
+        if (!old || old.sourceId !== sourceId) return false;
         set(state => ({
-          preprocessingSessions: { ...state.preprocessingSessions, [key]: session },
-        })),
+          preprocessingSessions: {
+            ...state.preprocessingSessions,
+            [key]: {
+              ...old,
+              editing: true,
+              completed: false,
+              editor: structuredClone(editor),
+              registered:
+                old.registered ??
+                (old.completed ? { operations: structuredClone(old.operations) } : null),
+            },
+          },
+        }));
+        return true;
+      },
+      updatePreprocessingEditor: (key, editor) => {
+        const old = get().preprocessingSessions[key];
+        if (!old?.editing) return;
+        set(state => ({
+          preprocessingSessions: {
+            ...state.preprocessingSessions,
+            [key]: { ...old, editor: structuredClone(editor) },
+          },
+        }));
+      },
+      cancelPreprocessingEdit: key => {
+        const old = get().preprocessingSessions[key];
+        if (!old?.editing) return;
+        const operations = old.registered?.operations ?? old.operations;
+        set(state => ({
+          preprocessingSessions: {
+            ...state.preprocessingSessions,
+            [key]: {
+              ...old,
+              operations: structuredClone(operations),
+              completed: Boolean(old.registered),
+              editing: false,
+              editor: null,
+            },
+          },
+        }));
+      },
+      governanceDecisionHistory: {},
       datasetSelections: {},
       profilingRuns: {},
       governanceReviews: {},
@@ -208,7 +272,37 @@ export const useStudentMissionStore = create(
           draftBank: state.qualityReviewDraftBank[key],
           completed: state.profilingReviews[key],
         });
+        let preprocessing = state.preprocessingSessions[key];
+        if (preprocessing && state.profilingRuns[key]) {
+          const previous = state.profilingRuns[key];
+          try {
+            const signature = JSON.parse(preprocessing.sourceId);
+            const evidence = getQualityEvidence(
+              result,
+              ANALYSIS_REVIEW_COLUMN,
+              ANALYSIS_REVIEW_CHECK
+            );
+            if (
+              signature[3] === previous.id &&
+              previous.versionId === result.versionId &&
+              previous.fileAssetId === result.fileAssetId &&
+              sameQualityEvidence(
+                getQualityEvidence(previous, ANALYSIS_REVIEW_COLUMN, ANALYSIS_REVIEW_CHECK),
+                evidence
+              )
+            ) {
+              signature[3] = evidence;
+              preprocessing = { ...preprocessing, sourceId: JSON.stringify(signature) };
+            }
+          } catch {
+            /* Unrecognized sessions remain stale and cannot complete the stage. */
+          }
+        }
         set({
+          preprocessingSessions: {
+            ...state.preprocessingSessions,
+            ...(preprocessing ? { [key]: preprocessing } : {}),
+          },
           profilingRuns: { ...state.profilingRuns, [key]: result },
           profilingDrafts: {
             ...state.profilingDrafts,
@@ -502,14 +596,55 @@ export const useStudentMissionStore = create(
           !getGovernanceReadiness(review).canComplete
         )
           return false;
+        const registration = captureGovernanceRegistration(review);
+        const history = [...(state.governanceDecisionHistory[key] ?? [])];
+        const previous = getRegisteredGovernanceReview(review);
+        const source = { versionId, fileAssetId, columns: [...columns] };
+        if (!history.length && previous)
+          history.push({
+            id: crypto.randomUUID(),
+            ...source,
+            actorId: (() => {
+              try {
+                return JSON.parse(key)[0];
+              } catch {
+                return '';
+              }
+            })(),
+            savedAt: null,
+            before: null,
+            after: structuredClone(previous),
+          });
+        const latest = history.at(-1);
+        if (
+          !latest ||
+          latest.versionId !== versionId ||
+          latest.fileAssetId !== fileAssetId ||
+          JSON.stringify(latest.after) !== JSON.stringify(registration)
+        )
+          history.push({
+            id: crypto.randomUUID(),
+            ...source,
+            actorId: (() => {
+              try {
+                return JSON.parse(key)[0];
+              } catch {
+                return '';
+              }
+            })(),
+            savedAt: new Date().toISOString(),
+            before: previous ? structuredClone(previous) : null,
+            after: structuredClone(registration),
+          });
         set({
+          governanceDecisionHistory: { ...state.governanceDecisionHistory, [key]: history },
           governanceReviews: {
             ...state.governanceReviews,
             [key]: {
               ...state.governanceReviews[key],
               [versionId]: {
                 ...review,
-                registered: captureGovernanceRegistration(review),
+                registered: registration,
                 editing: false,
                 completed: true,
               },

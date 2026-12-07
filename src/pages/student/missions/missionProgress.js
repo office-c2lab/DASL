@@ -1,4 +1,4 @@
-import { getPreprocessingSourceId } from './missionPreprocessing.js';
+import { getCurrentPreprocessingSession } from './missionPreprocessing.js';
 import { getCurrentGovernanceReview, isGovernanceReviewComplete } from './missionGovernance.js';
 import { getProfilingCompletion } from './missionReviewState.js';
 import { missionSteps } from './studentMissionData.js';
@@ -26,11 +26,8 @@ export function getDatasetProgress(dataset, studentId, missionId, state) {
   }).complete;
   const governance = getCurrentGovernanceReview(dataset, governanceReviews[key]);
   const governanceComplete = isGovernanceReviewComplete(governance);
-  const preprocessing = state.preprocessingSessions?.[key];
-  const preprocessingComplete = Boolean(
-    preprocessing?.completed &&
-    preprocessing.sourceId === getPreprocessingSourceId(dataset, key, state)
-  );
+  const preprocessing = getCurrentPreprocessingSession(dataset, key, state);
+  const preprocessingComplete = Boolean(preprocessing?.completed && !preprocessing.editing);
   const completedSteps = profilingComplete
     ? governanceComplete
       ? preprocessingComplete

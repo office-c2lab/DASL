@@ -1,3 +1,4 @@
+import MissionGovernanceHistory from './MissionGovernanceHistory';
 import { useId, useState } from 'react';
 import ReviewPanel from '../../../layout/ReviewPanel';
 import ReviewPanelActions from '../../../components/review/ReviewPanelActions';
@@ -213,6 +214,7 @@ export default function MissionGovernanceDecision({
           </p>
         </div>
       </form>
+      <MissionGovernanceHistory storageKey={storageKey} />
     </ReviewPanel>
   );
 }

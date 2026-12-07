@@ -1,4 +1,10 @@
-import { parseProfilingNumber, profilingText } from '../../../services/profiling/profilingTypes.js';
+import {
+  parseProfilingNumber,
+  profilingText,
+  detectColumnType,
+} from '../../../services/profiling/profilingTypes.js';
+import { getQualityEvidence } from './missionReviewEvidence.js';
+import { ANALYSIS_REVIEW_COLUMN, ANALYSIS_REVIEW_CHECK } from './missionReviewScope.js';
 import { getCurrentGovernanceReview } from './missionGovernance.js';
 
 export const preprocessingTools = [
@@ -65,10 +71,149 @@ export function getPreprocessingSourceId(dataset, key, state) {
     version?.id,
     version?.fileAssetId,
     version?.columns,
-    state.profilingReviews?.[key]?.runId,
+    getQualityEvidence(state.profilingRuns?.[key], ANALYSIS_REVIEW_COLUMN, ANALYSIS_REVIEW_CHECK),
     review?.classifications,
     review?.decision,
   ]);
+}
+
+export function getCurrentPreprocessingSession(dataset, key, state) {
+  const session = state.preprocessingSessions?.[key];
+  if (!session) return null;
+  const currentId = getPreprocessingSourceId(dataset, key, state);
+  if (session.sourceId === currentId) return session;
+  // Existing preview sessions used the execution ID instead of its evidence.
+  const legacy = JSON.parse(currentId);
+  legacy[3] = state.profilingReviews?.[key]?.runId ?? null;
+  return session.sourceId === JSON.stringify(legacy) ? session : null;
+}
+
+export function getPreprocessingColumnType(table, column) {
+  return table.types[column] ?? table.columnTypes[column] ?? 'empty';
+}
+
+export function getPreprocessingTypeLabel(type) {
+  return {
+    integer: '정수',
+    real: '실수',
+    text: '문자',
+    date: '날짜',
+    boolean: '논리',
+    identifier: '식별 코드',
+    mixed: '혼합',
+    empty: '값 없음',
+  }[type];
+}
+
+export function getPreprocessingFilterOptions(type) {
+  return filterOptions.filter(option =>
+    type === 'boolean'
+      ? ['eq', 'ne'].includes(option.value)
+      : ['integer', 'real', 'date'].includes(type)
+        ? option.value !== 'contains'
+        : true
+  );
+}
+
+function booleanValue(value) {
+  if (typeof value === 'boolean') return value;
+  const text = profilingText(value).toLowerCase();
+  if (['true', 'yes', 'y', '예', '1'].includes(text)) return true;
+  if (['false', 'no', 'n', '아니오', '0'].includes(text)) return false;
+  throw new Error('논리 값은 true/false, 예/아니오 또는 1/0으로 입력해 주세요.');
+}
+
+function dateValue(value) {
+  if (value instanceof Date && Number.isFinite(value.getTime())) return value.getTime();
+  const text = profilingText(value);
+  const match = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(.*)$/);
+  if (!match) throw new Error('비교할 날짜를 올바르게 입력해 주세요.');
+  const normalized = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+  convertPreprocessingValue(normalized, 'date');
+  const timestamp = Date.parse(`${normalized}${match[4] || 'T00:00:00Z'}`);
+  if (!Number.isFinite(timestamp)) throw new Error('비교할 날짜를 올바르게 입력해 주세요.');
+  return timestamp;
+}
+
+function comparisonValue(value, type) {
+  if (type === 'integer' || type === 'real') {
+    const numeric = parseProfilingNumber(value);
+    if (numeric === null) throw new Error('비교 조건과 대상 값은 숫자여야 합니다.');
+    return numeric;
+  }
+  if (type === 'date') return dateValue(value);
+  if (type === 'boolean') return booleanValue(value);
+  return profilingText(value);
+}
+
+function replacementValue(value, type) {
+  if (type === 'boolean') return booleanValue(value);
+  if (type === 'empty' || type === 'mixed')
+    throw new Error('값 없음·혼합 컬럼은 데이터 유형을 먼저 지정해 주세요.');
+  return convertPreprocessingValue(value, type === 'identifier' ? 'text' : type);
+}
+
+export function detectPreprocessingOutliers(table, column, criterion = 'iqr') {
+  const columnIndex = table.columns.indexOf(column);
+  if (columnIndex < 0 || !['integer', 'real'].includes(getPreprocessingColumnType(table, column)))
+    throw new Error('이상값 탐지는 숫자 컬럼에서 사용할 수 있습니다.');
+  const numbers = table.rows.map(row =>
+    isMissingValue(row[columnIndex]) ? null : parseProfilingNumber(row[columnIndex])
+  );
+  if (
+    numbers.some(
+      (value, index) => value === null && !isMissingValue(table.rows[index][columnIndex])
+    )
+  )
+    throw new Error('이상값 탐지는 숫자 컬럼에서 사용할 수 있습니다.');
+  const sorted = numbers.filter(value => value !== null).sort((a, b) => a - b);
+  if (sorted.length < 4) throw new Error('이상값 탐지에는 숫자 값이 4개 이상 필요합니다.');
+  let low, high;
+  if (criterion === 'iqr') {
+    const q1 = quantile(sorted, 0.25),
+      q3 = quantile(sorted, 0.75);
+    low = q1 - 1.5 * (q3 - q1);
+    high = q3 + 1.5 * (q3 - q1);
+  } else if (criterion === 'zscore') {
+    const mean = sorted.reduce((sum, value) => sum + value / sorted.length, 0);
+    const deviation = Math.sqrt(
+      sorted.reduce((sum, value) => sum + (value - mean) ** 2 / sorted.length, 0)
+    );
+    low = mean - 3 * deviation;
+    high = mean + 3 * deviation;
+  } else throw new Error('탐지 기준을 선택해 주세요.');
+  if (!Number.isFinite(low) || !Number.isFinite(high))
+    throw new Error('값의 범위가 너무 커서 이상값을 계산할 수 없습니다.');
+  const indices = numbers.flatMap((value, index) =>
+    value !== null && (value < low || value > high) ? [index] : []
+  );
+  return { numbers, low, high, indices };
+}
+
+export function getPreprocessingColumnSummary(table, column, criterion = 'iqr') {
+  const index = table.columns.indexOf(column);
+  if (index < 0) return null;
+  const missing = table.rows.filter(row => isMissingValue(row[index])).length;
+  const type = getPreprocessingColumnType(table, column);
+  try {
+    const outliers = detectPreprocessingOutliers(table, column, criterion);
+    return {
+      type,
+      total: table.rows.length,
+      missing,
+      outliers: outliers.indices.length,
+      low: outliers.low,
+      high: outliers.high,
+    };
+  } catch (error) {
+    return {
+      type,
+      total: table.rows.length,
+      missing,
+      outliers: null,
+      outlierReason: error.message,
+    };
+  }
 }
 
 function quantile(sorted, position) {
@@ -108,6 +253,24 @@ export function createPreprocessingTable(columns, rows) {
     rowIds: rows.map((_, index) => index),
     roles: {},
     types: {},
+    columnTypes: Object.fromEntries(
+      columns.map((column, index) => {
+        const detected = detectColumnType(
+          column,
+          rows.map(row => row[index])
+        );
+        return [
+          column,
+          detected.typeFamily === 'numeric'
+            ? detected.type === '정수'
+              ? 'integer'
+              : 'real'
+            : detected.typeFamily === 'categorical'
+              ? 'text'
+              : detected.typeFamily,
+        ];
+      })
+    ),
     markedCells: [],
     history: [],
   };
@@ -152,12 +315,14 @@ export function applyPreprocessingOperation(table, operation) {
       if (isMissingValue(row[columnIndex])) targets.add(index);
     });
     if (method === 'replace' || method === 'mean' || method === 'median') {
+      const targetType = getPreprocessingColumnType(table, column);
       let replacement = operation.value;
       if (method === 'replace') {
         if (isMissingValue(replacement)) throw new Error('대체할 값을 입력해 주세요.');
-        if (table.types[column])
-          replacement = convertPreprocessingValue(replacement, table.types[column]);
+        replacement = replacementValue(replacement, targetType);
       } else {
+        if (!['integer', 'real'].includes(targetType))
+          throw new Error('평균·중앙값 대체는 숫자 컬럼에서 사용할 수 있습니다.');
         const values = table.rows
           .map(row => row[columnIndex])
           .filter(value => !isMissingValue(value));
@@ -171,8 +336,7 @@ export function applyPreprocessingOperation(table, operation) {
             : quantile(sorted, 0.5);
         if (!Number.isFinite(replacement))
           throw new Error('대체 값을 계산할 수 없습니다. 값의 범위를 확인해 주세요.');
-        if (table.types[column])
-          replacement = convertPreprocessingValue(replacement, table.types[column]);
+        replacement = replacementValue(replacement, targetType);
       }
       targets.forEach(index => {
         next.rows[index][columnIndex] = replacement;
@@ -182,36 +346,12 @@ export function applyPreprocessingOperation(table, operation) {
     else detail = '결측 행 제거';
     affected = targets.size;
   } else if (kind === 'outlier') {
-    const numbers = table.rows.map(row =>
-      isMissingValue(row[columnIndex]) ? null : parseProfilingNumber(row[columnIndex])
+    const { numbers, low, high, indices } = detectPreprocessingOutliers(
+      table,
+      column,
+      operation.criterion
     );
-    if (
-      numbers.some(
-        (value, index) => value === null && !isMissingValue(table.rows[index][columnIndex])
-      )
-    )
-      throw new Error('이상값 탐지는 숫자 컬럼에서 사용할 수 있습니다.');
-    const sorted = numbers.filter(value => value !== null).sort((a, b) => a - b);
-    if (sorted.length < 4) throw new Error('이상값 탐지에는 숫자 값이 4개 이상 필요합니다.');
-    let low, high;
-    if (operation.criterion === 'iqr') {
-      const q1 = quantile(sorted, 0.25),
-        q3 = quantile(sorted, 0.75);
-      low = q1 - 1.5 * (q3 - q1);
-      high = q3 + 1.5 * (q3 - q1);
-    } else if (operation.criterion === 'zscore') {
-      const mean = sorted.reduce((sum, value) => sum + value / sorted.length, 0);
-      const deviation = Math.sqrt(
-        sorted.reduce((sum, value) => sum + (value - mean) ** 2 / sorted.length, 0)
-      );
-      low = mean - 3 * deviation;
-      high = mean + 3 * deviation;
-    } else throw new Error('탐지 기준을 선택해 주세요.');
-    if (!Number.isFinite(low) || !Number.isFinite(high))
-      throw new Error('값의 범위가 너무 커서 이상값을 계산할 수 없습니다.');
-    numbers.forEach((value, index) => {
-      if (value !== null && (value < low || value > high)) targets.add(index);
-    });
+    indices.forEach(index => targets.add(index));
     if (!['check', 'remove', 'cap'].includes(method)) throw new Error('처리 방법을 선택해 주세요.');
     if (method === 'cap') {
       targets.forEach(index => {
@@ -245,13 +385,16 @@ export function applyPreprocessingOperation(table, operation) {
     if (isMissingValue(operation.value)) throw new Error('조건 값을 입력해 주세요.');
     if (!filterOptions.some(item => item.value === operation.operator))
       throw new Error('필터 조건을 선택해 주세요.');
-    const numeric = ['gt', 'gte', 'lt', 'lte'].includes(operation.operator);
-    const target = numeric ? parseProfilingNumber(operation.value) : profilingText(operation.value);
-    if (numeric && target === null) throw new Error('비교 조건 값은 숫자로 입력해 주세요.');
+    const targetType = getPreprocessingColumnType(table, column);
+    if (!getPreprocessingFilterOptions(targetType).some(item => item.value === operation.operator))
+      throw new Error('대상 컬럼 유형에 사용할 수 없는 필터 조건입니다.');
+    const target = comparisonValue(operation.value, targetType);
     table.rows.forEach((row, index) => {
-      const value = numeric
-        ? parseProfilingNumber(row[columnIndex])
-        : profilingText(row[columnIndex]);
+      if (isMissingValue(row[columnIndex])) {
+        targets.add(index);
+        return;
+      }
+      const value = comparisonValue(row[columnIndex], targetType);
       const matches =
         value !== null &&
         {
@@ -282,7 +425,28 @@ export function applyPreprocessingOperation(table, operation) {
 }
 
 export function replayPreprocessing(columns, rows, operations = []) {
-  return operations.reduce(applyPreprocessingOperation, createPreprocessingTable(columns, rows));
+  return operations.reduce(
+    (table, operation, index) => {
+      try {
+        return applyPreprocessingOperation(table, operation);
+      } catch (error) {
+        throw new Error(
+          `${index + 1}번 작업 (${preprocessingTools.find(tool => tool.value === operation.kind)?.label ?? '전처리'}): ${error.message}`,
+          { cause: error }
+        );
+      }
+    },
+    createPreprocessingTable(columns, rows)
+  );
+}
+
+export function revisePreprocessingOperations(columns, rows, operations, index, replacement) {
+  if (!Number.isInteger(index) || index < 0 || index >= operations.length)
+    throw new Error('수정할 작업을 찾을 수 없습니다.');
+  const next = replacement
+    ? operations.map((operation, position) => (position === index ? replacement : operation))
+    : operations.filter((_, position) => position !== index);
+  return { operations: next, result: replayPreprocessing(columns, rows, next) };
 }
 
 export function createPreprocessingSettings(kind, column = '') {

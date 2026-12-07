@@ -1,3 +1,4 @@
+import { getMissionLinkageCompletion } from './missionLinkageState.js';
 import { getCurrentPreprocessingSession } from './missionPreprocessing.js';
 import { getCurrentGovernanceReview, isGovernanceReviewComplete } from './missionGovernance.js';
 import { getProfilingCompletion } from './missionReviewState.js';
@@ -47,6 +48,7 @@ export function getMissionPracticeState(mission, studentId, datasets, state) {
   const selectedId = Array.isArray(selection) ? selection[0] : selection;
   const selected = datasets.find(dataset => dataset.id === selectedId);
   const progress = selected ? getDatasetProgress(selected, studentId, mission.id, state) : null;
+  const linkage = getMissionLinkageCompletion(datasets, studentId, mission.id, state);
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
 
   return {
@@ -54,15 +56,19 @@ export function getMissionPracticeState(mission, studentId, datasets, state) {
     status: canPractice ? (selected ? 'inProgress' : 'notStarted') : mission.status,
     completedSteps: ['submitted', 'reviewed'].includes(mission.status)
       ? missionSteps.length
-      : (progress?.completedSteps ?? 0),
-    resumeDestination: selected
-      ? progress.completedSteps >= 3
-        ? 'linkage'
-        : progress.completedSteps >= 2
-          ? 'preprocessing'
-          : progress.completedSteps > 0
-            ? 'governance'
-            : 'profiling'
-      : 'dataset',
+      : linkage
+        ? 4
+        : (progress?.completedSteps ?? 0),
+    resumeDestination: linkage
+      ? 'linkageSettings'
+      : selected
+        ? progress.completedSteps >= 3
+          ? 'linkage'
+          : progress.completedSteps >= 2
+            ? 'preprocessing'
+            : progress.completedSteps > 0
+              ? 'governance'
+              : 'profiling'
+        : 'dataset',
   };
 }

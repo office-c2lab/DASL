@@ -1,3 +1,15 @@
+import {
+  createLinkageConfig,
+  runMissionLinkage,
+} from '../src/pages/student/missions/missionLinkageEngine.js';
+import {
+  getMissionLinkageKey,
+  getLinkageSourceSignature,
+  getCurrentLinkageRun,
+  getMissionLinkageCompletion,
+} from '../src/pages/student/missions/missionLinkageState.js';
+import { createPreprocessingTable } from '../src/pages/student/missions/missionPreprocessing.js';
+import { getMissionPracticeState } from '../src/pages/student/missions/missionProgress.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -166,4 +178,89 @@ test('selection persists across reload and submitted missions cannot modify it',
   assert.equal(selection(student).selected.length, 1);
   prepare(student, datasets[0], 'welfare-demand');
   assert.equal(state().selectLinkageDataset(student, 'welfare-demand', datasets[0], true), false);
+});
+
+function completedLinkage(student) {
+  const first = prepare(student, datasets[0]);
+  prepare(student, datasets[1]);
+  state().selectDataset(student, missionId, datasets[0].id);
+  datasets
+    .slice(0, 2)
+    .forEach(dataset => state().selectLinkageDataset(student, missionId, dataset, true));
+  const inputs = datasets.slice(0, 2).map(dataset => ({
+    ...createPreprocessingTable(columns, rows),
+    id: dataset.id,
+    name: dataset.id,
+    versionId: 'v1',
+    fingerprint: getLinkageDatasetReadiness(dataset, student, missionId, state()).fingerprint,
+  }));
+  const config = createLinkageConfig(inputs);
+  const sourceId = getLinkageSourceSignature(inputs);
+  const key = getMissionLinkageKey(student, missionId);
+  state().saveLinkageDraft(key, sourceId, config);
+  const run = {
+    id: `${student}-linkage-run`,
+    savedAt: '2026-12-07T01:00:00.000Z',
+    sourceId,
+    config,
+    sources: inputs.map(({ id, name }) => ({ id, name })),
+    result: runMissionLinkage(inputs, config),
+    status: 'success',
+    error: '',
+  };
+  assert.equal(state().saveLinkageRun(key, run), true);
+  return { key, run, inputs, first, config, sourceId };
+}
+
+test('successful linkage completes stage four; draft edits and changed preprocessing invalidate current completion', () => {
+  const student = 'linkage-completion';
+  const { key, run, first, config, sourceId } = completedLinkage(student);
+  const progress = () =>
+    getMissionPracticeState({ id: missionId, status: 'inProgress' }, student, datasets, state());
+  assert.equal(getCurrentLinkageRun(state(), key, sourceId).id, run.id);
+  assert.equal(progress().completedSteps, 4);
+  assert.equal(progress().resumeDestination, 'linkageSettings');
+  state().setLinkageTab(key, 'history');
+  assert.equal(progress().completedSteps, 4);
+  state().saveLinkageDraft(key, sourceId, { ...config, joinType: 'left' });
+  assert.equal(progress().completedSteps, 3);
+  state().saveLinkageDraft(key, sourceId, config);
+  assert.equal(progress().completedSteps, 4);
+  state().saveProfilingRun(first.key, { ...first.result, id: 'linkage-completion-equivalent' });
+  assert.equal(progress().completedSteps, 4);
+  state().beginPreprocessingEdit(first.key, first.sourceId);
+  assert.equal(getMissionLinkageCompletion(datasets, student, missionId, state()), null);
+  state().cancelPreprocessingEdit(first.key);
+  assert.equal(progress().completedSteps, 4);
+});
+
+test('history appends immutable successful and failed runs and survives reload', async () => {
+  const student = 'linkage-run-history';
+  const { key, run, sourceId, config } = completedLinkage(student);
+  const first = structuredClone(state().linkageRuns[key][0]);
+  const failed = {
+    ...run,
+    id: 'failed-linkage-run',
+    status: 'error',
+    result: null,
+    error: '조건 오류',
+    config: { ...config, joinType: 'invalid' },
+  };
+  state().saveLinkageRun(key, failed);
+  assert.equal(state().linkageRuns[key].length, 2);
+  assert.equal(state().linkageWorkspaces[key].activeRunId, run.id);
+  assert.equal(getCurrentLinkageRun(state(), key, sourceId), null);
+  assert.deepEqual(state().linkageRuns[key][0], first);
+  state().saveLinkageRun(key, { ...run, id: 'rerun-linkage-success' });
+  assert.equal(state().linkageRuns[key].length, 3);
+  assert.equal(getCurrentLinkageRun(state(), key, sourceId).id, 'rerun-linkage-success');
+  run.result.rows[0][1] = 99999;
+  assert.deepEqual(state().linkageRuns[key][0], first);
+  assert.equal(state().saveLinkageRun(key, { ...run, id: 'rerun-linkage-success' }), false);
+  const persisted = storage.get('dasl.studentMissionSelections');
+  useStudentMissionStore.setState({ linkageRuns: {}, linkageWorkspaces: {} });
+  storage.set('dasl.studentMissionSelections', persisted);
+  await useStudentMissionStore.persist.rehydrate();
+  assert.equal(state().linkageRuns[key].length, 3);
+  assert.equal(getCurrentLinkageRun(state(), key, sourceId).id, 'rerun-linkage-success');
 });

@@ -50,6 +50,52 @@ export function getSelectedDatasetIds(selection) {
 export const useStudentMissionStore = create(
   persist(
     (set, get) => ({
+      linkageWorkspaces: {},
+      linkageRuns: {},
+      saveLinkageDraft: (key, sourceId, config) =>
+        set(state => ({
+          linkageWorkspaces: {
+            ...state.linkageWorkspaces,
+            [key]: { ...state.linkageWorkspaces[key], sourceId, config: structuredClone(config) },
+          },
+        })),
+      setLinkageTab: (key, tab) => {
+        if (!['source', 'settings', 'result', 'history'].includes(tab)) return;
+        set(state => ({
+          linkageWorkspaces: {
+            ...state.linkageWorkspaces,
+            [key]: { ...state.linkageWorkspaces[key], tab },
+          },
+        }));
+      },
+      saveLinkageRun: (key, run) => {
+        if (
+          !run.id ||
+          !['success', 'error'].includes(run.status) ||
+          (run.status === 'success' && !run.result)
+        )
+          return false;
+        const state = get();
+        if (state.linkageRuns[key]?.some(item => item.id === run.id)) return false;
+        set({
+          linkageRuns: {
+            ...state.linkageRuns,
+            [key]: [...(state.linkageRuns[key] ?? []), structuredClone(run)],
+          },
+          linkageWorkspaces: {
+            ...state.linkageWorkspaces,
+            [key]: {
+              ...state.linkageWorkspaces[key],
+              sourceId: run.sourceId,
+              config: structuredClone(run.config),
+              activeRunId:
+                run.status === 'success' ? run.id : state.linkageWorkspaces[key]?.activeRunId,
+              tab: run.status === 'success' ? 'result' : 'settings',
+            },
+          },
+        });
+        return true;
+      },
       linkageSelections: {},
       selectLinkageDataset: (studentId, missionId, dataset, selected) => {
         const mission = studentMissions.find(item => item.id === missionId);

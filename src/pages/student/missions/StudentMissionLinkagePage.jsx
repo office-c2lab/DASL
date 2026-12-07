@@ -1,15 +1,83 @@
-import { Link2 } from 'lucide-react';
+import { useState } from 'react';
+import { Database } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import useMissionLinkageAccess from '../../../hooks/useMissionLinkageAccess';
 import StudentMissionActionBar from '../../../layout/StudentMissionActionBar';
-import { getStudentMissionDestination } from '../../../routes/studentMissionNavigation';
+import MissionDatasetSelectionCard from './MissionDatasetSelectionCard';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
+import { useStudentMissionStore } from '../../../stores/useStudentMissionStore';
 import { studentMissions } from './studentMissionData';
+import MissionDatasetPreviewDialog from './MissionDatasetPreviewDialog';
+
+function LinkageDatasetSelection({ mission }) {
+  const { entries, selected, canConfigure, studentId } = useMissionLinkageAccess(mission.id);
+  const selectDataset = useStudentMissionStore(state => state.selectLinkageDataset);
+  const [previewId, setPreviewId] = useState(null);
+  const preview = entries.find(entry => entry.dataset.id === previewId)?.dataset;
+  const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
+  return (
+    <section aria-labelledby="linkage-selection-title" className="space-y-5">
+      <h1 id="linkage-selection-title" className="sr-only">
+        연계 데이터셋 선택
+      </h1>
+      <fieldset className="min-w-0 space-y-3">
+        <legend className="sr-only">전처리가 완료된 데이터셋을 두 개 이상 선택하세요.</legend>
+        {entries.map(({ dataset, allowed, reason, selected: checked }) => {
+          const selectable = allowed && !readOnly;
+          return (
+            <MissionDatasetSelectionCard
+              key={dataset.id}
+              dataset={dataset}
+              id={`linkage-dataset-${dataset.id}`}
+              type="checkbox"
+              selected={checked}
+              selectable={selectable}
+              unavailable={!allowed}
+              status={allowed ? '연계 가능' : '전처리 미완료'}
+              statusClassName={allowed ? 'text-primary' : 'text-disabled'}
+              statusReason={reason}
+              onSelect={checked => selectDataset(studentId, mission.id, dataset, checked)}
+              onPreview={() => setPreviewId(dataset.id)}
+            />
+          );
+        })}
+        {!entries.length && (
+          <div className="rounded-2xl border border-border bg-surface py-16 text-center text-sm text-muted">
+            <Database size={28} className="mx-auto mb-3 text-disabled" aria-hidden="true" />
+            배정된 데이터셋이 없습니다.
+          </div>
+        )}
+      </fieldset>
+      <StudentMissionActionBar
+        missionId={mission.id}
+        current="linkage"
+        previous="preprocessing"
+        next={readOnly ? undefined : 'linkageSettings'}
+        nextDisabled={!canConfigure}
+        nextDisabledReason="전처리가 완료된 데이터셋을 두 개 이상 선택해 주세요."
+        summary={
+          <>
+            <span className="font-medium text-primary">{selected.length}개</span> 데이터셋 선택
+          </>
+        }
+      />
+      {preview && (
+        <MissionDatasetPreviewDialog
+          key={preview.id}
+          dataset={preview}
+          preprocessed
+          studentId={studentId}
+          missionId={mission.id}
+          onClose={() => setPreviewId(null)}
+        />
+      )}
+    </section>
+  );
+}
 
 export default function StudentMissionLinkagePage() {
   const { missionId } = useParams();
   const mission = studentMissions.find(item => item.id === missionId);
-  const access = useMissionLinkageAccess(missionId);
   if (!mission)
     return (
       <section className="rounded-2xl border border-border bg-surface p-5">
@@ -19,33 +87,5 @@ export default function StudentMissionLinkagePage() {
         </Link>
       </section>
     );
-  const previous = getStudentMissionDestination(mission.id, 'preprocessing');
-  return (
-    <section
-      aria-label="데이터 연계"
-      className="flex h-[calc(100dvh-6rem)] min-h-0 flex-col sm:h-[calc(100dvh-7.25rem)]"
-    >
-      <h1 className="sr-only">데이터 연계</h1>
-      <div
-        role="status"
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-auto rounded-2xl border border-border bg-surface p-5 text-center"
-      >
-        <Link2 size={28} className="shrink-0 text-disabled" aria-hidden="true" />
-        <p className="text-sm text-muted">
-          {access.allowed ? '데이터 연계 화면은 준비 중입니다.' : access.reason}
-        </p>
-        {!access.allowed && (
-          <Link to={previous.to} className={secondaryButtonClass}>
-            {previous.label}
-          </Link>
-        )}
-      </div>
-      <StudentMissionActionBar
-        missionId={mission.id}
-        current="linkage"
-        previous="preprocessing"
-        reserveClassName="h-0"
-      />
-    </section>
-  );
+  return <LinkageDatasetSelection key={mission.id} mission={mission} />;
 }

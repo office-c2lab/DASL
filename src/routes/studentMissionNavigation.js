@@ -14,6 +14,7 @@ export const studentMissionNavigation = {
   list: { label: '실습 미션 목록' },
   overview: { label: '미션 개요' },
   dataset: { label: '데이터 선택' },
+  linkageSettings: { label: '연계 설정', path: 'linkage/settings' },
   ...Object.fromEntries(
     studentMissionStepDestinations.map((destination, index) => [
       destination,
@@ -29,6 +30,6 @@ export function getStudentMissionDestination(missionId, destination) {
     to:
       destination === 'list'
         ? '/student/missions'
-        : `/student/missions/${encodeURIComponent(missionId)}/${destination}`,
+        : `/student/missions/${encodeURIComponent(missionId)}/${item.path ?? destination}`,
   };
 }

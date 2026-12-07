@@ -1,3 +1,6 @@
+import { getLinkageDatasetReadiness } from '../pages/student/missions/missionLinkage.js';
+import { getMissionDatasets } from '../pages/student/missions/studentMissionDatasetData.js';
+import { studentMissions } from '../pages/student/missions/studentMissionData.js';
 import {
   ANALYSIS_REVIEW_COLUMN,
   ANALYSIS_REVIEW_CHECK,
@@ -47,6 +50,30 @@ export function getSelectedDatasetIds(selection) {
 export const useStudentMissionStore = create(
   persist(
     (set, get) => ({
+      linkageSelections: {},
+      selectLinkageDataset: (studentId, missionId, dataset, selected) => {
+        const mission = studentMissions.find(item => item.id === missionId);
+        if (
+          !mission ||
+          !['notStarted', 'inProgress'].includes(mission.status) ||
+          !getMissionDatasets(missionId, [dataset]).length
+        )
+          return false;
+        const readiness = getLinkageDatasetReadiness(dataset, studentId, missionId, get());
+        if (selected && !readiness.allowed) return false;
+        set(state => {
+          const selection = { ...state.linkageSelections[studentId]?.[missionId] };
+          if (selected) selection[dataset.id] = readiness.fingerprint;
+          else delete selection[dataset.id];
+          return {
+            linkageSelections: {
+              ...state.linkageSelections,
+              [studentId]: { ...state.linkageSelections[studentId], [missionId]: selection },
+            },
+          };
+        });
+        return true;
+      },
       preprocessingSessions: {},
       savePreprocessingSession: (key, session) =>
         set(state => {

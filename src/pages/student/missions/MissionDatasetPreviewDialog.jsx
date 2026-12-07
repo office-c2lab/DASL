@@ -1,18 +1,47 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { X } from 'lucide-react';
 import ModalPortal from '../../../components/dialogs/ModalPortal';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
-import DatasetPreview from '../../admin/datasets/DatasetPreview';
+import useDatasetTable from '../../../hooks/useDatasetTable';
+import { useStudentMissionStore } from '../../../stores/useStudentMissionStore';
+import { getCurrentPreprocessingSession, replayPreprocessing } from './missionPreprocessing';
+import { getMissionDatasetKey } from './missionProfiling';
+import { getLinkageDatasetReadiness } from './missionLinkage';
+import MissionSourceData from './MissionSourceData';
 
-export default function MissionDatasetPreviewDialog({ dataset, onClose }) {
+export default function MissionDatasetPreviewDialog({
+  dataset,
+  studentId,
+  missionId,
+  onClose,
+  preprocessed = false,
+}) {
   const ref = useRef(null);
   const titleId = useId();
+  const source = useDatasetTable(dataset);
+  const state = useStudentMissionStore();
+  const readiness = preprocessed
+    ? getLinkageDatasetReadiness(dataset, studentId, missionId, state)
+    : { allowed: false };
+  const session = getCurrentPreprocessingSession(
+    dataset,
+    getMissionDatasetKey(studentId, missionId, dataset.id),
+    state
+  );
+  const operations = readiness.allowed ? session.operations : null;
+  const preview = useMemo(() => {
+    if (!operations || source.loading || source.error) return source;
+    try {
+      return { ...source, ...replayPreprocessing(source.columns, source.rows, operations) };
+    } catch (error) {
+      return { ...source, error: error.message };
+    }
+  }, [operations, source]);
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
     return () => dialog.close();
   }, []);
-
   return (
     <ModalPortal>
       <dialog
@@ -26,7 +55,7 @@ export default function MissionDatasetPreviewDialog({ dataset, onClose }) {
       >
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4">
           <h2 id={titleId} className="text-base font-semibold">
-            {dataset.name} 미리보기
+            {dataset.name} {readiness.allowed ? '전처리 결과' : '원본'} 미리보기
           </h2>
           <button
             type="button"
@@ -37,8 +66,8 @@ export default function MissionDatasetPreviewDialog({ dataset, onClose }) {
             <X size={20} aria-hidden="true" />
           </button>
         </header>
-        <div className="min-h-0 overflow-y-auto p-5">
-          <DatasetPreview dataset={dataset} />
+        <div className="flex min-h-0 flex-1 flex-col overflow-auto p-5">
+          <MissionSourceData datasetName={dataset.name} source={preview} />
         </div>
         <footer className="flex shrink-0 justify-end border-t border-border px-5 py-3">
           <button type="button" onClick={onClose} className={secondaryButtonClass}>

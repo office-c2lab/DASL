@@ -11,6 +11,7 @@ export default function StudentMissionActionBar({
   nextDisabled = false,
   nextDisabledReason,
   reserveClassName,
+  summary,
 }) {
   const page = getStudentMissionDestination(missionId, current);
   const back = previous && getStudentMissionDestination(missionId, previous);
@@ -20,10 +21,23 @@ export default function StudentMissionActionBar({
 
   return (
     <PageActionBar label={`${page.label} 작업`} reserveClassName={reserveClassName} fullWidth>
-      {back && (
-        <Link to={back.to} className={`${secondaryButtonClass} mr-auto`}>
-          {back.label}
-        </Link>
+      {summary ? (
+        <div className="mr-auto flex flex-wrap items-center gap-4">
+          {back && (
+            <Link to={back.to} className={secondaryButtonClass}>
+              {back.label}
+            </Link>
+          )}
+          <p aria-live="polite" aria-atomic="true" className="text-xs text-muted">
+            {summary}
+          </p>
+        </div>
+      ) : (
+        back && (
+          <Link to={back.to} className={`${secondaryButtonClass} mr-auto`}>
+            {back.label}
+          </Link>
+        )
       )}
       {forward &&
         (nextDisabled ? (

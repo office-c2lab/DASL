@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Database } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import StudentMissionActionBar from '../../../layout/StudentMissionActionBar';
-import SelectionCheckbox from '../../../components/forms/SelectionCheckbox';
+import MissionDatasetSelectionCard from './MissionDatasetSelectionCard';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import {
@@ -28,6 +28,7 @@ function DatasetSelection({ mission }) {
   const qualityReviewDraftBank = useStudentMissionStore(state => state.qualityReviewDraftBank);
   const profilingReviews = useStudentMissionStore(state => state.profilingReviews);
   const qualityIssues = useStudentMissionStore(state => state.qualityIssues);
+  const preprocessingSessions = useStudentMissionStore(state => state.preprocessingSessions);
   const governanceReviews = useStudentMissionStore(state => state.governanceReviews);
   const [previewId, setPreviewId] = useState(null);
   const datasets = useMissionDatasets(mission.id);
@@ -52,73 +53,22 @@ function DatasetSelection({ mission }) {
             profilingReviews,
             qualityIssues,
             governanceReviews,
+            preprocessingSessions,
           });
           return (
-            <article
+            <MissionDatasetSelectionCard
               key={dataset.id}
-              className={`relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-xl border bg-surface p-4 transition-colors duration-150 motion-reduce:transition-none sm:p-5 ${selectedIds.includes(dataset.id) ? 'border-primary' : 'border-border'} ${canPractice ? 'hover:bg-background' : ''}`}
-            >
-              {canPractice && (
-                <label
-                  htmlFor={`dataset-${dataset.id}`}
-                  className="absolute inset-0 z-10 cursor-pointer rounded-xl"
-                >
-                  <span className="sr-only">{dataset.name} 선택</span>
-                </label>
-              )}
-              <SelectionCheckbox
-                type="radio"
-                id={`dataset-${dataset.id}`}
-                aria-labelledby={`dataset-${dataset.id}-title`}
-                aria-describedby={`dataset-${dataset.id}-description`}
-                name={`mission-dataset-${mission.id}`}
-                value={dataset.id}
-                checked={selectedIds.includes(dataset.id)}
-                disabled={!canPractice}
-                onChange={() => selectDataset(studentId, mission.id, dataset.id)}
-                className="z-20 col-start-1 row-start-1"
-              />
-              <div className="col-start-2 row-start-1 min-w-0">
-                <span className="flex items-start justify-between gap-3 text-xs leading-5">
-                  <span className="text-muted">
-                    {dataset.category} · {dataset.fileFormat}
-                  </span>
-                  <span
-                    aria-label={`${progress.totalSteps}단계 중 ${progress.completedSteps}단계 완료`}
-                    className={`shrink-0 font-semibold tabular-nums ${progress.completedSteps > 0 ? 'text-primary' : 'text-muted'}`}
-                  >
-                    {progress.completedSteps}/{progress.totalSteps}
-                  </span>
-                </span>
-                <span
-                  id={`dataset-${dataset.id}-title`}
-                  className="mt-1 block text-sm leading-6 font-semibold text-text"
-                >
-                  {dataset.name}
-                </span>
-                <span
-                  id={`dataset-${dataset.id}-description`}
-                  className="mt-1 block text-sm leading-5 break-keep text-muted"
-                >
-                  {dataset.description}
-                </span>
-              </div>
-              <div className="col-start-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <p className="text-xs leading-5 whitespace-nowrap text-muted tabular-nums">
-                  {dataset.rowCount.toLocaleString('ko-KR')}행 · {dataset.columnCount}열 · v
-                  {dataset.version}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setPreviewId(dataset.id)}
-                  aria-label={`${dataset.name} 미리보기`}
-                  aria-haspopup="dialog"
-                  className="relative z-20 ml-auto inline-flex h-8 min-w-20 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-surface px-3 text-sm text-muted transition-colors hover:bg-soft-blue hover:text-primary"
-                >
-                  미리보기
-                </button>
-              </div>
-            </article>
+              dataset={dataset}
+              id={`dataset-${dataset.id}`}
+              name={`mission-dataset-${mission.id}`}
+              selected={selectedIds.includes(dataset.id)}
+              selectable={canPractice}
+              status={`${progress.completedSteps}/${progress.totalSteps}`}
+              statusLabel={`${progress.totalSteps}단계 중 ${progress.completedSteps}단계 완료`}
+              statusClassName={progress.completedSteps > 0 ? 'text-primary' : 'text-muted'}
+              onSelect={() => selectDataset(studentId, mission.id, dataset.id)}
+              onPreview={() => setPreviewId(dataset.id)}
+            />
           );
         })}
         {!datasets.length && (

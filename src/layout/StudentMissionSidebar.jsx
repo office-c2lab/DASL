@@ -104,7 +104,7 @@ export default function StudentMissionSidebar({ mission }) {
                 ) : index < 4 ? (
                   <NavLink
                     to={page.to}
-                    end
+                    end={destination !== 'linkage'}
                     title={label}
                     aria-label={label}
                     className={({ isActive }) =>

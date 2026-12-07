@@ -31,7 +31,7 @@ test('seven mission steps have distinct preprocessing and linkage destinations a
     const item = getStudentMissionDestination('test mission', destination);
     assert.equal(item.label, missionSteps[index]);
     assert.equal(item.to, `/student/missions/test%20mission/${destination}`);
-    assert.equal(isWideMissionPage(item.to), true);
+    assert.equal(isWideMissionPage(item.to), destination !== 'linkage');
   });
   assert.equal(
     studentMissions.every(mission => mission.totalSteps === 7),
@@ -46,4 +46,13 @@ test('submitted and reviewed mission summaries retain all seven completed steps'
     assert.equal(mission.completedSteps, 7);
     assert.equal(getMissionPracticeState(mission, 'student', [], {}).completedSteps, 7);
   }
+});
+
+test('linkage selection uses the dataset selection layout while linkage settings use the wide layout', () => {
+  assert.equal(isWideMissionPage('/student/missions/public-facilities/dataset'), false);
+  assert.equal(isWideMissionPage('/student/missions/public-facilities/linkage'), false);
+  const settings = getStudentMissionDestination('public-facilities', 'linkageSettings');
+  assert.equal(settings.to, '/student/missions/public-facilities/linkage/settings');
+  assert.equal(settings.label, '연계 설정');
+  assert.equal(isWideMissionPage(settings.to), true);
 });

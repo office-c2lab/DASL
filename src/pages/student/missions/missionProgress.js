@@ -52,13 +52,17 @@ export function getMissionPracticeState(mission, studentId, datasets, state) {
   return {
     ...mission,
     status: canPractice ? (selected ? 'inProgress' : 'notStarted') : mission.status,
-    completedSteps: progress?.completedSteps ?? 0,
+    completedSteps: ['submitted', 'reviewed'].includes(mission.status)
+      ? missionSteps.length
+      : (progress?.completedSteps ?? 0),
     resumeDestination: selected
-      ? progress.completedSteps >= 2
-        ? 'preprocessing'
-        : progress.completedSteps > 0
-          ? 'governance'
-          : 'profiling'
+      ? progress.completedSteps >= 3
+        ? 'linkage'
+        : progress.completedSteps >= 2
+          ? 'preprocessing'
+          : progress.completedSteps > 0
+            ? 'governance'
+            : 'profiling'
       : 'dataset',
   };
 }

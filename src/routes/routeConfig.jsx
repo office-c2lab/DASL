@@ -1,3 +1,4 @@
+import StudentMissionLinkagePage from '../pages/student/missions/StudentMissionLinkagePage';
 import StudentMissionPreprocessingPage from '../pages/student/missions/StudentMissionPreprocessingPage';
 import StudentMissionGovernancePage from '../pages/student/missions/StudentMissionGovernancePage';
 import { Navigate } from 'react-router-dom';
@@ -73,12 +74,14 @@ function createRoleRoutes(role, LoginPage) {
                   path: 'missions/:missionId/preprocessing',
                   element: <StudentMissionPreprocessingPage />,
                 },
+                { path: 'missions/:missionId/linkage', element: <StudentMissionLinkagePage /> },
                 ...[
                   'overview',
                   'dataset',
                   'profiling',
                   'governance',
                   'preprocessing',
+                  'linkage',
                   'analysis',
                   'visualization',
                   'submission',

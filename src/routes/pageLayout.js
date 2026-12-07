@@ -1,5 +1,5 @@
 export function isWideMissionPage(pathname) {
-  return /^\/student\/missions\/[^/]+\/(profiling|governance|preprocessing|analysis|visualization|submission)(?:\/|$)/.test(
+  return /^\/student\/missions\/[^/]+\/(profiling|governance|preprocessing|linkage|analysis|visualization|submission)(?:\/|$)/.test(
     pathname
   );
 }

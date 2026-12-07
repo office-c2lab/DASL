@@ -1,16 +1,20 @@
 import useMissionPreprocessingAccess from '../hooks/useMissionPreprocessingAccess';
-import { getStudentMissionDestination } from '../routes/studentMissionNavigation';
+import useMissionLinkageAccess from '../hooks/useMissionLinkageAccess';
+import {
+  getStudentMissionDestination,
+  studentMissionStepDestinations,
+} from '../routes/studentMissionNavigation';
 import useMissionGovernanceAccess from '../hooks/useMissionGovernanceAccess';
 import { ArrowLeft, ClipboardList, Database } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import { toast } from 'sonner';
-import { missionSteps } from '../pages/student/missions/studentMissionData';
 
 export default function StudentMissionSidebar({ mission }) {
   const overview = getStudentMissionDestination(mission.id, 'overview');
   const dataset = getStudentMissionDestination(mission.id, 'dataset');
   const list = getStudentMissionDestination(mission.id, 'list');
   const preprocessingAccess = useMissionPreprocessingAccess(mission.id);
+  const linkageAccess = useMissionLinkageAccess(mission.id);
   const governanceAccess = useMissionGovernanceAccess(mission.id);
   return (
     <nav aria-label="현재 미션 실습 메뉴" className="sidebar-nav flex flex-col gap-3 px-4">
@@ -18,7 +22,7 @@ export default function StudentMissionSidebar({ mission }) {
         to={list.to}
         title={list.label}
         aria-label="실습 미션 목록으로 돌아가기"
-        className="sidebar-item flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-xs text-muted hover:bg-background hover:text-primary"
+        className="sidebar-item flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm text-muted hover:bg-background hover:text-primary"
       >
         <ArrowLeft size={16} className="shrink-0" aria-hidden="true" />
         <span className="sidebar-label whitespace-nowrap">{list.label}</span>
@@ -40,7 +44,7 @@ export default function StudentMissionSidebar({ mission }) {
         title={overview.label}
         aria-label={overview.label}
         className={({ isActive }) =>
-          `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-xs font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
+          `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
         }
       >
         <ClipboardList size={16} className="shrink-0" aria-hidden="true" />
@@ -55,7 +59,7 @@ export default function StudentMissionSidebar({ mission }) {
           title={dataset.label}
           aria-label={dataset.label}
           className={({ isActive }) =>
-            `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-xs font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
+            `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
           }
         >
           <Database size={16} className="shrink-0" aria-hidden="true" />
@@ -63,13 +67,20 @@ export default function StudentMissionSidebar({ mission }) {
         </NavLink>
 
         <ol className="mt-1 flex flex-col gap-1">
-          {missionSteps.map((step, index) => {
+          {studentMissionStepDestinations.map((destination, index) => {
+            const page = getStudentMissionDestination(mission.id, destination);
+            const step = page.label;
+            const access = {
+              governance: governanceAccess,
+              preprocessing: preprocessingAccess,
+              linkage: linkageAccess,
+            }[destination];
             const label = `${index + 1}단계 ${step}`;
             const content = (
               <>
                 <span
                   aria-hidden="true"
-                  className="flex size-4 shrink-0 items-center justify-center rounded-full border border-border text-[10px] tabular-nums"
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-xs tabular-nums"
                 >
                   {index + 1}
                 </span>
@@ -77,28 +88,22 @@ export default function StudentMissionSidebar({ mission }) {
               </>
             );
             const itemClass =
-              'sidebar-item flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-xs transition-colors';
+              'sidebar-item flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors';
             return (
               <li key={step}>
-                {(index === 1 && !governanceAccess.allowed) ||
-                (index === 2 && !preprocessingAccess.allowed) ? (
+                {access && !access.allowed ? (
                   <button
                     type="button"
                     disabled
-                    title={index === 1 ? governanceAccess.reason : preprocessingAccess.reason}
-                    aria-label={`${label}: ${index === 1 ? governanceAccess.reason : preprocessingAccess.reason}`}
+                    title={access.reason}
+                    aria-label={`${label}: ${access.reason}`}
                     className={`${itemClass} cursor-not-allowed text-disabled`}
                   >
                     {content}
                   </button>
-                ) : index < 3 ? (
+                ) : index < 4 ? (
                   <NavLink
-                    to={
-                      getStudentMissionDestination(
-                        mission.id,
-                        ['profiling', 'governance', 'preprocessing'][index]
-                      ).to
-                    }
+                    to={page.to}
                     end
                     title={label}
                     aria-label={label}

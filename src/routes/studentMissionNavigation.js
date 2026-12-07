@@ -1,12 +1,25 @@
-import { missionSteps } from '../pages/student/missions/studentMissionData';
+import { missionSteps } from '../pages/student/missions/studentMissionData.js';
+
+export const studentMissionStepDestinations = [
+  'profiling',
+  'governance',
+  'preprocessing',
+  'linkage',
+  'analysis',
+  'visualization',
+  'submission',
+];
 
 export const studentMissionNavigation = {
   list: { label: '실습 미션 목록' },
   overview: { label: '미션 개요' },
   dataset: { label: '데이터 선택' },
-  profiling: { label: missionSteps[0] },
-  governance: { label: missionSteps[1] },
-  preprocessing: { label: missionSteps[2] },
+  ...Object.fromEntries(
+    studentMissionStepDestinations.map((destination, index) => [
+      destination,
+      { label: missionSteps[index] },
+    ])
+  ),
 };
 
 export function getStudentMissionDestination(missionId, destination) {

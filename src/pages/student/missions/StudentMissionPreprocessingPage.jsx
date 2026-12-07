@@ -202,6 +202,13 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
         missionId={mission.id}
         current="preprocessing"
         previous="governance"
+        next="linkage"
+        nextDisabled={!completed || unavailable || Boolean(replay.error)}
+        nextDisabledReason={
+          source.loading
+            ? '원본 데이터를 불러오는 중입니다.'
+            : sourceError || replay.error || '전처리 결과를 저장해 주세요.'
+        }
         reserveClassName="h-0"
       />
     </div>

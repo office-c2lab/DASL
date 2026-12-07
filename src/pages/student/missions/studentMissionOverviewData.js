@@ -79,14 +79,14 @@ export function getMissionOverview(mission) {
     goals: [
       '활용 데이터의 구조 및 품질 문제 파악',
       '데이터 민감도 분류 및 활용 가능 범위 판단',
-      '미션 목적에 맞는 데이터 전처리 및 분석 수행',
+      '미션 목적에 맞는 데이터 전처리·연계·분석 수행',
       '분석 결과 시각화 및 개선 방안 도출',
     ],
     ...missionContexts[mission.id],
     instructions: studentMissionInstructions[mission.id] ?? [],
     deliverables: [
       { title: '데이터 품질 및 보안성 판단 결과', description: '품질 점검 및 민감도 분류' },
-      { title: '분석 조건 및 수행 내역', description: '전처리 및 분석 이력' },
+      { title: '분석 조건 및 수행 내역', description: '전처리·연계·분석 이력' },
       { title: '사용자 정의 대시보드', description: '차트 및 데이터 시각화' },
       { title: '최종 분석 보고서', description: '분석 결과와 주요 시사점' },
     ],

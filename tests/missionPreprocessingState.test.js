@@ -5,7 +5,10 @@ import {
   runMissionProfiling,
 } from '../src/pages/student/missions/missionProfiling.js';
 import { getAnalysisReviewTarget } from '../src/pages/student/missions/missionReviewScope.js';
-import { getDatasetProgress } from '../src/pages/student/missions/missionProgress.js';
+import {
+  getDatasetProgress,
+  getMissionPracticeState,
+} from '../src/pages/student/missions/missionProgress.js';
 import {
   getPreprocessingSourceId,
   getCurrentPreprocessingSession,
@@ -241,4 +244,24 @@ test('reset history persists, can be undone after saving, and cancellation resto
   );
   assert.equal(undone.result.roles.지역, 'dimension');
   assert.equal(undone.result.history.length, 2);
+});
+
+test('preprocessing completes step three and unlocks only the separate linkage stage', () => {
+  const student = 'separate-stages-student';
+  const { key, sourceId } = setup(student);
+  const progress = () => getDatasetProgress(dataset, student, 'mission', store());
+  const resume = () =>
+    getMissionPracticeState({ id: 'mission', status: 'inProgress' }, student, [dataset], store())
+      .resumeDestination;
+  assert.equal(progress().completedSteps, 3);
+  assert.equal(progress().totalSteps, 7);
+  assert.equal(progress().nextStep, '데이터 연계');
+  assert.equal(resume(), 'linkage');
+  store().beginPreprocessingEdit(key, sourceId);
+  assert.equal(progress().completedSteps, 2);
+  assert.equal(progress().nextStep, '데이터 전처리');
+  assert.equal(resume(), 'preprocessing');
+  store().cancelPreprocessingEdit(key);
+  assert.equal(progress().completedSteps, 3);
+  assert.equal(resume(), 'linkage');
 });

@@ -107,6 +107,7 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                     <CustomDropdown
                       ariaLabel={`${input.name} ${index + 1}번 집계 함수`}
                       value={metric.fn}
+                      placeholder="집계 함수 선택"
                       selectedLabel={metric.fn ? linkageFunctionLabel(metric.fn) : undefined}
                       options={linkageAggregateOptions.map(option => ({
                         ...option,
@@ -128,6 +129,7 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                     <CustomDropdown
                       ariaLabel={`${input.name} ${index + 1}번 집계 컬럼`}
                       value={metric.column}
+                      placeholder="대상 컬럼 선택"
                       options={[
                         { value: '__rows__', label: '전체 행' },
                         ...input.columns.map(column => ({
@@ -161,12 +163,13 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                     <input
                       aria-label={`${input.name} ${index + 1}번 결과 컬럼명`}
                       value={metric.alias}
+                      placeholder="결과 컬럼명 입력"
                       maxLength={100}
                       disabled={disabled}
                       onChange={event =>
                         update(input.id, index, { alias: event.target.value, aliasEdited: true })
                       }
-                      className="h-9 min-w-32 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-text focus:border-primary focus:outline-2 focus:outline-primary/20 disabled:bg-background"
+                      className="h-9 min-w-32 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-text placeholder:text-disabled focus:border-primary focus:outline-2 focus:outline-primary/20 disabled:bg-background"
                     />
                     <button
                       type="button"

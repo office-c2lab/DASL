@@ -20,7 +20,7 @@ export default function MissionPreprocessingPreview({
   editing,
   editingOperation,
   onCancelEdit,
-  onRevertOperation,
+  onToggleOperation,
   sourceChanged,
 }) {
   const [showChanges, setShowChanges] = useState(true);
@@ -77,7 +77,10 @@ export default function MissionPreprocessingPreview({
                 <div key={label} className="min-w-0 rounded-lg bg-background p-3">
                   <dt className="text-xs text-muted">{label}</dt>
                   <dd className="mt-2 text-sm font-semibold text-text tabular-nums">
-                    {before.toLocaleString()} → {after.toLocaleString()}
+                    {before.toLocaleString()} →{' '}
+                    <span className={before !== after ? 'text-primary' : undefined}>
+                      {after.toLocaleString()}
+                    </span>
                   </dd>
                 </div>
               ))}
@@ -93,14 +96,13 @@ export default function MissionPreprocessingPreview({
                 <MissionPreprocessingHistory
                   history={result.history}
                   disabled={disabled || completed || editingOperation}
-                  onRevert={onRevertOperation}
+                  onToggle={onToggleOperation}
                 />
               </div>
             </div>
           ) : (
             <>
-              <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3 text-xs text-muted">
-                <p>전처리된 데이터 · {rows.length.toLocaleString()}행</p>
+              <div className="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-3 text-xs text-muted">
                 {tab === 'result' && (
                   <label className="flex cursor-pointer items-center gap-2">
                     <input

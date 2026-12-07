@@ -424,14 +424,53 @@ export function applyPreprocessingOperation(table, operation) {
   };
 }
 
+function getPreprocessingTool(kind) {
+  return kind === 'reset'
+    ? { label: '원본으로 초기화' }
+    : preprocessingTools.find(tool => tool.value === kind);
+}
+
 export function replayPreprocessing(columns, rows, operations = []) {
   return operations.reduce(
     (table, operation, index) => {
       try {
+        if (operation.reverted) {
+          const tool = getPreprocessingTool(operation.kind);
+          if (!tool) throw new Error('전처리 작업을 찾을 수 없습니다.');
+          return {
+            ...table,
+            history: [
+              ...table.history,
+              {
+                ...operation,
+                label: tool.label,
+                detail: operation.revertedDetail ?? '',
+                affected: 0,
+                rowCount: table.rows.length,
+              },
+            ],
+          };
+        }
+        if (operation.kind === 'reset') {
+          const original = createPreprocessingTable(columns, rows);
+          return {
+            ...original,
+            history: [
+              ...table.history,
+              {
+                ...operation,
+                label: getPreprocessingTool('reset').label,
+                detail: '원본 데이터 복원',
+                affected: original.rows.length,
+                rowCount: original.rows.length,
+              },
+            ],
+          };
+        }
         return applyPreprocessingOperation(table, operation);
       } catch (error) {
         throw new Error(
-          `${index + 1}번 작업 (${preprocessingTools.find(tool => tool.value === operation.kind)?.label ?? '전처리'}): ${error.message}`,
+          `${index + 1}번 작업 (${getPreprocessingTool(operation.kind)?.label ?? '전처리'}): ${error.message}`,
           { cause: error }
         );
       }
@@ -446,6 +485,25 @@ export function revisePreprocessingOperations(columns, rows, operations, index, 
   const next = replacement
     ? operations.map((operation, position) => (position === index ? replacement : operation))
     : operations.filter((_, position) => position !== index);
+  return { operations: next, result: replayPreprocessing(columns, rows, next) };
+}
+
+export function togglePreprocessingOperation(columns, rows, operations, index) {
+  if (!Number.isInteger(index) || index < 0 || index >= operations.length)
+    throw new Error('되돌리거나 다시 실행할 작업을 찾을 수 없습니다.');
+  const operation = operations[index];
+  const reverted = !operation.reverted;
+  const detail = reverted
+    ? replayPreprocessing(columns, rows, operations).history[index].detail
+    : operation.revertedDetail;
+  const next = operations.map((item, position) =>
+    position === index ? { ...item, reverted, revertedDetail: detail } : item
+  );
+  return { operations: next, result: replayPreprocessing(columns, rows, next) };
+}
+
+export function resetPreprocessingOperations(columns, rows, operations) {
+  const next = [...operations, { kind: 'reset', column: '__all__' }];
   return { operations: next, result: replayPreprocessing(columns, rows, next) };
 }
 

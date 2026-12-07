@@ -9,6 +9,8 @@ import { getDatasetProgress } from '../src/pages/student/missions/missionProgres
 import {
   getPreprocessingSourceId,
   getCurrentPreprocessingSession,
+  togglePreprocessingOperation,
+  resetPreprocessingOperations,
 } from '../src/pages/student/missions/missionPreprocessing.js';
 
 const storage = new Map();
@@ -162,4 +164,81 @@ test('governance registration appends immutable before/after snapshots; drafts a
   storage.set('dasl.studentMissionSelections', persisted);
   await useStudentMissionStore.persist.rehydrate();
   assert.deepEqual(store().governanceDecisionHistory[key], history);
+});
+
+test('undo and redo state survives reload, save and cancellation', async () => {
+  const { key, sourceId, operations, progress } = setup('undo-redo-student');
+  store().beginPreprocessingEdit(key, sourceId);
+  const undone = togglePreprocessingOperation(columns, rows, operations, 0);
+  store().savePreprocessingSession(key, {
+    sourceId,
+    operations: undone.operations,
+    completed: false,
+  });
+  assert.equal(progress(), 2);
+  const persisted = storage.get('dasl.studentMissionSelections');
+  useStudentMissionStore.setState({ preprocessingSessions: {} });
+  storage.set('dasl.studentMissionSelections', persisted);
+  await useStudentMissionStore.persist.rehydrate();
+  assert.equal(store().preprocessingSessions[key].operations[0].reverted, true);
+  store().cancelPreprocessingEdit(key);
+  assert.deepEqual(store().preprocessingSessions[key].operations, operations);
+  assert.equal(progress(), 3);
+  store().beginPreprocessingEdit(key, sourceId);
+  store().savePreprocessingSession(key, {
+    sourceId,
+    operations: undone.operations,
+    completed: true,
+  });
+  assert.equal(progress(), 3);
+  store().beginPreprocessingEdit(key, sourceId);
+  const redone = togglePreprocessingOperation(
+    columns,
+    rows,
+    store().preprocessingSessions[key].operations,
+    0
+  );
+  store().savePreprocessingSession(key, {
+    sourceId,
+    operations: redone.operations,
+    completed: true,
+  });
+  assert.equal(store().preprocessingSessions[key].operations[0].reverted, false);
+  assert.equal(progress(), 3);
+});
+
+test('reset history persists, can be undone after saving, and cancellation restores the registered state', async () => {
+  const { key, sourceId, operations, progress } = setup('reset-student');
+  store().beginPreprocessingEdit(key, sourceId);
+  const reset = resetPreprocessingOperations(columns, rows, operations);
+  store().savePreprocessingSession(key, {
+    sourceId,
+    operations: reset.operations,
+    completed: false,
+  });
+  assert.equal(progress(), 2);
+  const persisted = storage.get('dasl.studentMissionSelections');
+  useStudentMissionStore.setState({ preprocessingSessions: {} });
+  storage.set('dasl.studentMissionSelections', persisted);
+  await useStudentMissionStore.persist.rehydrate();
+  assert.equal(store().preprocessingSessions[key].operations.length, 2);
+  assert.equal(store().preprocessingSessions[key].operations[1].kind, 'reset');
+  store().cancelPreprocessingEdit(key);
+  assert.deepEqual(store().preprocessingSessions[key].operations, operations);
+  assert.equal(progress(), 3);
+  store().beginPreprocessingEdit(key, sourceId);
+  store().savePreprocessingSession(key, {
+    sourceId,
+    operations: reset.operations,
+    completed: true,
+  });
+  store().beginPreprocessingEdit(key, sourceId);
+  const undone = togglePreprocessingOperation(
+    columns,
+    rows,
+    store().preprocessingSessions[key].operations,
+    1
+  );
+  assert.equal(undone.result.roles.지역, 'dimension');
+  assert.equal(undone.result.history.length, 2);
 });

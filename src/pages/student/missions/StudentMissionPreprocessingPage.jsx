@@ -1,3 +1,4 @@
+import ConfirmDialog from '../../../components/dialogs/ConfirmDialog';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -12,6 +13,8 @@ import { getMissionDatasetKey } from './missionProfiling';
 import {
   getCurrentPreprocessingSession,
   revisePreprocessingOperations,
+  togglePreprocessingOperation,
+  resetPreprocessingOperations,
   getPreprocessingSourceId,
   replayPreprocessing,
   createPreprocessingSettings,
@@ -37,6 +40,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
   );
   const [tab, setTab] = useState('result');
   const [error, setError] = useState('');
+  const [resetOpen, setResetOpen] = useState(false);
   const editing = Boolean(session?.editing);
   const editor = session?.editor;
   const settings = editor?.settings ?? newSettings;
@@ -90,7 +94,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
       save(nextOperations);
       setTab('result');
       const last = next.history[editingOperation ? editor.index : next.history.length - 1];
-      toast.message(`${last.label} 적용 · ${last.affected}개 처리·확인`);
+      toast.info(`${last.label} 적용 · ${last.affected}개 처리·확인`);
     } catch (cause) {
       setError(cause.message);
     }
@@ -139,19 +143,23 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
               store.cancelPreprocessingEdit(key);
               setError('');
             }}
-            onRevertOperation={index => {
+            onToggleOperation={index => {
               if (unavailable || completed || editingOperation) return;
               try {
-                const next = revisePreprocessingOperations(
+                const next = togglePreprocessingOperation(
                   source.columns,
                   source.rows,
                   operations,
                   index
                 );
                 save(next.operations);
-                toast.message(`${index + 1}번 작업을 되돌렸습니다.`);
+                toast.info(
+                  `${index + 1}번 작업을 ${operations[index].reverted ? '다시 실행했습니다' : '되돌렸습니다'}.`
+                );
               } catch (cause) {
-                setError(`작업을 되돌릴 수 없습니다. ${cause.message}`);
+                setError(
+                  `${operations[index]?.reverted ? '다시 실행' : '되돌리기'}에 실패했습니다. ${cause.message}`
+                );
               }
             }}
             disabled={unavailable}
@@ -160,22 +168,36 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
               if (unavailable || replay.error || editingOperation || !replay.result.rows.length)
                 return;
               save(operations, true);
-              toast.message('전처리 결과를 저장했습니다.');
+              toast.info('전처리 결과를 저장했습니다.');
             }}
             onEdit={() => store.beginPreprocessingEdit(key, sourceId)}
             onReset={() => {
-              if (
-                !unavailable &&
-                !completed &&
-                window.confirm('모든 전처리 작업을 취소하고 원본으로 초기화할까요?')
-              ) {
-                save([]);
-                setTab('result');
-              }
+              if (!unavailable && !completed && !editingOperation) setResetOpen(true);
             }}
           />
         )}
       </div>
+      {resetOpen && (
+        <ConfirmDialog
+          title="원본으로 초기화"
+          description="데이터를 원본으로 초기화하시겠습니까? 기존 작업 이력은 유지되며 초기화 작업이 이력에 추가됩니다."
+          confirmLabel="초기화"
+          disabled={unavailable || completed || editingOperation}
+          onCancel={() => setResetOpen(false)}
+          onConfirm={() => {
+            if (unavailable || completed || editingOperation) return;
+            setResetOpen(false);
+            try {
+              const next = resetPreprocessingOperations(source.columns, source.rows, operations);
+              save(next.operations);
+              setTab('result');
+              toast.info('원본으로 초기화했습니다. 작업 이력은 유지됩니다.');
+            } catch (cause) {
+              setError(cause.message);
+            }
+          }}
+        />
+      )}
       <StudentMissionActionBar
         missionId={mission.id}
         current="preprocessing"

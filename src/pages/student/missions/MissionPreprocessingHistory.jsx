@@ -1,6 +1,7 @@
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, RotateCw } from 'lucide-react';
 
 function getOutcome(item) {
+  if (item.kind === 'reset') return '원본 복원';
   const count = item.affected.toLocaleString();
   if (item.kind === 'role') return `${count}개 컬럼 설정`;
   if (item.kind === 'filter') return `${count}행 제외`;
@@ -12,7 +13,7 @@ function getOutcome(item) {
   return `${count}개 중복 행 확인`;
 }
 
-export default function MissionPreprocessingHistory({ history, disabled, onRevert }) {
+export default function MissionPreprocessingHistory({ history, disabled, onToggle }) {
   if (!history.length)
     return <p className="py-14 text-center text-sm text-muted">적용한 전처리 작업이 없습니다.</p>;
 
@@ -44,7 +45,10 @@ export default function MissionPreprocessingHistory({ history, disabled, onRever
         {history.map((item, index) => (
           <tr key={index} className="align-top hover:bg-background">
             <td className="px-3 py-4 text-muted tabular-nums">{index + 1}</td>
-            <th scope="row" className="px-3 py-4 font-semibold break-keep text-text">
+            <th
+              scope="row"
+              className={`px-3 py-4 font-semibold break-keep ${item.reverted ? 'text-muted' : 'text-text'}`}
+            >
               {item.label}
             </th>
             <td className="px-3 py-4 break-words text-text">
@@ -52,7 +56,7 @@ export default function MissionPreprocessingHistory({ history, disabled, onRever
             </td>
             <td className="px-3 py-4 leading-5 whitespace-nowrap text-muted">{item.detail}</td>
             <td className="w-px min-w-36 py-4 pr-2 pl-3 text-left leading-5 font-medium whitespace-nowrap text-primary tabular-nums">
-              {getOutcome(item)}
+              {item.reverted ? <span className="text-muted">되돌린 작업</span> : getOutcome(item)}
             </td>
             <td className="min-w-36 py-4 pr-3 pl-2 text-left leading-5 whitespace-nowrap text-muted tabular-nums">
               남은 데이터 {item.rowCount.toLocaleString()}행
@@ -60,13 +64,17 @@ export default function MissionPreprocessingHistory({ history, disabled, onRever
             <td className="px-2 py-3">
               <button
                 type="button"
-                aria-label={`${index + 1}번 작업 되돌리기`}
-                onClick={() => onRevert(index)}
+                aria-label={`${index + 1}번 작업 ${item.reverted ? '다시 실행' : '되돌리기'}`}
+                onClick={() => onToggle(index)}
                 disabled={disabled}
                 className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-primary hover:bg-soft-blue focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"
               >
-                <RotateCcw size={15} aria-hidden="true" />
-                되돌리기
+                {item.reverted ? (
+                  <RotateCw size={15} aria-hidden="true" />
+                ) : (
+                  <RotateCcw size={15} aria-hidden="true" />
+                )}
+                {item.reverted ? '다시 실행' : '되돌리기'}
               </button>
             </td>
           </tr>

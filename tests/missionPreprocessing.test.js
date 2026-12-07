@@ -10,6 +10,8 @@ import {
   getCurrentPreprocessingSession,
   getPreprocessingColumnSummary,
   revisePreprocessingOperations,
+  togglePreprocessingOperation,
+  resetPreprocessingOperations,
 } from '../src/pages/student/missions/missionPreprocessing.js';
 
 const columns = ['지역', '기준연도', '인구', '비고'];
@@ -262,4 +264,110 @@ test('current-session lookup supports old execution-based signatures without dis
   const session = { sourceId: JSON.stringify(signature), operations: [], completed: true };
   state.preprocessingSessions = { key: session };
   assert.equal(getCurrentPreprocessingSession(dataset, 'key', state), session);
+});
+
+test('undo keeps the command in history and redo restores its original position and exact results', () => {
+  const operations = [
+    { kind: 'type', column: '기준연도', type: 'integer' },
+    { kind: 'missing', column: '비고', method: 'replace', value: '해당 없음' },
+    { kind: 'filter', column: '인구', operator: 'gte', value: '11' },
+  ];
+  const original = replayPreprocessing(columns, rows, operations);
+  const undone = togglePreprocessingOperation(columns, rows, operations, 1);
+  assert.equal(undone.operations.length, 3);
+  assert.equal(undone.operations[1].reverted, true);
+  assert.equal(undone.result.history[1].reverted, true);
+  assert.equal(countMissingValues(columns, undone.result.rows), 1);
+  assert.deepEqual(undone.result.rowIds, original.rowIds);
+  assert.equal(operations[1].reverted, undefined);
+  const persisted = JSON.parse(JSON.stringify(undone.operations));
+  const redone = togglePreprocessingOperation(columns, rows, persisted, 1);
+  assert.equal(redone.operations[1].reverted, false);
+  assert.deepEqual(redone.result.rows, original.rows);
+  assert.deepEqual(redone.result.rowIds, original.rowIds);
+  assert.equal(redone.result.history[1].detail, original.history[1].detail);
+});
+
+test('multiple undo/redo commands survive appended operations and replay in their original order', () => {
+  let operations = [
+    { kind: 'missing', column: '비고', method: 'replace', value: '대체' },
+    { kind: 'filter', column: '지역', operator: 'ne', value: 'B' },
+  ];
+  operations = togglePreprocessingOperation(columns, rows, operations, 0).operations;
+  operations = togglePreprocessingOperation(columns, rows, operations, 1).operations;
+  let result = replayPreprocessing(columns, rows, operations);
+  assert.equal(result.history.length, 2);
+  assert.equal(result.rows.length, rows.length);
+  assert.equal(countMissingValues(columns, result.rows), 2);
+  operations.push({ kind: 'role', column: '지역', role: 'dimension' });
+  operations = togglePreprocessingOperation(columns, rows, operations, 1).operations;
+  result = togglePreprocessingOperation(columns, rows, operations, 0).result;
+  assert.equal(result.rows.length, rows.length - 1);
+  assert.equal(result.roles.지역, 'dimension');
+  assert.equal(countMissingValues(columns, result.rows), 0);
+});
+
+test('failed undo or redo leaves the saved command sequence intact', () => {
+  const operations = [
+    { kind: 'type', column: '인구', type: 'text' },
+    { kind: 'filter', column: '인구', operator: 'contains', value: '1' },
+  ];
+  const snapshot = JSON.stringify(operations);
+  assert.throws(() => togglePreprocessingOperation(columns, rows, operations, 0), /사용할 수 없는/);
+  assert.equal(JSON.stringify(operations), snapshot);
+  const pending = [
+    { kind: 'type', column: '인구', type: 'text', reverted: true },
+    { kind: 'missing', column: '인구', method: 'mean' },
+  ];
+  const pendingSnapshot = JSON.stringify(pending);
+  assert.throws(() => togglePreprocessingOperation(columns, rows, pending, 0), /숫자 컬럼/);
+  assert.equal(JSON.stringify(pending), pendingSnapshot);
+});
+
+test('reset restores source rows, types and roles without removing any history entries', () => {
+  const operations = [
+    { kind: 'role', column: '지역', role: 'dimension' },
+    { kind: 'type', column: '기준연도', type: 'integer' },
+    { kind: 'missing', column: '비고', method: 'replace', value: '대체' },
+    { kind: 'filter', column: '지역', operator: 'ne', value: 'A' },
+  ];
+  const before = JSON.stringify(operations);
+  const reset = resetPreprocessingOperations(columns, rows, operations);
+  assert.equal(reset.operations.length, 5);
+  assert.equal(reset.result.history.length, 5);
+  assert.equal(reset.result.history.at(-1).kind, 'reset');
+  assert.equal(reset.result.history.at(-1).label, '원본으로 초기화');
+  assert.deepEqual(reset.result.rows, initial().rows);
+  assert.deepEqual(reset.result.rowIds, initial().rowIds);
+  assert.deepEqual(reset.result.roles, {});
+  assert.deepEqual(reset.result.types, {});
+  assert.deepEqual(reset.result.markedCells, []);
+  assert.equal(JSON.stringify(operations), before);
+});
+
+test('reset can be undone and reapplied after reloading the stored command sequence', () => {
+  const operations = [{ kind: 'missing', column: '비고', method: 'replace', value: '대체' }];
+  const expected = replayPreprocessing(columns, rows, operations);
+  const reset = resetPreprocessingOperations(columns, rows, operations);
+  const reloaded = JSON.parse(JSON.stringify(reset.operations));
+  const undone = togglePreprocessingOperation(columns, rows, reloaded, 1);
+  assert.deepEqual(undone.result.rows, expected.rows);
+  assert.equal(undone.result.history[1].reverted, true);
+  const redone = togglePreprocessingOperation(columns, rows, undone.operations, 1);
+  assert.deepEqual(redone.result.rows, initial().rows);
+  assert.equal(redone.result.history.length, 2);
+});
+
+test('new operations start from source after reset and repeated resets retain the full history', () => {
+  const operations = [{ kind: 'filter', column: '지역', operator: 'eq', value: '없는 지역' }];
+  assert.equal(replayPreprocessing(columns, rows, operations).rows.length, 0);
+  const reset = resetPreprocessingOperations(columns, rows, operations);
+  const next = [...reset.operations, { kind: 'missing', column: '비고', method: 'remove' }];
+  assert.equal(replayPreprocessing(columns, rows, next).rows.length, 4);
+  const secondReset = resetPreprocessingOperations(columns, rows, next);
+  assert.equal(secondReset.result.rows.length, 6);
+  assert.equal(secondReset.result.history.length, 4);
+  assert.equal(secondReset.result.history.filter(item => item.kind === 'reset').length, 2);
+  const undoSecondReset = togglePreprocessingOperation(columns, rows, secondReset.operations, 3);
+  assert.equal(undoSecondReset.result.rows.length, 4);
 });

@@ -75,8 +75,8 @@ export default function MissionPreprocessingPreview({
                 ['결측값', missingBefore, missingAfter],
               ].map(([label, before, after]) => (
                 <div key={label} className="min-w-0 rounded-lg bg-background p-3">
-                  <dt className="text-xs text-muted">{label}</dt>
-                  <dd className="mt-2 text-sm font-semibold text-text tabular-nums">
+                  <dt className="text-sm text-muted">{label}</dt>
+                  <dd className="mt-2 text-xl font-semibold text-text tabular-nums">
                     {before.toLocaleString()} →{' '}
                     <span className={before !== after ? 'text-primary' : undefined}>
                       {after.toLocaleString()}
@@ -220,7 +220,7 @@ export default function MissionPreprocessingPreview({
               type="button"
               onClick={onEdit}
               disabled={disabled}
-              className="min-h-9 cursor-pointer rounded-lg bg-primary px-4 text-xs font-semibold text-surface hover:bg-deep-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
+              className="min-h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
             >
               전처리 수정
             </button>
@@ -229,7 +229,7 @@ export default function MissionPreprocessingPreview({
               type="button"
               onClick={onComplete}
               disabled={disabled || editingOperation || !result.rows.length}
-              className="min-h-9 cursor-pointer rounded-lg bg-primary px-4 text-xs font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
+              className="min-h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
             >
               {editing ? '수정 사항 저장' : '전처리 결과 저장'}
             </button>

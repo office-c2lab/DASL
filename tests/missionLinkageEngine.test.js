@@ -6,6 +6,7 @@ import {
   runMissionLinkage,
   changeLinkageBase,
   getLinkageBasicStatistics,
+  getLinkageFunctionSql,
 } from '../src/pages/student/missions/missionLinkageEngine.js';
 const input = (id, columns, rows) => ({
   ...createPreprocessingTable(columns, rows),
@@ -206,4 +207,71 @@ test('basic statistics respect identifier types and empty inner results remain v
   assert.equal(stats[1].mean, 10);
   const other = input('b', ['식별코드', '값'], [['002', 20]]);
   assert.equal(runMissionLinkage([a, other], createLinkageConfig([a, other])).rows.length, 0);
+});
+
+test('COUNT DISTINCT excludes missing values and deduplicates according to the column type', () => {
+  const repeated = input(
+    'facilities',
+    ['지역', '시설명'],
+    [
+      ['A', '도서관'],
+      ['A', '도서관'],
+      ['A', ''],
+      ['A', null],
+    ]
+  );
+  const c = config();
+  c.aggregations.facilities[0].fn = 'countDistinct';
+  const result = runMissionLinkage([population, repeated], c);
+  assert.deepEqual(result.rows, [['A', 30, 1]]);
+  assert.equal(result.columnTypes['시설 수'], 'integer');
+  assert.equal(getLinkageFunctionSql('countDistinct'), 'COUNT DISTINCT');
+  const groupedNumbers = input(
+    'population',
+    ['지역', '인구'],
+    [
+      ['A', '1,000'],
+      ['A', '1000.0'],
+    ]
+  );
+  c.aggregations.population[0].fn = 'countDistinct';
+  assert.equal(runMissionLinkage([groupedNumbers, repeated], c).rows[0][1], 1);
+  const codes = input(
+    'population',
+    ['지역', '식별코드'],
+    [
+      ['A', '001'],
+      ['A', '1'],
+      ['A', '001'],
+    ]
+  );
+  c.aggregations.population[0].column = '식별코드';
+  assert.equal(runMissionLinkage([codes, repeated], c).rows[0][1], 2);
+  const missing = input(
+    'facilities',
+    ['지역', '시설명'],
+    [
+      ['A', null],
+      ['A', ''],
+    ]
+  );
+  assert.equal(
+    runMissionLinkage([population, missing], {
+      ...config(),
+      aggregations: { ...config().aggregations, facilities: c.aggregations.facilities },
+    }).rows[0][2],
+    0
+  );
+});
+
+test('COUNT DISTINCT requires an actual column while COUNT supports whole-row counts', () => {
+  const c = config();
+  c.aggregations.facilities[0] = {
+    ...c.aggregations.facilities[0],
+    column: '__rows__',
+    fn: 'countDistinct',
+  };
+  assert.throws(() => runMissionLinkage([population, facilities], c), /집계 컬럼/);
+  c.aggregations.facilities[0].fn = 'count';
+  assert.equal(runMissionLinkage([population, facilities], c).rows[0][2], 2);
 });

@@ -3,7 +3,7 @@ import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 
 const cellText = value => (value instanceof Date ? value.toISOString() : String(value ?? ''));
 
-export default function MissionSourceData({ datasetName, source }) {
+export default function MissionSourceData({ datasetName, source, dataLabel = '원본 데이터' }) {
   if (source.loading)
     return (
       <div
@@ -15,7 +15,7 @@ export default function MissionSourceData({ datasetName, source }) {
           aria-hidden="true"
           className="animate-spin motion-reduce:animate-none"
         />
-        원본 데이터를 불러오는 중입니다.
+        {dataLabel}를 불러오는 중입니다.
       </div>
     );
   if (source.error)
@@ -35,11 +35,13 @@ export default function MissionSourceData({ datasetName, source }) {
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div
         tabIndex={0}
-        aria-label={`${datasetName} 원본 데이터 스크롤 영역`}
+        aria-label={`${datasetName} ${dataLabel} 스크롤 영역`}
         className="min-h-0 flex-1 overflow-auto overscroll-contain"
       >
         <table className="w-max min-w-full text-left text-sm">
-          <caption className="sr-only">{datasetName} 원본 데이터</caption>
+          <caption className="sr-only">
+            {datasetName} {dataLabel}
+          </caption>
           <thead className="sticky top-0 z-10 bg-background text-xs text-muted">
             <tr>
               <th

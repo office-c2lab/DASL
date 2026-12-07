@@ -4,10 +4,12 @@ import {
   convertPreprocessingValue,
 } from './missionPreprocessing.js';
 import { parseProfilingNumber, profilingText } from '../../../services/profiling/profilingTypes.js';
+import { areLinkageTypesCompatible } from './missionLinkageColumns.js';
 
 export const linkageAggregateOptions = [
   { value: 'sum', label: '합계 (SUM)' },
   { value: 'count', label: '개수 (COUNT)' },
+  { value: 'countDistinct', label: '고유값 개수 (COUNT DISTINCT)' },
   { value: 'avg', label: '평균 (AVG)' },
   { value: 'min', label: '최솟값 (MIN)' },
   { value: 'max', label: '최댓값 (MAX)' },
@@ -26,13 +28,13 @@ export const linkageJoinOptions = [
     description: '일치하는 값이 없어도 기준 데이터는 유지합니다.',
   },
 ];
+export const getLinkageFunctionSql = fn =>
+  fn === 'countDistinct' ? 'COUNT DISTINCT' : fn.toUpperCase();
 export const linkageFunctionLabel = fn =>
   linkageAggregateOptions.find(option => option.value === fn)?.label ?? fn;
 export const linkageJoinLabel = type =>
   linkageJoinOptions.find(option => option.value === type)?.label ?? type;
 const numeric = type => ['integer', 'real'].includes(type);
-const family = type =>
-  numeric(type) ? 'numeric' : ['text', 'identifier'].includes(type) ? 'text' : type;
 
 export function createLinkageConfig(inputs) {
   const [base, ...targets] = inputs;
@@ -150,9 +152,9 @@ export function validateLinkageConfig(inputs, config) {
       const type = getPreprocessingColumnType(input, column);
       if (type === 'mixed')
         throw new Error(`${column}: 혼합 유형은 데이터 유형을 통일한 후 연계해 주세요.`);
-      if (type !== 'empty') types.push(family(type));
+      types.push(type);
     }
-    if (new Set(types).size > 1)
+    if (!areLinkageTypesCompatible(types))
       throw new Error(`${key.baseColumn}: 양쪽 연계 기준 컬럼의 데이터 유형을 맞춰 주세요.`);
   }
   for (const input of inputs) {
@@ -172,7 +174,10 @@ export function validateLinkageConfig(inputs, config) {
           : !input.columns.includes(metric.column)
       )
         throw new Error(`${input.name}: 집계 컬럼을 선택해 주세요.`);
-      if (metric.fn !== 'count' && !numeric(getPreprocessingColumnType(input, metric.column)))
+      if (
+        !['count', 'countDistinct'].includes(metric.fn) &&
+        !numeric(getPreprocessingColumnType(input, metric.column))
+      )
         throw new Error(
           `${input.name}: ${linkageFunctionLabel(metric.fn)}는 숫자 컬럼에서 사용할 수 있습니다.`
         );
@@ -186,9 +191,17 @@ export function validateLinkageConfig(inputs, config) {
   return { base, ordered: [base, ...inputs.filter(input => input.id !== base.id)] };
 }
 
-function aggregate(values, fn) {
+function aggregate(values, fn, type) {
   const present = values.filter(value => !isMissingValue(value));
   if (fn === 'count') return present.length;
+  if (fn === 'countDistinct')
+    return new Set(
+      present.map(value =>
+        JSON.stringify(
+          type === 'mixed' ? [typeof value, profilingText(value)] : keyValue(value, type)
+        )
+      )
+    ).size;
   if (!present.length) return null;
   const numbers = present.map(parseProfilingNumber);
   if (numbers.includes(null)) throw new Error('집계 대상에 숫자로 변환할 수 없는 값이 있습니다.');
@@ -230,7 +243,11 @@ export function runMissionLinkage(inputs, config) {
     });
     for (const group of groups.values())
       group.aggregates = metrics.map((metric, index) =>
-        aggregate(group.metricValues[index], metric.fn)
+        aggregate(
+          group.metricValues[index],
+          metric.fn,
+          getPreprocessingColumnType(input, metric.column)
+        )
       );
     return { input, keyColumns, groups, metrics };
   });
@@ -265,7 +282,7 @@ export function runMissionLinkage(inputs, config) {
       ...grouped.flatMap(({ input, metrics }) =>
         metrics.map(metric => [
           metric.alias.trim(),
-          metric.fn === 'count'
+          ['count', 'countDistinct'].includes(metric.fn)
             ? 'integer'
             : metric.fn === 'avg'
               ? 'real'

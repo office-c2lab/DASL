@@ -7,7 +7,6 @@ import useMissionLinkageTables from '../../../hooks/useMissionLinkageTables';
 import { useStudentMissionStore } from '../../../stores/useStudentMissionStore';
 import StudentMissionActionBar from '../../../layout/StudentMissionActionBar';
 import { getStudentMissionDestination } from '../../../routes/studentMissionNavigation';
-import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import { studentMissions } from './studentMissionData';
 import { createLinkageConfig, runMissionLinkage } from './missionLinkageEngine';
 import { getMissionLinkageKey, getCurrentLinkageRun } from './missionLinkageState';
@@ -90,7 +89,7 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
           className="flex shrink-0 gap-3 overflow-x-auto border-b border-border whitespace-nowrap sm:gap-5"
         >
           {[
-            ['source', '원본 데이터'],
+            ['source', '연계 대상 데이터'],
             ['settings', '연계 설정'],
             ['result', '연계 결과'],
             ['history', '작업 이력'],
@@ -145,13 +144,9 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
               setTab('settings');
             }}
             onRun={execute}
-            onReset={() => {
-              change(defaults);
-              setTab('settings');
-            }}
           />
         )}
-        {(tab === 'settings' || tab === 'result' || error) && (
+        {(tab === 'settings' || error) && (
           <footer className="mt-4 flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
             {(error || (tab === 'settings' && preview.error)) && (
               <p
@@ -161,7 +156,7 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
                 {error || preview.error}
               </p>
             )}
-            {tab === 'settings' ? (
+            {tab === 'settings' && (
               <button
                 type="button"
                 disabled={readOnly}
@@ -170,15 +165,7 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
               >
                 연계 실행
               </button>
-            ) : tab === 'result' && !readOnly ? (
-              <button
-                type="button"
-                onClick={() => setTab('settings')}
-                className={secondaryButtonClass}
-              >
-                조건 수정
-              </button>
-            ) : null}
+            )}
           </footer>
         )}
       </section>
@@ -200,6 +187,7 @@ function LinkageWorkspace({ mission, access }) {
         <div className="flex min-h-0 flex-1 rounded-2xl border border-border bg-surface p-5">
           <MissionSourceData
             datasetName="연계 데이터셋"
+            dataLabel="연계 대상 데이터"
             source={{ loading: tables.loading, error: tables.error, retry: tables.retry }}
           />
         </div>

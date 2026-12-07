@@ -1,22 +1,18 @@
+import MissionLinkageAggregations from './MissionLinkageAggregations';
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, X } from 'lucide-react';
+import { Equal, Link2, Plus, X } from 'lucide-react';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import SelectionCheckbox from '../../../components/forms/SelectionCheckbox';
 import { getStudentMissionDestination } from '../../../routes/studentMissionNavigation';
-import { getPreprocessingColumnType, getPreprocessingTypeLabel } from './missionPreprocessing';
-import {
-  changeLinkageBase,
-  linkageAggregateOptions,
-  linkageJoinOptions,
-} from './missionLinkageEngine';
+import { changeLinkageBase, linkageJoinOptions } from './missionLinkageEngine';
+import { getLinkageColumnOptions, updateLinkageKeyColumn } from './missionLinkageColumns';
 
 const sectionClass = 'space-y-4 border-b border-border py-5';
 const titleClass = 'text-sm font-semibold text-text';
-const addClass =
-  'inline-flex min-h-8 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs text-primary hover:bg-soft-blue disabled:cursor-not-allowed disabled:text-disabled';
-function Field({ label, children }) {
+function Field({ label, children, className = '' }) {
   return (
-    <div className="space-y-2">
+    <div className={`space-y-2 ${className}`}>
       <p className="text-xs text-muted">{label}</p>
       {children}
     </div>
@@ -32,31 +28,9 @@ export default function MissionLinkageSettings({
   preview,
 }) {
   const base = inputs.find(input => input.id === config.baseDatasetId) ?? inputs[0];
-  const gridClass =
-    inputs.length > 2 ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'grid gap-3 sm:grid-cols-2';
   const ordered = [base, ...inputs.filter(input => input.id !== base.id)];
   function updateKey(index, id, column) {
-    onChange({
-      ...config,
-      keys: config.keys.map((key, position) =>
-        position !== index
-          ? key
-          : id === base.id
-            ? { ...key, baseColumn: column }
-            : { ...key, targets: { ...key.targets, [id]: column } }
-      ),
-    });
-  }
-  function updateMetric(id, index, changes) {
-    onChange({
-      ...config,
-      aggregations: {
-        ...config.aggregations,
-        [id]: config.aggregations[id].map((metric, position) =>
-          position === index ? { ...metric, ...changes } : metric
-        ),
-      },
-    });
+    onChange(updateLinkageKeyColumn(inputs, config, index, id, column));
   }
   return (
     <div>
@@ -70,61 +44,73 @@ export default function MissionLinkageSettings({
             데이터셋 변경
           </Link>
         </div>
-        <div className={gridClass}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
           {ordered.map((input, index) => (
-            <div key={input.id} className="min-w-0 rounded-xl border border-border p-4">
-              <p className="text-xs text-muted">
-                {index === 0 ? '기준 데이터셋' : '연계 대상 데이터셋'}
-              </p>
-              {index === 0 ? (
-                <div className="mt-2">
-                  <CustomDropdown
-                    ariaLabel="기준 데이터셋"
-                    value={base.id}
-                    options={inputs.map(item => ({ value: item.id, label: item.name }))}
-                    onChange={id => onChange(changeLinkageBase(config, id))}
-                    disabled={disabled}
-                    floating
-                  />
+            <Fragment key={input.id}>
+              {index > 0 && (
+                <div className="flex shrink-0 items-center justify-center" aria-hidden="true">
+                  <Link2 size={18} className="text-disabled" />
                 </div>
-              ) : (
-                <p className="mt-2 text-sm font-medium text-text">{input.name}</p>
               )}
-              <p className="mt-2 text-xs text-muted tabular-nums">
-                {input.rows.length.toLocaleString()}행 · {input.columns.length}열
-              </p>
-              <p className="mt-3 border-t border-border pt-3 text-xs text-primary">
-                데이터 전처리 완료
-              </p>
-            </div>
+              <div className="min-w-0 flex-1 rounded-xl bg-background p-3">
+                <p className="text-sm text-muted">
+                  {index === 0 ? '기준 데이터셋' : '연계 대상 데이터셋'} ·{' '}
+                  {String.fromCharCode(65 + index)}
+                </p>
+                {index === 0 ? (
+                  <div className="mt-2">
+                    <CustomDropdown
+                      ariaLabel="기준 데이터셋"
+                      value={base.id}
+                      options={inputs.map(item => ({ value: item.id, label: item.name }))}
+                      onChange={id => onChange(changeLinkageBase(config, id))}
+                      disabled={disabled}
+                      className="[&>button]:h-10 [&>button]:rounded-full [&>button]:bg-surface"
+                      floating
+                    />
+                  </div>
+                ) : (
+                  <p
+                    title={input.name}
+                    className="mt-2 flex h-10 items-center rounded-lg border border-border bg-surface px-3 text-sm text-text"
+                  >
+                    <span className="truncate">{input.name}</span>
+                  </p>
+                )}
+                <p className="mt-2 text-xs text-muted tabular-nums">
+                  {input.rows.length.toLocaleString()}행 · {input.columns.length}열
+                </p>
+              </div>
+            </Fragment>
           ))}
         </div>
       </section>
-      <section className={sectionClass} aria-label="연계 기준">
+      <section className={sectionClass} aria-label="연결 기준">
         <div className="flex items-center justify-between gap-3">
-          <h2 className={titleClass}>연계 기준</h2>
+          <h2 className={titleClass}>연결 기준</h2>
           <button
             type="button"
             disabled={disabled}
-            className={addClass}
+            className="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs text-muted hover:bg-background hover:text-text disabled:cursor-not-allowed disabled:text-disabled"
             onClick={() => {
-              const column =
-                base.columns.find(name => !config.keys.some(key => key.baseColumn === name)) ?? '';
-              onChange({
+              const next = {
                 ...config,
                 keys: [
                   ...config.keys,
                   {
                     id: crypto.randomUUID(),
-                    baseColumn: column,
-                    targets: Object.fromEntries(
-                      ordered
-                        .slice(1)
-                        .map(input => [input.id, input.columns.includes(column) ? column : ''])
-                    ),
+                    baseColumn: '',
+                    targets: {},
                   },
                 ],
-              });
+              };
+              const index = next.keys.length - 1;
+              const column = getLinkageColumnOptions(inputs, next, index, base.id).find(
+                option => !option.disabled
+              )?.value;
+              onChange(
+                column ? updateLinkageKeyColumn(inputs, next, index, base.id, column) : next
+              );
             }}
           >
             <Plus size={14} aria-hidden="true" />
@@ -133,36 +119,37 @@ export default function MissionLinkageSettings({
         </div>
         {config.keys.map((key, index) => (
           <div key={key.id} className="flex items-end gap-2">
-            <div className={`${gridClass} min-w-0 flex-1`}>
-              {ordered.map(input => {
+            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-end">
+              {ordered.map((input, inputIndex) => {
                 const column = input.id === base.id ? key.baseColumn : key.targets[input.id];
                 return (
-                  <Field
-                    key={input.id}
-                    label={
-                      <span className="flex flex-wrap justify-between gap-2">
-                        <span>{input.name}</span>
-                        <span>
-                          {getPreprocessingTypeLabel(getPreprocessingColumnType(input, column))}
-                        </span>
+                  <Fragment key={input.id}>
+                    {inputIndex > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="flex h-6 shrink-0 items-center justify-center text-muted sm:h-10"
+                      >
+                        <Equal size={14} />
                       </span>
-                    }
-                  >
-                    <CustomDropdown
-                      ariaLabel={`${index + 1}번 연계 기준 ${input.name}`}
-                      value={column}
-                      options={input.columns.map(name => ({ value: name, label: name }))}
-                      onChange={value => updateKey(index, input.id, value)}
-                      disabled={disabled}
-                      floating
-                    />
-                  </Field>
+                    )}
+                    <Field label={input.name} className="min-w-0 flex-1">
+                      <CustomDropdown
+                        ariaLabel={`${index + 1}번 연결 기준 ${input.name}`}
+                        value={column}
+                        options={getLinkageColumnOptions(inputs, config, index, input.id)}
+                        onChange={value => updateKey(index, input.id, value)}
+                        disabled={disabled}
+                        className="[&>button]:h-10 [&>button]:rounded-full [&>button]:bg-surface"
+                        floating
+                      />
+                    </Field>
+                  </Fragment>
                 );
               })}
             </div>
             <button
               type="button"
-              aria-label={`${index + 1}번 연계 기준 삭제`}
+              aria-label={`${index + 1}번 연결 기준 삭제`}
               disabled={disabled || config.keys.length === 1}
               onClick={() =>
                 onChange({
@@ -170,135 +157,19 @@ export default function MissionLinkageSettings({
                   keys: config.keys.filter((_, position) => position !== index),
                 })
               }
-              className="mb-2 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-background disabled:cursor-not-allowed disabled:text-disabled"
+              className="flex h-10 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-background disabled:cursor-not-allowed disabled:text-disabled"
             >
               <X size={16} aria-hidden="true" />
             </button>
           </div>
         ))}
       </section>
-      <section className={sectionClass} aria-label="집계 조건">
-        <h2 className={titleClass}>집계 조건</h2>
-        <div className={`${gridClass} items-start`}>
-          {ordered.map(input => (
-            <section key={input.id} className="min-w-0 rounded-xl border border-border p-4">
-              <h3 className="border-b border-border pb-3 text-sm font-medium text-text">
-                {input.name}
-              </h3>
-              <div className="divide-y divide-border">
-                {config.aggregations[input.id].map((metric, index) => (
-                  <div
-                    key={metric.id}
-                    role="group"
-                    aria-label={`${input.name} ${index + 1}번 집계 조건`}
-                    className="space-y-3 py-4"
-                  >
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs text-muted">집계 {index + 1}</p>
-                      <button
-                        type="button"
-                        aria-label={`${input.name} ${index + 1}번 집계 삭제`}
-                        disabled={disabled || config.aggregations[input.id].length === 1}
-                        onClick={() =>
-                          onChange({
-                            ...config,
-                            aggregations: {
-                              ...config.aggregations,
-                              [input.id]: config.aggregations[input.id].filter(
-                                (_, position) => position !== index
-                              ),
-                            },
-                          })
-                        }
-                        className="flex size-6 cursor-pointer items-center justify-center rounded text-muted hover:bg-background disabled:cursor-not-allowed disabled:text-disabled"
-                      >
-                        <X size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                    <Field label="집계 컬럼">
-                      <CustomDropdown
-                        ariaLabel={`${input.name} ${index + 1}번 집계 컬럼`}
-                        value={metric.column}
-                        options={[
-                          { value: '__rows__', label: '전체 행' },
-                          ...input.columns.map(column => ({ value: column, label: column })),
-                        ]}
-                        onChange={column =>
-                          updateMetric(input.id, index, {
-                            column,
-                            ...(!['integer', 'real'].includes(
-                              getPreprocessingColumnType(input, column)
-                            )
-                              ? { fn: 'count' }
-                              : {}),
-                          })
-                        }
-                        disabled={disabled}
-                        floating
-                      />
-                    </Field>
-                    <Field label="집계 함수">
-                      <CustomDropdown
-                        ariaLabel={`${input.name} ${index + 1}번 집계 함수`}
-                        value={metric.fn}
-                        options={linkageAggregateOptions.map(option => ({
-                          ...option,
-                          disabled:
-                            option.value !== 'count' &&
-                            !['integer', 'real'].includes(
-                              getPreprocessingColumnType(input, metric.column)
-                            ),
-                        }))}
-                        onChange={fn => updateMetric(input.id, index, { fn })}
-                        disabled={disabled}
-                        floating
-                      />
-                    </Field>
-                    <label className="block space-y-2 text-xs text-muted">
-                      <span>결과 컬럼명</span>
-                      <input
-                        aria-label={`${input.name} ${index + 1}번 결과 컬럼명`}
-                        maxLength={100}
-                        value={metric.alias}
-                        disabled={disabled}
-                        onChange={event =>
-                          updateMetric(input.id, index, { alias: event.target.value })
-                        }
-                        className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text focus:border-primary focus:outline-2 focus:outline-primary/20 disabled:bg-background"
-                      />
-                    </label>
-                  </div>
-                ))}
-              </div>
-              <button
-                type="button"
-                disabled={disabled}
-                className={`${addClass} w-full border border-border`}
-                onClick={() =>
-                  onChange({
-                    ...config,
-                    aggregations: {
-                      ...config.aggregations,
-                      [input.id]: [
-                        ...config.aggregations[input.id],
-                        {
-                          id: crypto.randomUUID(),
-                          column: '__rows__',
-                          fn: 'count',
-                          alias: `${input.name} 개수 ${config.aggregations[input.id].length + 1}`,
-                        },
-                      ],
-                    },
-                  })
-                }
-              >
-                <Plus size={14} aria-hidden="true" />
-                집계 조건 추가
-              </button>
-            </section>
-          ))}
-        </div>
-      </section>
+      <MissionLinkageAggregations
+        inputs={ordered}
+        config={config}
+        onChange={onChange}
+        disabled={disabled}
+      />
       <section className="space-y-4 py-5" aria-label="연계 방식">
         <h2 className={titleClass}>연계 방식</h2>
         <div className="grid gap-3 sm:grid-cols-2">

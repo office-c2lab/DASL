@@ -107,12 +107,12 @@ function DatasetGovernance({ dataset, studentId, mission }) {
               >
                 {governanceCategories.map(category => (
                   <div key={category.value} className="min-w-0 rounded-xl bg-background p-4">
-                    <dt className="text-xs text-muted">{category.label}</dt>
+                    <dt className="text-sm text-muted">{category.label}</dt>
                     <dd
-                      className={`mt-2 text-lg font-semibold tabular-nums ${summary.counts[category.value] ? 'text-primary' : 'text-text'}`}
+                      className={`mt-2 text-xl font-semibold tabular-nums ${summary.counts[category.value] ? 'text-primary' : 'text-text'}`}
                     >
                       {summary.counts[category.value]}
-                      <span className="ml-0.5 text-xs font-normal text-muted">개</span>
+                      <span className="ml-0.5 text-sm font-normal text-muted">개</span>
                     </dd>
                   </div>
                 ))}

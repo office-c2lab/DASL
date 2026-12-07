@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ArrowDown, CheckCircle2 } from 'lucide-react';
 import MissionSourceData from './MissionSourceData';
-import { getLinkageBasicStatistics, linkageJoinLabel } from './missionLinkageEngine';
+import {
+  getLinkageBasicStatistics,
+  getLinkageFunctionSql,
+  linkageJoinLabel,
+} from './missionLinkageEngine';
 
 const format = value =>
   value === null
@@ -43,7 +47,7 @@ export default function MissionLinkageResults({ run, current }) {
                 {source.aggregations
                   .map(
                     metric =>
-                      `${metric.fn.toUpperCase()}(${metric.column === '__rows__' ? '전체 행' : metric.column})`
+                      `${getLinkageFunctionSql(metric.fn)}(${metric.column === '__rows__' ? '전체 행' : metric.column})`
                   )
                   .join(', ')}
               </p>

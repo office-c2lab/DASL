@@ -18,12 +18,13 @@ export default function CustomDropdown({
   options,
   onChange,
   ariaLabel,
+  selectedLabel,
   placeholder = '선택해 주세요',
   disabled = false,
   required = false,
   className = '',
   menuClassName = '',
-  floating = false,
+  floating = true,
 }) {
   const dropdownId = useId();
   const rootRef = useRef(null);
@@ -41,25 +42,43 @@ export default function CustomDropdown({
     const menu = menuRef.current;
     const trigger = triggerRef.current;
     function positionMenu(event) {
-      if (event && menu.contains(event.target)) return;
+      if (event?.target instanceof Node && menu.contains(event.target)) return;
       const rect = trigger.getBoundingClientRect();
       const viewport = window.visualViewport;
       const top = viewport?.offsetTop ?? 0;
       const left = viewport?.offsetLeft ?? 0;
       const width = viewport?.width ?? window.innerWidth;
       const height = viewport?.height ?? window.innerHeight;
-      const below = top + height - rect.bottom - 12;
-      const above = rect.top - top - 12;
-      const upwards = below < 240 && above > below;
-      const available = Math.max(0, upwards ? above : below);
-      const menuWidth = Math.min(rect.width, width - 16);
+      const previousScroll = menu.scrollTop;
+      // Measure unrestricted content before applying viewport limits.
       Object.assign(menu.style, {
         inset: 'auto',
-        width: `${menuWidth}px`,
-        maxHeight: `${Math.min(240, available)}px`,
-        left: `${Math.max(left + 8, Math.min(rect.left, left + width - menuWidth - 8))}px`,
-        top: `${upwards ? rect.top - 4 - Math.min(menu.scrollHeight, 240, available) : rect.bottom + 4}px`,
+        width: 'max-content',
+        minWidth: '0px',
+        maxWidth: 'none',
+        maxHeight: 'none',
       });
+      const naturalWidth = menu.getBoundingClientRect().width;
+      const maxWidth = Math.max(0, width - 16);
+      let menuWidth = Math.min(Math.max(rect.width, naturalWidth), maxWidth);
+      Object.assign(menu.style, { width: `${menuWidth}px`, maxWidth: `${maxWidth}px` });
+      const below = Math.max(0, top + height - rect.bottom - 8);
+      const above = Math.max(0, rect.top - top - 8);
+      const contentHeight = menu.scrollHeight + 2;
+      const upwards = below < Math.min(240, contentHeight) && above > below;
+      const available = upwards ? above : below;
+      menu.style.maxHeight = `${Math.min(240, available)}px`;
+      const styles = getComputedStyle(menu);
+      const borders = parseFloat(styles.borderLeftWidth) + parseFloat(styles.borderRightWidth);
+      const scrollbarWidth = Math.max(0, menu.offsetWidth - menu.clientWidth - borders);
+      menuWidth = Math.min(Math.max(rect.width, naturalWidth + scrollbarWidth), maxWidth);
+      menu.style.width = `${menuWidth}px`;
+      const menuHeight = menu.getBoundingClientRect().height;
+      Object.assign(menu.style, {
+        left: `${Math.max(left + 8, Math.min(rect.left, left + width - menuWidth - 8))}px`,
+        top: `${Math.max(top + 4, upwards ? rect.top - 4 - menuHeight : rect.bottom + 4)}px`,
+      });
+      menu.scrollTop = previousScroll;
     }
     // Popovers enter the browser's top layer, above native dialogs and clipping containers.
     menu.showPopover();
@@ -78,7 +97,7 @@ export default function CustomDropdown({
       window.visualViewport?.removeEventListener('scroll', positionMenu);
       menu.hidePopover();
     };
-  }, [isOpen, floating]);
+  }, [isOpen, floating, normalizedOptions]);
 
   useLayoutEffect(() => {
     if (!isOpen) return;
@@ -201,7 +220,9 @@ export default function CustomDropdown({
         aria-expanded={isOpen}
         aria-controls={isOpen ? `${dropdownId}-listbox` : undefined}
       >
-        <span className="min-w-0 flex-1 truncate">{selectedOption?.label ?? placeholder}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {selectedLabel ?? selectedOption?.label ?? placeholder}
+        </span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-disabled transition-transform duration-200 ${
             isOpen ? 'rotate-180' : ''
@@ -218,7 +239,7 @@ export default function CustomDropdown({
           id={`${dropdownId}-listbox`}
           role="listbox"
           aria-label={ariaLabel}
-          className={`${floating ? 'fixed m-0' : 'absolute mt-1 min-w-full'} z-50 max-h-60 overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface p-1 shadow-lg shadow-navy/10 ${menuClassName}`.trim()}
+          className={`${floating ? 'fixed m-0' : 'absolute mt-1 w-max min-w-full max-w-[calc(100dvw-1rem)]'} z-50 max-h-60 overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface p-1 shadow-lg shadow-navy/10 ${menuClassName}`.trim()}
         >
           {normalizedOptions.map((option, index) => {
             const isSelected = option.value === value;
@@ -235,7 +256,7 @@ export default function CustomDropdown({
                   disabled={option.disabled}
                   onMouseEnter={() => setHighlightedIndex(index)}
                   onClick={() => selectOption(option)}
-                  className={`flex min-h-9 cursor-pointer w-full items-center gap-2 rounded-md px-2.5 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                  className={`flex min-h-9 cursor-pointer w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                     isSelected
                       ? 'bg-soft-blue text-primary'
                       : isHighlighted
@@ -243,10 +264,14 @@ export default function CustomDropdown({
                         : 'text-text hover:bg-background'
                   }`}
                 >
-                  <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                  {isSelected ? (
-                    <Check className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                  ) : null}
+                  <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">
+                    {option.label}
+                  </span>
+                  <Check
+                    className={`h-4 w-4 shrink-0 ${isSelected ? '' : 'invisible'}`}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
                 </button>
               </li>
             );

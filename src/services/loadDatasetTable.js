@@ -1,7 +1,12 @@
-import { readMockArtifact } from './mockBackupDatabase';
-import { parseDatasetFile } from '../pages/admin/datasets/datasetFile';
+import { readMockArtifact } from './mockBackupDatabase.js';
+import { parseDatasetFile } from '../pages/admin/datasets/datasetFile.js';
+import {
+  isStudentGeneratedDataset,
+  getStudentGeneratedDatasetTable,
+} from '../pages/student/missions/dataset/studentGeneratedDatasets.js';
 
 export async function loadDatasetTable(dataset, { readFile = readMockArtifact } = {}) {
+  if (isStudentGeneratedDataset(dataset)) return getStudentGeneratedDatasetTable(dataset);
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
   if (!version?.fileAssetId)
     throw new Error('등록된 원본 파일이 없습니다. 담당 교수자에게 확인해 주세요.');

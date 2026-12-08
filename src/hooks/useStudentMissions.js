@@ -15,7 +15,7 @@ export default function useStudentMissions() {
     getMissionPracticeState(
       mission,
       studentId,
-      getMissionDatasets(mission.id, datasets),
+      getMissionDatasets(mission.id, datasets, studentId, missionState.studentDatasets),
       missionState
     )
   );

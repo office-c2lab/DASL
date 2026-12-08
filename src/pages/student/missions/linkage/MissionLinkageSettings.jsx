@@ -16,6 +16,7 @@ export default function MissionLinkageSettings({
   preview,
   datasetChoices,
   onTargetChange,
+  onDatasetSelection,
 }) {
   const base = inputs.find(input => input.id === config.baseDatasetId) ?? inputs[0];
   const ordered = [base, ...inputs.filter(input => input.id !== base.id)];
@@ -29,6 +30,7 @@ export default function MissionLinkageSettings({
         disabled={disabled}
         datasetChoices={datasetChoices}
         onTargetChange={onTargetChange}
+        onDatasetSelection={onDatasetSelection}
       />
       <MissionLinkageKeys inputs={inputs} config={config} onChange={onChange} disabled={disabled} />
       <MissionLinkageAggregations

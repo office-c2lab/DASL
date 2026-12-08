@@ -1,4 +1,5 @@
 import SelectionCheckbox from '../../../../components/forms/SelectionCheckbox';
+import { isStudentGeneratedDataset } from './studentGeneratedDatasets';
 
 export default function MissionDatasetSelectionCard({
   dataset,
@@ -38,8 +39,13 @@ export default function MissionDatasetSelectionCard({
       />
       <div className="col-start-2 row-start-1 min-w-0">
         <span className="flex items-start justify-between gap-3 text-xs leading-5">
-          <span className="text-muted">
-            {dataset.category} · {dataset.fileFormat}
+          <span className="flex flex-wrap items-center gap-2 text-muted">
+            <span className={isStudentGeneratedDataset(dataset) ? 'text-primary' : 'text-muted'}>
+              {isStudentGeneratedDataset(dataset) ? '연계 데이터' : '제공 데이터'}
+            </span>
+            <span>
+              {dataset.category} · {dataset.fileFormat}
+            </span>
           </span>
           <span
             id={`${id}-status`}

@@ -1,3 +1,5 @@
+import MissionDatasetOriginBadge from '../dataset/MissionDatasetOriginBadge';
+
 export default function MissionOverviewDatasets({ datasets }) {
   return (
     <section
@@ -16,7 +18,10 @@ export default function MissionOverviewDatasets({ datasets }) {
               className="flex flex-col justify-between gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:gap-6"
             >
               <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold text-text">{dataset.name}</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-text">{dataset.name}</h3>
+                  <MissionDatasetOriginBadge dataset={dataset} />
+                </div>
                 <p className="mt-1 text-sm leading-6 break-keep text-muted">
                   {dataset.description}
                 </p>

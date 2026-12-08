@@ -14,6 +14,7 @@ import {
 } from '../pages/student/missions/linkage/missionLinkageState.js';
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData.js';
 import { studentMissions } from '../pages/student/missions/shared/studentMissionData.js';
+import { createStudentLinkageDataset } from '../pages/student/missions/dataset/studentGeneratedDatasets.js';
 import {
   ANALYSIS_REVIEW_COLUMN,
   ANALYSIS_REVIEW_CHECK,
@@ -63,6 +64,35 @@ export function getSelectedDatasetIds(selection) {
 export const useStudentMissionStore = create(
   persist(
     (set, get) => ({
+      studentDatasets: {},
+      registerConfirmedLinkageDatasets: () => {
+        const state = get();
+        let generated = state.studentDatasets ?? {};
+        let changed = false;
+        for (const [key, workspace] of Object.entries(state.linkageWorkspaces ?? {})) {
+          if (!workspace.confirmedRunId) continue;
+          const [studentId, missionId] = JSON.parse(key);
+          const mission = studentMissions.find(item => item.id === missionId);
+          const run = state.linkageRuns[key]?.find(item => item.id === workspace.confirmedRunId);
+          if (!mission || !run || !getLinkageResultReadiness(run.result, run.config).canComplete)
+            continue;
+          try {
+            const owned = generated[studentId] ?? {};
+            const dataset = createStudentLinkageDataset(
+              studentId,
+              mission,
+              run,
+              Object.values(owned)
+            );
+            if (owned[dataset.id]) continue;
+            generated = { ...generated, [studentId]: { ...owned, [dataset.id]: dataset } };
+            changed = true;
+          } catch {
+            /* Older results without current disclosure controls are not published. */
+          }
+        }
+        if (changed) set({ studentDatasets: generated });
+      },
       linkageWorkspaces: {},
       linkageRuns: {},
       saveLinkageDraft: (key, sourceId, config) =>
@@ -100,7 +130,16 @@ export const useStudentMissionStore = create(
       completeLinkage: (key, sourceId) => {
         const run = getCurrentLinkageRun(get(), key, sourceId);
         if (!run || !getLinkageResultReadiness(run.result, run.config).canComplete) return false;
+        const [studentId, missionId] = JSON.parse(key);
+        const mission = studentMissions.find(item => item.id === missionId);
+        if (!mission || !['notStarted', 'inProgress'].includes(mission.status)) return false;
+        const owned = get().studentDatasets[studentId] ?? {};
+        const dataset = createStudentLinkageDataset(studentId, mission, run, Object.values(owned));
         set(state => ({
+          studentDatasets: {
+            ...state.studentDatasets,
+            [studentId]: { ...state.studentDatasets[studentId], [dataset.id]: dataset },
+          },
           linkageWorkspaces: {
             ...state.linkageWorkspaces,
             [key]: {
@@ -124,7 +163,9 @@ export const useStudentMissionStore = create(
         if (
           !mission ||
           !['notStarted', 'inProgress'].includes(mission.status) ||
-          !getMissionDatasets(missionId, [dataset]).length ||
+          !getMissionDatasets(missionId, [dataset], studentId, get().studentDatasets).some(
+            item => item.id === dataset.id && item.currentVersionId === dataset.currentVersionId
+          ) ||
           workspace?.config?.datasetIds?.length !== 1 ||
           workspace.config.datasetIds[0] !== dataset.id ||
           input.id !== dataset.id ||
@@ -221,6 +262,15 @@ export const useStudentMissionStore = create(
         }));
         return true;
       },
+      setLinkagePreviewDataset: (key, datasetId) => {
+        if (typeof datasetId !== 'string') return;
+        set(state => ({
+          linkageWorkspaces: {
+            ...state.linkageWorkspaces,
+            [key]: { ...state.linkageWorkspaces[key], previewDatasetId: datasetId },
+          },
+        }));
+      },
       setLinkageTab: (key, tab) => {
         if (!['source', 'settings', 'result', 'history'].includes(tab)) return;
         set(state => ({
@@ -267,7 +317,9 @@ export const useStudentMissionStore = create(
         if (
           !mission ||
           !['notStarted', 'inProgress'].includes(mission.status) ||
-          !getMissionDatasets(missionId, [dataset]).length
+          !getMissionDatasets(missionId, [dataset], studentId, get().studentDatasets).some(
+            item => item.id === dataset.id && item.currentVersionId === dataset.currentVersionId
+          )
         )
           return false;
         const key = getMissionLinkageKey(studentId, missionId);
@@ -314,7 +366,9 @@ export const useStudentMissionStore = create(
         if (
           !mission ||
           !['notStarted', 'inProgress'].includes(mission.status) ||
-          !getMissionDatasets(missionId, [dataset]).length
+          !getMissionDatasets(missionId, [dataset], studentId, get().studentDatasets).some(
+            item => item.id === dataset.id && item.currentVersionId === dataset.currentVersionId
+          )
         )
           return false;
         const readiness = getLinkageDatasetReadiness(dataset, studentId, missionId, get());
@@ -969,6 +1023,7 @@ export const useStudentMissionStore = create(
     {
       name: 'dasl.studentMissionSelections',
       storage: createJSONStorage(() => sessionStorage),
+      onRehydrateStorage: () => state => state?.registerConfirmedLinkageDatasets(),
       version: 3,
       migrate: (state, version) => {
         const next = {

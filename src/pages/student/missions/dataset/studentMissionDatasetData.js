@@ -10,8 +10,23 @@ const missionDatasetIds = {
   'living-environment': ['waste', 'districts'],
 };
 
-export function getMissionDatasets(missionId, registeredDatasets) {
-  return (missionDatasetIds[missionId] ?? [])
+export function getMissionDatasets(
+  missionId,
+  registeredDatasets,
+  studentId,
+  generatedDatasets = {}
+) {
+  const provided = (missionDatasetIds[missionId] ?? [])
     .map(id => registeredDatasets.find(dataset => dataset.id === id && dataset.active))
     .filter(Boolean);
+  const generated = studentId
+    ? Object.values(generatedDatasets[studentId] ?? {}).filter(
+        dataset =>
+          dataset.origin === 'student-linkage' &&
+          dataset.ownerStudentId === studentId &&
+          dataset.missionId === missionId &&
+          dataset.active
+      )
+    : [];
+  return [...provided, ...generated];
 }

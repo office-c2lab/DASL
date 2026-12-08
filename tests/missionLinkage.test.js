@@ -508,3 +508,28 @@ test('single prepared dataset can skip linkage without running aggregates and re
   state().selectLinkageDataset(student, missionId, datasets[1], true);
   assert.equal(getMissionLinkageCompletion(datasets, student, missionId, state()), null);
 });
+
+test('preview changes preserve linkage selection and conditions across reload', async () => {
+  const student = 'preview-independent';
+  prepare(student, datasets[0]);
+  prepare(student, datasets[1]);
+  const key = getMissionLinkageKey(student, missionId);
+  for (const dataset of datasets.slice(0, 2))
+    state().selectLinkageDataset(student, missionId, dataset, true);
+  const before = structuredClone(state().linkageSelections[student][missionId]);
+  state().saveLinkageDraft(key, 'preview-source', {
+    datasetIds: ['population', 'facilities'],
+    baseDatasetId: 'population',
+    keys: [{ baseColumn: '지역', targets: { facilities: '지역' } }],
+    aggregations: {},
+    joinType: 'inner',
+  });
+  const config = structuredClone(state().linkageWorkspaces[key].config);
+  state().setLinkagePreviewDataset(key, 'districts');
+  assert.deepEqual(state().linkageSelections[student][missionId], before);
+  assert.deepEqual(state().linkageWorkspaces[key].config, config);
+  await useStudentMissionStore.persist.rehydrate();
+  assert.equal(state().linkageWorkspaces[key].previewDatasetId, 'districts');
+  assert.deepEqual(state().linkageSelections[student][missionId], before);
+  assert.deepEqual(state().linkageWorkspaces[key].config, config);
+});

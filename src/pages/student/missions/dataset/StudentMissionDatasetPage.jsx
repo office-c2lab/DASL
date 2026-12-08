@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import { isStudentGeneratedDataset } from './studentGeneratedDatasets';
 import { Database } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import StudentMissionActionBar from '../../../../layout/StudentMissionActionBar';
@@ -44,7 +45,7 @@ function DatasetSelection({ mission }) {
       </h1>
       <fieldset className="min-w-0 space-y-3">
         <legend className="sr-only">실습에 사용할 데이터셋 선택</legend>
-        {datasets.map(dataset => {
+        {datasets.map((dataset, index) => {
           const progress = getDatasetProgress(dataset, studentId, mission.id, {
             profilingDrafts,
             qualityReviewDrafts,
@@ -56,19 +57,26 @@ function DatasetSelection({ mission }) {
             preprocessingSessions,
           });
           return (
-            <MissionDatasetSelectionCard
-              key={dataset.id}
-              dataset={dataset}
-              id={`dataset-${dataset.id}`}
-              name={`mission-dataset-${mission.id}`}
-              selected={selectedIds.includes(dataset.id)}
-              selectable={canPractice}
-              status={`${progress.completedSteps}/${progress.totalSteps}`}
-              statusLabel={`${progress.totalSteps}단계 중 ${progress.completedSteps}단계 완료`}
-              statusClassName={progress.completedSteps > 0 ? 'text-primary' : 'text-muted'}
-              onSelect={() => selectDataset(studentId, mission.id, dataset.id)}
-              onPreview={() => setPreviewId(dataset.id)}
-            />
+            <Fragment key={dataset.id}>
+              {isStudentGeneratedDataset(dataset) &&
+                !isStudentGeneratedDataset(datasets[index - 1]) && (
+                  <p className="mt-5 border-t border-border pt-4 text-xs text-muted">
+                    나의 생성 데이터셋 · {datasets.filter(isStudentGeneratedDataset).length}개
+                  </p>
+                )}
+              <MissionDatasetSelectionCard
+                dataset={dataset}
+                id={`dataset-${dataset.id}`}
+                name={`mission-dataset-${mission.id}`}
+                selected={selectedIds.includes(dataset.id)}
+                selectable={canPractice}
+                status={`${progress.completedSteps}/${progress.totalSteps}`}
+                statusLabel={`${progress.totalSteps}단계 중 ${progress.completedSteps}단계 완료`}
+                statusClassName={progress.completedSteps > 0 ? 'text-primary' : 'text-muted'}
+                onSelect={() => selectDataset(studentId, mission.id, dataset.id)}
+                onPreview={() => setPreviewId(dataset.id)}
+              />
+            </Fragment>
           );
         })}
         {!datasets.length && (

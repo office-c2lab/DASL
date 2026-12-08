@@ -1,5 +1,6 @@
 import useMissionPreprocessingAccess from '../hooks/useMissionPreprocessingAccess';
 import useMissionLinkageAccess from '../hooks/useMissionLinkageAccess';
+import useMissionAnalysisAccess from '../hooks/useMissionAnalysisAccess';
 import {
   getStudentMissionDestination,
   studentMissionStepDestinations,
@@ -16,6 +17,7 @@ export default function StudentMissionSidebar({ mission }) {
   const preprocessingAccess = useMissionPreprocessingAccess(mission.id);
   const linkageAccess = useMissionLinkageAccess(mission.id);
   const governanceAccess = useMissionGovernanceAccess(mission.id);
+  const analysisAccess = useMissionAnalysisAccess(mission.id);
   return (
     <nav aria-label="현재 미션 실습 메뉴" className="sidebar-nav flex flex-col gap-3 px-4">
       <Link
@@ -74,6 +76,7 @@ export default function StudentMissionSidebar({ mission }) {
               governance: governanceAccess,
               preprocessing: preprocessingAccess,
               linkage: linkageAccess,
+              analysis: analysisAccess,
             }[destination];
             const label = `${index + 1}단계 ${step}`;
             const content = (
@@ -101,7 +104,7 @@ export default function StudentMissionSidebar({ mission }) {
                   >
                     {content}
                   </button>
-                ) : index < 4 ? (
+                ) : index < 5 ? (
                   <NavLink
                     to={page.to}
                     end={destination !== 'linkage'}

@@ -12,6 +12,7 @@ export default function MissionLinkageDatasets({
   disabled,
   datasetChoices,
   onTargetChange,
+  onDatasetSelection,
 }) {
   const base = inputs.find(input => input.id === config.baseDatasetId) ?? inputs[0];
   const targets = inputs.filter(input => input.id !== base.id);
@@ -21,12 +22,7 @@ export default function MissionLinkageDatasets({
     <section aria-label="연계 데이터셋" className="space-y-4 border-b border-border py-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-text">연계 데이터셋</h2>
-        <Link
-          to={getStudentMissionDestination(missionId, 'linkage').to}
-          className="text-xs text-primary hover:text-deep-blue"
-        >
-          데이터셋 변경
-        </Link>
+        
       </div>
       <div
         aria-label="연계 데이터셋 배치 스크롤 영역"

@@ -19,16 +19,36 @@ export default function useMissionLinkageTables(datasets, studentId, missionId) 
         id: dataset.id,
         name: dataset.name,
         dataUnit: dataset.dataUnit,
+        origin: dataset.origin,
+        ownerRole: dataset.ownerRole,
+        ownerStudentId: dataset.ownerStudentId,
+        provenance: dataset.provenance
+          ? { privacyVersion: dataset.provenance.privacyVersion }
+          : undefined,
         currentVersionId: dataset.currentVersionId,
         versions: dataset.versions
           .filter(version => version.id === dataset.currentVersionId)
-          .map(({ id, fileAssetId, fileName, columns, rowCount }) => ({
-            id,
-            fileAssetId,
-            fileName,
-            columns,
-            rowCount,
-          })),
+          .map(
+            ({
+              id,
+              fileAssetId,
+              fileName,
+              columns,
+              rowCount,
+              storage,
+              tableData,
+              columnTypes,
+            }) => ({
+              id,
+              fileAssetId,
+              fileName,
+              columns,
+              rowCount,
+              storage,
+              tableData,
+              columnTypes,
+            })
+          ),
       },
       classifications:
         getCurrentGovernanceReview(
@@ -62,6 +82,7 @@ export default function useMissionLinkageTables(datasets, studentId, missionId) 
           throw new Error(`${dataset.name}: 원본 파일과 버전 정보가 일치하지 않습니다.`);
         return {
           ...replayPreprocessing(raw.columns, raw.rows, operations),
+          ...(dataset.origin === 'student-linkage' ? { columnTypes: version.columnTypes } : {}),
           original: raw,
           classifications,
           dataUnit: dataset.dataUnit,

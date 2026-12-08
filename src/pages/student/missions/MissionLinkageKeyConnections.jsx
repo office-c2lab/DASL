@@ -48,12 +48,14 @@ export default function MissionLinkageKeyConnections({
           />
         </div>
       ))}
-      <span
-        aria-hidden="true"
-        className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded bg-surface px-1 py-0.5 text-center text-[10px] whitespace-nowrap text-muted"
-      >
-        {state === 'complete' ? completeLabel : linkageConnectionLabels[state]}
-      </span>
+      {state !== 'pending' && (
+        <span
+          aria-hidden="true"
+          className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded bg-surface px-1 py-0.5 text-center text-[10px] whitespace-nowrap text-muted"
+        >
+          {state === 'complete' ? completeLabel : linkageConnectionLabels[state]}
+        </span>
+      )}
     </div>
   );
 }

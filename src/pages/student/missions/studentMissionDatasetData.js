@@ -1,6 +1,7 @@
 // Dataset assignments for the current preview mission catalog.
 // Entries resolve only to active registered datasets; missing records are never fabricated.
 const missionDatasetIds = {
+  'regional-living-linkage': ['population', 'traffic', 'facilities'],
   'public-facilities': ['facilities', 'population', 'districts'],
   'chuncheon-population': ['population', 'districts', 'households', 'facilities'],
   'traffic-safety': ['accidents', 'traffic', 'safety', 'districts', 'population'],

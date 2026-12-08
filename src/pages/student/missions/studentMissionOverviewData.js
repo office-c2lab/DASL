@@ -1,6 +1,17 @@
 import { studentMissionInstructions } from './studentMissionInstructions';
 
 const missionContexts = {
+  'regional-living-linkage': {
+    background:
+      '춘천시는 지역별 인구 규모와 교통량, 공공시설 이용 현황을 함께 살펴보고자 합니다. 데이터 담당자로서 세 데이터셋의 품질과 활용 가능 범위를 검토하고, 지역을 공통 기준으로 집계·연계하여 생활환경의 차이를 설명합니다.',
+    department: '데이터정책과',
+    goals: [
+      '인구·교통량·공공시설 데이터셋 3개의 품질 및 보안성 검토',
+      '각 데이터셋의 전처리와 공통 연결 기준 설정',
+      '지역별 인구·교통량·시설 집계 지표 연계 및 비교',
+      '분석 결과 시각화와 지역별 생활환경 검토 방향 제안',
+    ],
+  },
   'chuncheon-population': {
     background:
       '춘천시는 지역별 인구 변화와 생활 여건의 차이를 파악하여 균형 있는 지역 정책을 마련하고자 합니다. 데이터 담당자로서 인구 데이터의 품질과 보안성을 검토하고 지역 간 격차를 분석하여 정책 개선 방향을 제안합니다.',

@@ -1,5 +1,22 @@
 // Preview mission briefs until professor-authored mission content is connected.
 export const studentMissionInstructions = {
+  'regional-living-linkage': [
+    {
+      title: '데이터셋 3개 준비',
+      description:
+        '인구·교통량·공공시설 데이터셋을 각각 선택하여 프로파일링, 보안 및 거버넌스 판단, 전처리를 완료하세요. 결측값과 중복 여부, 측정 단위와 기준 시점을 확인하세요.',
+    },
+    {
+      title: '공통 기준으로 세 데이터셋 연계',
+      description:
+        '전처리가 완료된 데이터셋 3개를 연계 대상으로 선택하세요. 지역을 공통 연결 기준으로 설정하고 인구, 교통량, 시설 이용 현황에 맞는 집계 지표를 구성하세요. 서로 다른 기준 시점의 수치를 함께 해석할 때에는 비교 범위를 명시하세요.',
+    },
+    {
+      title: '생활환경 비교 및 결과 정리',
+      description:
+        '연계 결과의 일치·불일치와 표시 제한 여부를 확인하고 지역별 지표를 비교하세요. 집계 범위와 데이터의 한계를 밝히고 생활환경 검토 방향을 근거와 함께 제안하세요.',
+    },
+  ],
   'public-facilities': [
     {
       title: '시설 현황과 데이터 품질 확인',

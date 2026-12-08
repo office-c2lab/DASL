@@ -71,8 +71,6 @@ export default function MissionLinkageKeys({ inputs, config, onChange, disabled 
     state: combineState(conditions.map(item => item.connection.connections[index].state)),
     error: conditions.map(item => item.connection.connections[index].error).find(Boolean) || '',
   }));
-  const StatusIcon =
-    groupState === 'complete' ? CircleCheck : groupState === 'invalid' ? CircleX : Circle;
   function addKey() {
     const next = {
       ...config,
@@ -147,16 +145,7 @@ export default function MissionLinkageKeys({ inputs, config, onChange, disabled 
         그룹끼리 연결합니다.
       </p>
       <section aria-label="공통 연결 조건" className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-medium text-text">공통 연결 조건 {conditions.length}개</h3>
-          <p
-            role="status"
-            className={`inline-flex items-center gap-1 text-xs ${groupState === 'complete' ? 'text-primary' : groupState === 'invalid' ? 'text-deep-blue' : 'text-muted'}`}
-          >
-            <StatusIcon size={13} aria-hidden="true" />
-            {linkageConnectionLabels[groupState]}
-          </p>
-        </div>
+        <h3 className="text-sm font-medium text-text">공통 연결 조건 {conditions.length}개</h3>
         <div
           aria-label="공통 연결 구조 스크롤 영역"
           tabIndex={targets.length ? 0 : undefined}
@@ -173,6 +162,15 @@ export default function MissionLinkageKeys({ inputs, config, onChange, disabled 
               error={conditions.map(item => item.base.error).find(Boolean)}
             >
               {fields(base, true)}
+              <button
+                type="button"
+                onClick={addKey}
+                disabled={disabled}
+                className="mx-auto flex min-h-8 w-fit cursor-pointer items-center gap-1 rounded-lg px-2 text-sm text-primary hover:bg-soft-blue disabled:cursor-not-allowed disabled:text-disabled"
+              >
+                <Plus size={14} aria-hidden="true" />
+                연결 기준 추가
+              </button>
             </ColumnCard>
             {targets.length > 0 && (
               <>
@@ -218,15 +216,6 @@ export default function MissionLinkageKeys({ inputs, config, onChange, disabled 
             </p>
           ))}
       </section>
-      <button
-        type="button"
-        onClick={addKey}
-        disabled={disabled}
-        className="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-border bg-surface px-3 text-sm text-primary hover:bg-soft-blue disabled:cursor-not-allowed disabled:text-disabled"
-      >
-        <Plus size={14} aria-hidden="true" />
-        연결 기준 추가
-      </button>
       {guideOpen && <MissionLinkageKeyGuideDialog onClose={() => setGuideOpen(false)} />}
     </section>
   );

@@ -1,3 +1,4 @@
+import MissionBasicAggregationSettings from './MissionBasicAggregationSettings';
 import {
   ChartColumn,
   ChartNoAxesColumn,
@@ -24,6 +25,10 @@ export default function MissionNoCodeSettings({
   columns,
   dimension,
   allowedColumns,
+  groupBy,
+  aggregations,
+  onGroupBy,
+  onAggregations,
   onType,
   onColumns,
   onDimension,
@@ -88,30 +93,14 @@ export default function MissionNoCodeSettings({
       </fieldset>
       <div className="border-t border-border pt-4">
         {type === 'basic' ? (
-          <fieldset className="space-y-3">
-            <legend className="mb-3 text-sm font-medium text-text">분석 컬럼</legend>
-            {allowedColumns.map(column => (
-              <label key={column} className="flex items-center gap-2 text-sm text-text">
-                <input
-                  type="checkbox"
-                  checked={columns.includes(column)}
-                  disabled={disabled}
-                  onChange={event =>
-                    onColumns(
-                      event.target.checked
-                        ? [...columns, column]
-                        : columns.filter(item => item !== column)
-                    )
-                  }
-                  className="accent-primary"
-                />
-                {column}
-              </label>
-            ))}
-            {!allowedColumns.length && (
-              <p className="text-sm text-muted">분석 가능한 숫자 컬럼이 없습니다.</p>
-            )}
-          </fieldset>
+          <MissionBasicAggregationSettings
+            target={target}
+            groupBy={groupBy}
+            aggregations={aggregations}
+            onGroupBy={onGroupBy}
+            onAggregations={onAggregations}
+            disabled={disabled}
+          />
         ) : type === 'correlation' ? (
           <div className="grid gap-3 sm:grid-cols-2">
             {select(

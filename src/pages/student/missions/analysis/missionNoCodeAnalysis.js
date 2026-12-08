@@ -1,3 +1,4 @@
+import { applyAnalysisFilters, runAnalysisAggregations } from './missionAnalysisConditions.js';
 import { buildColumnDistribution } from '../../../../services/profiling/distribution.js';
 import {
   parseProfilingNumber,
@@ -59,7 +60,13 @@ function output(columns, rows) {
   return { columns, rows: rows.slice(0, 1000), truncated: rows.length > 1000 };
 }
 
-export function runMissionNoCodeAnalysis(target, { type = 'basic', columns = [], dimension = '' }) {
+export function runMissionNoCodeAnalysis(
+  target,
+  { type = 'basic', columns = [], dimension = '', groupBy = '', aggregations, filters = [] }
+) {
+  target = applyAnalysisFilters(target, filters);
+  if (type === 'basic' && aggregations)
+    return runAnalysisAggregations(target, groupBy, aggregations);
   const numeric = getAnalysisColumns(target);
   const allowed = noCodeColumns(target);
   if (!noCodeAnalysisTypes.some(item => item.id === type))

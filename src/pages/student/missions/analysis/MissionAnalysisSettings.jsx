@@ -1,11 +1,9 @@
+import MissionSqlEditor from './MissionSqlEditor';
+import MissionAnalysisFilters from './MissionAnalysisFilters';
 import MissionNoCodeSettings from './MissionNoCodeSettings';
-import { Code2, Copy, SlidersHorizontal, Table2 } from 'lucide-react';
+import { Code2, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
-import {
-  DEFAULT_ANALYSIS_SQL,
-  getSqlAnalysisSource,
-  getSqlAnalysisExamples,
-} from './missionSqlAnalysis';
+import { DEFAULT_ANALYSIS_SQL, getSqlAnalysisSource } from './missionSqlAnalysis';
 
 export default function MissionAnalysisSettings({
   target,
@@ -21,6 +19,12 @@ export default function MissionAnalysisSettings({
   onSql,
   onColumns,
   disabled,
+  groupBy,
+  aggregations,
+  filters,
+  onGroupBy,
+  onAggregations,
+  onFilters,
 }) {
   let source;
   let sourceError = '';
@@ -29,7 +33,6 @@ export default function MissionAnalysisSettings({
   } catch (error) {
     sourceError = error.message;
   }
-  const examples = getSqlAnalysisExamples(target);
   async function copy() {
     try {
       await navigator.clipboard.writeText(sql);
@@ -61,9 +64,17 @@ export default function MissionAnalysisSettings({
           </button>
         ))}
       </div>
+      {method !== 'sql' && (
+        <MissionAnalysisFilters
+          target={target}
+          filters={filters}
+          onChange={onFilters}
+          disabled={disabled}
+        />
+      )}
       {method === 'sql' ? (
         <>
-          <div className="grid min-h-72 flex-1 grid-cols-1 gap-3 sm:min-h-0 sm:grid-cols-[11rem_minmax(0,1fr)]">
+          <div className="grid min-h-72 flex-1 grid-cols-1 gap-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
             <aside
               aria-label="SQL 데이터 구조"
               className="flex max-h-36 min-h-0 flex-col rounded-lg border border-border p-3 sm:max-h-none"
@@ -72,67 +83,25 @@ export default function MissionAnalysisSettings({
                 데이터 구조
               </h3>
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pt-3">
-                <p className="flex items-center gap-2 text-xs text-primary">
-                  <Table2 size={13} aria-hidden="true" />
-                  analysis_data
-                </p>
+                <p className="text-sm text-primary">analysis_data</p>
                 {source?.columns.map((column, index) => (
-                  <div key={column} className="space-y-1">
+                  <div key={column} className="flex items-start justify-between gap-3">
                     <p className="text-sm wrap-anywhere text-text">{column}</p>
-                    <p className="text-xs text-muted">{source.types[index]}</p>
+                    <p className="shrink-0 text-xs leading-5 text-disabled">
+                      {source.types[index]}
+                    </p>
                   </div>
                 ))}
                 {sourceError && <p className="text-xs leading-5 text-muted">{sourceError}</p>}
               </div>
             </aside>
-            <div className="flex min-h-56 min-w-0 flex-col overflow-hidden rounded-lg border border-border sm:min-h-0">
-              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-1">
-                <span className="text-xs text-muted">analysis.sql</span>
-                <button
-                  type="button"
-                  aria-label="SQL 복사"
-                  onClick={copy}
-                  className="flex size-7 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-soft-blue hover:text-primary"
-                >
-                  <Copy size={14} aria-hidden="true" />
-                </button>
-              </div>
-              <textarea
-                aria-label="SQL 편집기"
-                spellCheck={false}
-                value={sql}
-                maxLength={20000}
-                disabled={disabled}
-                onChange={event => onSql(event.target.value)}
-                className="min-h-40 w-full flex-1 resize-none overflow-auto bg-surface p-3 font-mono text-sm leading-6 text-text outline-none disabled:text-muted sm:min-h-0"
-              />
-              <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-3 py-2 text-xs text-muted">
-                <span>{sql.split('\n').length}줄</span>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => onSql(DEFAULT_ANALYSIS_SQL)}
-                  className="cursor-pointer text-muted hover:text-primary disabled:cursor-not-allowed disabled:text-disabled"
-                >
-                  초기화
-                </button>
-              </div>
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted">SQL 예제</span>
-            {examples.map(item => (
-              <button
-                key={item.id}
-                type="button"
-                disabled={disabled}
-                aria-pressed={sql === item.sql}
-                onClick={() => onSql(item.sql)}
-                className={`min-h-7 cursor-pointer rounded-full border px-3 ${sql === item.sql ? 'border-primary text-primary' : 'border-border text-muted hover:text-primary'} disabled:cursor-not-allowed disabled:text-disabled`}
-              >
-                {item.label}
-              </button>
-            ))}
+            <MissionSqlEditor
+              sql={sql}
+              onChange={onSql}
+              disabled={disabled}
+              onCopy={copy}
+              onReset={() => onSql(DEFAULT_ANALYSIS_SQL)}
+            />
           </div>
           {source?.suppressed > 0 && (
             <p className="shrink-0 text-xs leading-5 text-muted">
@@ -142,6 +111,10 @@ export default function MissionAnalysisSettings({
         </>
       ) : (
         <MissionNoCodeSettings
+          groupBy={groupBy}
+          aggregations={aggregations}
+          onGroupBy={onGroupBy}
+          onAggregations={onAggregations}
           target={target}
           type={analysisType}
           columns={columns}

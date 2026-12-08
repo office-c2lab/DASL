@@ -1,3 +1,4 @@
+import { validateAnalysisFilters, validateAnalysisAggregations } from './missionAnalysisConditions';
 import { runMissionNoCodeAnalysis } from './missionNoCodeAnalysis';
 import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorkspace';
 import MissionAiAssistantButton from '../shared/MissionAiAssistantButton';
@@ -68,9 +69,22 @@ function AnalysisWorkspace({ mission }) {
   const sql = matches ? (workspace.sql ?? DEFAULT_ANALYSIS_SQL) : DEFAULT_ANALYSIS_SQL;
   const analysisType = matches ? (workspace.analysisType ?? 'basic') : 'basic';
   const dimension = matches ? (workspace.dimension ?? '') : '';
+  const filters = matches ? (workspace.filters ?? []) : [];
+  const groupBy = matches ? (workspace.groupBy ?? '') : '';
+  const aggregations = matches ? (workspace.aggregations ?? []) : [];
+  let conditionsError = '';
+  try {
+    if (selected && method !== 'sql') {
+      validateAnalysisFilters(selected, filters);
+      if (method !== 'sql' && analysisType === 'basic')
+        validateAnalysisAggregations(selected, groupBy, aggregations);
+    }
+  } catch (cause) {
+    conditionsError = cause.message;
+  }
   const noCodeReady =
     analysisType === 'basic'
-      ? columns.length > 0
+      ? aggregations.length > 0
       : analysisType === 'correlation'
         ? columns.length === 2 && columns.every(Boolean) && columns[0] !== columns[1]
         : columns.length === 1 &&
@@ -84,9 +98,14 @@ function AnalysisWorkspace({ mission }) {
       run.status !== 'error' &&
       (run.method ?? 'basic') === method &&
       (method === 'sql'
+        ? !run.filters?.length
+        : JSON.stringify(run.filters ?? []) === JSON.stringify(filters)) &&
+      (method === 'sql'
         ? run.sql === sql
         : (run.analysisType ?? 'basic') === analysisType &&
           (run.dimension ?? '') === dimension &&
+          (run.groupBy ?? '') === groupBy &&
+          JSON.stringify(run.aggregations ?? []) === JSON.stringify(aggregations) &&
           JSON.stringify(run.columns) === JSON.stringify(columns))
   );
   const allowedColumns = getAnalysisColumns(selected);
@@ -103,6 +122,9 @@ function AnalysisWorkspace({ mission }) {
       analysisMethod: method,
       analysisType,
       dimension,
+      filters,
+      groupBy,
+      aggregations,
       sql,
       ...patch,
     });
@@ -115,6 +137,9 @@ function AnalysisWorkspace({ mission }) {
       analysisMethod: 'sql',
       analysisType: 'basic',
       dimension: '',
+      filters: [],
+      groupBy: '',
+      aggregations: [],
       sql: DEFAULT_ANALYSIS_SQL,
       tab: 'source',
       activeRunId: null,
@@ -133,7 +158,10 @@ function AnalysisWorkspace({ mission }) {
       fingerprint: selected.fingerprint,
       columns: [...columns],
       method,
-      ...(method === 'sql' ? { sql } : { analysisType, dimension }),
+      filters: method === 'sql' ? [] : structuredClone(filters),
+      ...(method === 'sql'
+        ? { sql }
+        : { analysisType, dimension, groupBy, aggregations: structuredClone(aggregations) }),
     };
     const isCurrent = () => {
       const current = useStudentAnalysisStore.getState().workspaces[key];
@@ -141,10 +169,13 @@ function AnalysisWorkspace({ mission }) {
         current?.selection?.id === selected.id &&
         current.selection.fingerprint === selected.fingerprint &&
         (current.analysisMethod ?? 'sql') === method &&
+        (method === 'sql' || JSON.stringify(current.filters ?? []) === JSON.stringify(filters)) &&
         (method === 'sql'
           ? (current.sql ?? DEFAULT_ANALYSIS_SQL) === sql
           : (current.analysisType ?? 'basic') === analysisType &&
             (current.dimension ?? '') === dimension &&
+            (current.groupBy ?? '') === groupBy &&
+            JSON.stringify(current.aggregations ?? []) === JSON.stringify(aggregations) &&
             JSON.stringify(current.columns ?? []) === JSON.stringify(columns))
       );
     };
@@ -154,7 +185,14 @@ function AnalysisWorkspace({ mission }) {
       const result =
         method === 'sql'
           ? await runMissionSql(selected, sql, { signal: controller.signal })
-          : runMissionNoCodeAnalysis(selected, { type: analysisType, columns, dimension });
+          : runMissionNoCodeAnalysis(selected, {
+              type: analysisType,
+              columns,
+              dimension,
+              groupBy,
+              aggregations: analysisType === 'basic' ? aggregations : undefined,
+              filters,
+            });
       if (controller.signal.aborted) return;
       analysisState.saveRun(
         key,
@@ -208,6 +246,9 @@ function AnalysisWorkspace({ mission }) {
             method,
             analysisType,
             dimension,
+            filters: method === 'sql' ? [] : filters,
+            groupBy,
+            aggregations,
             ...(method === 'sql' ? { sql } : {}),
           },
         }}
@@ -288,6 +329,12 @@ function AnalysisWorkspace({ mission }) {
               allowedColumns={allowedColumns}
               analysisType={analysisType}
               dimension={dimension}
+              filters={filters}
+              groupBy={groupBy}
+              aggregations={aggregations}
+              onFilters={next => update({ filters: next, activeRunId: null })}
+              onGroupBy={next => update({ groupBy: next, activeRunId: null })}
+              onAggregations={next => update({ aggregations: next, activeRunId: null })}
               onType={type =>
                 update({ analysisType: type, columns: [], dimension: '', activeRunId: null })
               }
@@ -315,6 +362,9 @@ function AnalysisWorkspace({ mission }) {
                   analysisMethod: run.method ?? 'basic',
                   analysisType: run.analysisType ?? 'basic',
                   dimension: run.dimension ?? '',
+                  filters: run.method === 'sql' ? filters : structuredClone(run.filters ?? []),
+                  groupBy: run.groupBy ?? '',
+                  aggregations: structuredClone(run.aggregations ?? []),
                   sql: run.sql ?? DEFAULT_ANALYSIS_SQL,
                   activeRunId: run.status === 'error' ? null : run.id,
                   tab: 'settings',
@@ -324,18 +374,23 @@ function AnalysisWorkspace({ mission }) {
             />
           )}
           <footer className="mt-4 flex shrink-0 items-center justify-end gap-3 border-t border-border pt-4">
-            {error && (
+            {(error || (tab === 'settings' && conditionsError)) && (
               <p
                 role="alert"
                 className="mr-auto max-h-20 min-w-0 overflow-y-auto text-xs wrap-anywhere text-primary"
               >
-                {error}
+                {error || conditionsError}
               </p>
             )}
             {tab === 'settings' ? (
               <button
                 type="button"
-                disabled={readOnly || busy || (method === 'sql' ? !sql.trim() : !noCodeReady)}
+                disabled={
+                  readOnly ||
+                  busy ||
+                  Boolean(conditionsError) ||
+                  (method === 'sql' ? !sql.trim() : !noCodeReady)
+                }
                 onClick={execute}
                 className={primaryButtonClass}
               >

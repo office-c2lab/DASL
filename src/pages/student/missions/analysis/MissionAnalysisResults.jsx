@@ -4,7 +4,12 @@ import MissionAnalysisStatistics from './MissionAnalysisStatistics';
 import { MAX_SQL_RESULT_ROWS } from './missionSqlAnalysis';
 
 export default function MissionAnalysisResults({ run }) {
-  if (!run || (run.method !== 'sql' && (!run.analysisType || run.analysisType === 'basic')))
+  if (
+    !run ||
+    (run.method !== 'sql' &&
+      (!run.analysisType || run.analysisType === 'basic') &&
+      Array.isArray(run.result))
+  )
     return <MissionAnalysisStatistics run={run} />;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 pt-4">

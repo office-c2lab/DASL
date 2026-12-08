@@ -1,3 +1,4 @@
+import { analysisMetricName } from './missionAnalysisConditions';
 import { noCodeAnalysisLabel } from './missionNoCodeAnalysis';
 import MissionWorkHistoryTable from '../shared/MissionWorkHistoryTable';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
@@ -36,7 +37,12 @@ export default function MissionAnalysisHistory({ history, targets, disabled, onL
               >
                 {run.method === 'sql'
                   ? `조회·집계 SQL · ${run.sql.split('\n').length}줄`
-                  : run.columns.join(' · ')}
+                  : run.aggregations?.length
+                    ? `${run.groupBy ? `${run.groupBy}별` : '전체 집계'} · ${run.aggregations.map(analysisMetricName).join(' · ')}`
+                    : [run.dimension, ...run.columns].filter(Boolean).join(' · ')}
+                {run.filters?.length > 0 && (
+                  <span className="block pt-1">필터 {run.filters.length}개</span>
+                )}
               </td>
               <td
                 title={run.error || undefined}

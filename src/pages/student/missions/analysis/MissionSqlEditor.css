@@ -1,0 +1,9 @@
+.mission-sql-editor-input {
+  color: transparent;
+  caret-color: var(--color-text);
+  tab-size: 4;
+}
+
+.mission-sql-editor-highlight {
+  tab-size: 4;
+}

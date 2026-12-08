@@ -10,9 +10,11 @@ export default function MissionAnalysisFilters({ target, filters, onChange, disa
   const patch = (id, change) =>
     onChange(filters.map(filter => (filter.id === id ? { ...filter, ...change } : filter)));
   return (
-    <section className="shrink-0 space-y-3 border-b border-border pb-4" aria-label="공통 필터 조건">
+    <section className="shrink-0 space-y-5 border-t border-border pt-6" aria-label="필터 조건">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-text">공통 필터 조건</h2>
+        <h2 className="text-sm font-medium text-text">
+          필터 조건 <span className="ml-1 font-normal text-muted">선택 사항</span>
+        </h2>
         <button
           type="button"
           disabled={disabled}
@@ -28,11 +30,8 @@ export default function MissionAnalysisFilters({ target, filters, onChange, disa
           필터 추가
         </button>
       </div>
-      {!filters.length ? (
-        <p className="text-xs text-muted">전체 데이터를 분석합니다.</p>
-      ) : (
+      {filters.length > 0 && (
         <>
-          <p className="text-xs text-muted">모든 조건을 만족하는 데이터를 분석합니다.</p>
           {filters.map((filter, index) => (
             <div
               key={filter.id}
@@ -43,7 +42,7 @@ export default function MissionAnalysisFilters({ target, filters, onChange, disa
                 value={filter.column}
                 options={analysisColumns(target)}
                 onChange={column => patch(filter.id, { column, operator: 'eq', value: '' })}
-                placeholder="대상 컬럼"
+                placeholder="컬럼 선택"
                 disabled={disabled}
               />
               <CustomDropdown
@@ -58,8 +57,8 @@ export default function MissionAnalysisFilters({ target, filters, onChange, disa
                 value={filter.value}
                 disabled={disabled || !filter.column || !filterNeedsValue(filter.operator)}
                 onChange={event => patch(filter.id, { value: event.target.value })}
-                placeholder={filterNeedsValue(filter.operator) ? '조건 값 입력' : '값 입력 불필요'}
-                className="col-span-2 row-start-2 h-12 min-w-0 rounded-lg border border-border bg-surface px-3 text-sm text-text outline-primary disabled:bg-background disabled:text-disabled sm:col-span-1 sm:row-start-auto"
+                placeholder={filterNeedsValue(filter.operator) ? '값 입력' : '값 입력 불필요'}
+                className="col-span-2 row-start-2 h-9 min-w-0 rounded-full border border-border bg-surface px-3 text-sm text-text outline-primary disabled:bg-background disabled:text-disabled sm:col-span-1 sm:row-start-auto"
               />
               <button
                 type="button"

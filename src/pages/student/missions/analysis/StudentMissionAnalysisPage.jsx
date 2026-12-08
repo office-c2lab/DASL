@@ -1,4 +1,7 @@
-import { validateAnalysisFilters, validateAnalysisAggregations } from './missionAnalysisConditions';
+import {
+  validateAnalysisFilters,
+  validateAnalysisMetricSettings,
+} from './missionAnalysisConditions';
 import { runMissionNoCodeAnalysis } from './missionNoCodeAnalysis';
 import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorkspace';
 import MissionAiAssistantButton from '../shared/MissionAiAssistantButton';
@@ -76,20 +79,19 @@ function AnalysisWorkspace({ mission }) {
   try {
     if (selected && method !== 'sql') {
       validateAnalysisFilters(selected, filters);
-      if (method !== 'sql' && analysisType === 'basic')
-        validateAnalysisAggregations(selected, groupBy, aggregations);
+      if (['basic', 'trend', 'regional'].includes(analysisType))
+        validateAnalysisMetricSettings(selected, analysisType, groupBy, dimension, aggregations);
     }
   } catch (cause) {
     conditionsError = cause.message;
   }
-  const noCodeReady =
-    analysisType === 'basic'
-      ? aggregations.length > 0
-      : analysisType === 'correlation'
-        ? columns.length === 2 && columns.every(Boolean) && columns[0] !== columns[1]
-        : columns.length === 1 &&
-          Boolean(columns[0]) &&
-          (!['trend', 'regional'].includes(analysisType) || Boolean(dimension));
+  const noCodeReady = ['basic', 'trend', 'regional'].includes(analysisType)
+    ? aggregations.length > 0 && (analysisType === 'basic' || Boolean(dimension))
+    : analysisType === 'correlation'
+      ? columns.length === 2 && columns.every(Boolean) && columns[0] !== columns[1]
+      : columns.length === 1 &&
+        Boolean(columns[0]) &&
+        (!['trend', 'regional'].includes(analysisType) || Boolean(dimension));
   const currentRun = history.find(
     run =>
       run.id === workspace?.activeRunId &&
@@ -190,7 +192,9 @@ function AnalysisWorkspace({ mission }) {
               columns,
               dimension,
               groupBy,
-              aggregations: analysisType === 'basic' ? aggregations : undefined,
+              aggregations: ['basic', 'trend', 'regional'].includes(analysisType)
+                ? aggregations
+                : undefined,
               filters,
             });
       if (controller.signal.aborted) return;

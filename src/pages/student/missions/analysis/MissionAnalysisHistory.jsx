@@ -38,7 +38,7 @@ export default function MissionAnalysisHistory({ history, targets, disabled, onL
                 {run.method === 'sql'
                   ? `조회·집계 SQL · ${run.sql.split('\n').length}줄`
                   : run.aggregations?.length
-                    ? `${run.groupBy ? `${run.groupBy}별` : '전체 집계'} · ${run.aggregations.map(analysisMetricName).join(' · ')}`
+                    ? `${(run.analysisType === 'basic' ? run.groupBy : run.dimension) ? `${run.analysisType === 'basic' ? run.groupBy : run.dimension}별` : '전체 집계'} · ${run.aggregations.map(analysisMetricName).join(' · ')}`
                     : [run.dimension, ...run.columns].filter(Boolean).join(' · ')}
                 {run.filters?.length > 0 && (
                   <span className="block pt-1">필터 {run.filters.length}개</span>

@@ -17,6 +17,19 @@ export const analysisColumns = target =>
   (target?.source.columns ?? []).filter(
     column => !getLinkageColumnRestriction(target.source, column)
   );
+export const analysisPeriodColumns = target =>
+  analysisColumns(target).filter(
+    column =>
+      /연도|년도|년월|날짜|일자|일시|year|date|month/i.test(column) ||
+      analysisColumnType(target.source, column) === 'date'
+  );
+export function validateAnalysisMetricSettings(target, type, groupBy, dimension, metrics) {
+  if (type !== 'basic' && !analysisColumns(target).includes(dimension))
+    throw new Error('분석 기준 컬럼을 선택해 주세요.');
+  if (type === 'trend' && !analysisPeriodColumns(target).includes(dimension))
+    throw new Error('기간 기준은 연도·날짜 컬럼을 선택해 주세요.');
+  validateAnalysisAggregations(target, type === 'basic' ? groupBy : dimension, metrics);
+}
 export const analysisFilterOptions = (source, column) => [
   { value: 'eq', label: '같음 (=)' },
   { value: 'ne', label: '같지 않음 (≠)' },

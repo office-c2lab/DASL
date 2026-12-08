@@ -63,3 +63,30 @@ test('IQR reports original row positions without mutating the selected source', 
   assert.deepEqual(source, before);
   assert.deepEqual(run({ type: 'outlier', columns: ['값'] }).rows, []);
 });
+
+test('trend and regional settings execute multiple selected metrics with common filters', () => {
+  const aggregations = [
+    { id: 'sum', column: '값', fn: 'sum', name: '값 합계' },
+    { id: 'avg', column: '비교값', fn: 'avg', name: '비교값 평균' },
+  ];
+  assert.deepEqual(run({ type: 'trend', dimension: '기준연도', aggregations }).rows, [
+    [2024, 10, 20],
+    [2025, 90, 60],
+  ]);
+  assert.deepEqual(run({ type: 'regional', dimension: '지역', aggregations }).rows, [
+    ['B', 70, 70],
+    ['A', 30, 30],
+  ]);
+  assert.deepEqual(
+    run({
+      type: 'trend',
+      dimension: '기준연도',
+      aggregations,
+      filters: [{ column: '지역', operator: 'eq', value: 'B' }],
+    }).rows,
+    [[2025, 70, 70]]
+  );
+  assert.throws(() => run({ type: 'trend', dimension: '지역', aggregations }), /연도/);
+  assert.throws(() => run({ type: 'regional', aggregations }), /기준/);
+  assert.throws(() => run({ type: 'trend', dimension: '기준연도', aggregations: [] }), /추가/);
+});

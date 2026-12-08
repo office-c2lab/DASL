@@ -1,4 +1,8 @@
-import { applyAnalysisFilters, runAnalysisAggregations } from './missionAnalysisConditions.js';
+import {
+  applyAnalysisFilters,
+  runAnalysisAggregations,
+  validateAnalysisMetricSettings,
+} from './missionAnalysisConditions.js';
 import { buildColumnDistribution } from '../../../../services/profiling/distribution.js';
 import {
   parseProfilingNumber,
@@ -65,8 +69,10 @@ export function runMissionNoCodeAnalysis(
   { type = 'basic', columns = [], dimension = '', groupBy = '', aggregations, filters = [] }
 ) {
   target = applyAnalysisFilters(target, filters);
-  if (type === 'basic' && aggregations)
+  if (type === 'basic' && aggregations) {
+    validateAnalysisMetricSettings(target, type, groupBy, dimension, aggregations);
     return runAnalysisAggregations(target, groupBy, aggregations);
+  }
   const numeric = getAnalysisColumns(target);
   const allowed = noCodeColumns(target);
   if (!noCodeAnalysisTypes.some(item => item.id === type))
@@ -91,6 +97,17 @@ export function runMissionNoCodeAnalysis(
     });
   if (target.kind === 'preprocessed' && isPersonalLinkageInput(target.source))
     throw new Error('개인 단위 데이터는 집계한 연계 데이터셋을 선택해 분석해 주세요.');
+  if (['trend', 'regional'].includes(type) && aggregations) {
+    validateAnalysisMetricSettings(target, type, groupBy, dimension, aggregations);
+    const result = runAnalysisAggregations(target, dimension, aggregations);
+    if (type === 'trend')
+      result.rows.sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'ko', { numeric: true }));
+    else
+      result.rows.sort((a, b) =>
+        typeof a[1] === 'number' && typeof b[1] === 'number' ? b[1] - a[1] : 0
+      );
+    return result;
+  }
   const count = type === 'correlation' ? 2 : 1;
   if (
     columns.length !== count ||

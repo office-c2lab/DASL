@@ -44,7 +44,7 @@ export default function MissionAnalysisSettings({
   return (
     <div
       aria-label="분석 설정 스크롤 영역"
-      className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain py-5"
+      className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 py-5 sm:px-4"
     >
       <div role="group" aria-label="분석 방식" className="flex shrink-0 items-center gap-2">
         {[
@@ -64,14 +64,6 @@ export default function MissionAnalysisSettings({
           </button>
         ))}
       </div>
-      {method !== 'sql' && (
-        <MissionAnalysisFilters
-          target={target}
-          filters={filters}
-          onChange={onFilters}
-          disabled={disabled}
-        />
-      )}
       {method === 'sql' ? (
         <>
           <div className="grid min-h-72 flex-1 grid-cols-1 gap-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
@@ -110,21 +102,29 @@ export default function MissionAnalysisSettings({
           )}
         </>
       ) : (
-        <MissionNoCodeSettings
-          groupBy={groupBy}
-          aggregations={aggregations}
-          onGroupBy={onGroupBy}
-          onAggregations={onAggregations}
-          target={target}
-          type={analysisType}
-          columns={columns}
-          dimension={dimension}
-          allowedColumns={allowedColumns}
-          onType={onType}
-          onColumns={onColumns}
-          onDimension={onDimension}
-          disabled={disabled}
-        />
+        <div className="mission-no-code-settings space-y-6">
+          <MissionNoCodeSettings
+            groupBy={groupBy}
+            aggregations={aggregations}
+            onGroupBy={onGroupBy}
+            onAggregations={onAggregations}
+            target={target}
+            type={analysisType}
+            columns={columns}
+            dimension={dimension}
+            allowedColumns={allowedColumns}
+            onType={onType}
+            onColumns={onColumns}
+            onDimension={onDimension}
+            disabled={disabled}
+          />
+          <MissionAnalysisFilters
+            target={target}
+            filters={filters}
+            onChange={onFilters}
+            disabled={disabled}
+          />
+        </div>
       )}
     </div>
   );

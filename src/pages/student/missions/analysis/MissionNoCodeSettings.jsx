@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import { noCodeAnalysisTypes, noCodeColumns } from './missionNoCodeAnalysis';
+import { analysisPeriodColumns } from './missionAnalysisConditions';
+import './MissionNoCodeSettings.css';
 
 const icons = {
   basic: ChartColumn,
@@ -35,20 +37,14 @@ export default function MissionNoCodeSettings({
   disabled,
 }) {
   const all = noCodeColumns(target);
-  const periods = all.filter(
-    column =>
-      /연도|년도|년월|날짜|일자|일시|year|date|month/i.test(column) ||
-      (target.source.types?.[column] ?? target.source.columnTypes?.[column]) === 'date'
-  );
-  const select = (label, value, options, onChange, placeholder) => (
+  const periods = analysisPeriodColumns(target);
+  const select = ({ label, value, options, onChange, placeholder = '컬럼 선택' }) => (
     <div className="min-w-0 space-y-2">
       <p className="text-sm text-muted">{label}</p>
       <CustomDropdown
         ariaLabel={label}
         value={value}
-        options={options.map(option =>
-          typeof option === 'string' ? { value: option, label: option } : option
-        )}
+        options={options}
         onChange={onChange}
         disabled={disabled}
         placeholder={placeholder}
@@ -57,8 +53,8 @@ export default function MissionNoCodeSettings({
     </div>
   );
   return (
-    <div className="space-y-5">
-      <fieldset className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+    <div className="mission-no-code-settings space-y-5">
+      <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <legend className="sr-only">분석 유형 선택</legend>
         {noCodeAnalysisTypes.map(item => {
           const Icon = icons[item.id];
@@ -91,68 +87,81 @@ export default function MissionNoCodeSettings({
           );
         })}
       </fieldset>
-      <div className="border-t border-border pt-4">
-        {type === 'basic' ? (
+      <section className="space-y-4 border-t border-border pt-6" aria-label="노코드 분석 설정">
+        <h2 className="text-sm font-semibold text-text">분석 설정</h2>
+        {['basic', 'trend', 'regional'].includes(type) ? (
           <MissionBasicAggregationSettings
             target={target}
-            groupBy={groupBy}
+            groupBy={type === 'basic' ? groupBy : dimension}
             aggregations={aggregations}
-            onGroupBy={onGroupBy}
+            onGroupBy={type === 'basic' ? onGroupBy : onDimension}
             onAggregations={onAggregations}
+            basisLabel={
+              type === 'trend' ? '기간 기준' : type === 'regional' ? '지역 기준' : '분석 기준'
+            }
+            basisOptions={type === 'basic' ? undefined : type === 'trend' ? periods : all}
             disabled={disabled}
           />
         ) : type === 'correlation' ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {select(
-              '지표 X',
-              columns[0] ?? '',
-              allowedColumns.map(column => ({
-                value: column,
-                label: column,
-                disabled: column === columns[1],
-              })),
-              value => onColumns([value, columns[1] ?? '']),
-              '첫 번째 지표 선택'
-            )}
-            {select(
-              '지표 Y',
-              columns[1] ?? '',
-              allowedColumns.map(column => ({
-                value: column,
-                label: column,
-                disabled: column === columns[0],
-              })),
-              value => onColumns([columns[0] ?? '', value]),
-              '두 번째 지표 선택'
-            )}
-          </div>
-        ) : type === 'trend' || type === 'regional' ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {select(
-              type === 'trend' ? '기간 컬럼' : '지역 컬럼',
-              dimension,
-              type === 'trend' ? periods : all,
-              onDimension,
-              '기준 컬럼 선택'
-            )}
-            {select(
-              '분석 값',
-              columns[0] ?? '',
-              allowedColumns,
-              value => onColumns([value]),
-              '숫자 컬럼 선택'
-            )}
-          </div>
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {select({
+                label: '첫 번째 지표',
+                value: columns[0] ?? '',
+                options: allowedColumns.map(column => ({
+                  value: column,
+                  label: column,
+                  disabled: column === columns[1],
+                })),
+                onChange: value => onColumns([value, columns[1] ?? '']),
+              })}
+              {select({
+                label: '두 번째 지표',
+                value: columns[1] ?? '',
+                options: allowedColumns.map(column => ({
+                  value: column,
+                  label: column,
+                  disabled: column === columns[0],
+                })),
+                onChange: value => onColumns([columns[0] ?? '', value]),
+              })}
+            </div>
+            <p className="text-xs leading-5 text-muted">두 수치형 지표 사이의 관계를 분석합니다.</p>
+          </>
+        ) : type === 'outlier' ? (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {select({
+                label: '분석 대상 컬럼',
+                value: columns[0] ?? '',
+                options: allowedColumns,
+                onChange: value => onColumns([value]),
+              })}
+              {select({
+                label: '탐색 방법',
+                value: 'iqr',
+                options: [{ value: 'iqr', label: '사분위수 범위 (IQR)' }],
+                onChange: () => {},
+              })}
+            </div>
+            <p className="text-xs leading-5 text-muted">
+              기존 데이터를 변경하지 않고 이상값 후보를 확인합니다.
+            </p>
+          </>
         ) : (
-          select(
-            '분석 컬럼',
-            columns[0] ?? '',
-            type === 'distribution' ? all : allowedColumns,
-            value => onColumns([value]),
-            '대상 컬럼 선택'
-          )
+          <>
+            {select({
+              label: '분석 대상 컬럼',
+              value: columns[0] ?? '',
+              options: all,
+              onChange: value => onColumns([value]),
+            })}
+            <p className="text-xs leading-5 text-muted">
+              데이터 유형에 맞게 분포를 자동 계산합니다.
+            </p>
+          </>
         )}
-      </div>
+      </section>
     </div>
   );
 }

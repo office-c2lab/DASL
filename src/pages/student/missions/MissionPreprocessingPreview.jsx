@@ -25,8 +25,17 @@ export default function MissionPreprocessingPreview({
   restorationFailed,
 }) {
   const [showChanges, setShowChanges] = useState(true);
+  const [onlyFlagged, setOnlyFlagged] = useState(false);
   const rows = result.rows;
   const marked = new Set(result.markedCells);
+  const markedRows = new Set(result.markedCells.map(cell => Number(cell.split(':')[0])));
+  const lastOperation = result.history.findLast(item => !item.reverted && !item.skippedByReset);
+  const checkLabel = lastOperation?.kind === 'duplicate' ? '중복' : '이상값';
+  const isCheck =
+    lastOperation?.method === 'check' && ['duplicate', 'outlier'].includes(lastOperation.kind);
+  const visibleRows = rows
+    .map((row, index) => ({ row, rowId: result.rowIds[index] }))
+    .filter(({ rowId }) => !onlyFlagged || !markedRows.size || markedRows.has(rowId));
   const missingBefore = countMissingValues(columns, originalRows);
   const missingAfter = countMissingValues(columns, result.rows);
   return (
@@ -104,6 +113,25 @@ export default function MissionPreprocessingPreview({
           ) : (
             <>
               <div className="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-3 text-xs text-muted">
+                {isCheck && (
+                  <p role="status" className="mr-auto text-primary">
+                    {checkLabel} 확인 {markedRows.size.toLocaleString()}행
+                    {lastOperation.kind === 'duplicate' && (
+                      <span className="ml-2 text-muted">첫 행 이후의 중복 행</span>
+                    )}
+                  </p>
+                )}
+                {markedRows.size > 0 && (
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={onlyFlagged}
+                      onChange={event => setOnlyFlagged(event.target.checked)}
+                      className="accent-primary"
+                    />
+                    확인 대상만 보기
+                  </label>
+                )}
                 {tab === 'result' && (
                   <label className="flex cursor-pointer items-center gap-2">
                     <input
@@ -123,7 +151,7 @@ export default function MissionPreprocessingPreview({
               >
                 <table className="w-max min-w-full text-left text-xs">
                   <caption className="sr-only">전처리 결과 미리보기</caption>
-                  <thead className="sticky top-0 z-10 bg-surface text-muted">
+                  <thead className="sticky top-0 z-10 bg-background text-muted">
                     <tr>
                       {columns.map(column => (
                         <th
@@ -149,10 +177,12 @@ export default function MissionPreprocessingPreview({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {rows.map((row, rowIndex) => {
-                      const rowId = result.rowIds[rowIndex];
+                    {visibleRows.map(({ row, rowId }) => {
                       return (
-                        <tr key={rowId}>
+                        <tr
+                          key={rowId}
+                          className={markedRows.has(rowId) ? 'bg-soft-blue' : undefined}
+                        >
                           {columns.map((column, index) => {
                             const changed =
                               tab === 'result' &&
@@ -163,17 +193,19 @@ export default function MissionPreprocessingPreview({
                                 <span
                                   title={
                                     flagged
-                                      ? '확인 대상 값'
+                                      ? `${checkLabel} 확인 대상 값`
                                       : changed
                                         ? `원본: ${profilingText(originalRows[rowId]?.[index]) || '빈 값'}`
                                         : undefined
                                   }
-                                  className={`${showChanges && changed ? 'rounded bg-soft-blue px-1 text-primary' : ''} ${flagged ? 'underline decoration-primary decoration-dotted underline-offset-4' : ''}`}
+                                  className={`${showChanges && changed ? 'rounded bg-soft-blue px-1 text-primary' : ''} ${flagged ? 'font-medium text-primary' : ''}`}
                                 >
                                   {profilingText(row[index]) || (
                                     <span className="text-disabled">빈 값</span>
                                   )}
-                                  {flagged && <span className="sr-only"> (확인 대상)</span>}
+                                  {flagged && (
+                                    <span className="sr-only"> ({checkLabel} 확인 대상)</span>
+                                  )}
                                 </span>
                               </td>
                             );

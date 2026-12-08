@@ -108,7 +108,11 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
       save(nextOperations);
       setTab('result');
       const last = next.history[editingOperation ? editor.index : next.history.length - 1];
-      toast.info(`${last.label} 적용 · ${last.affected}개 처리·확인`);
+      toast.info(
+        last.kind === 'duplicate' && last.method === 'check'
+          ? `${last.affected}개 중복 행을 확인했습니다. 전처리 결과에서 확인 대상을 표시합니다.`
+          : `${last.label} 적용 · ${last.affected}개 처리·확인`
+      );
     } catch (cause) {
       setError(cause.message);
     }

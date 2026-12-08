@@ -1,4 +1,4 @@
-import { missionSteps } from '../pages/student/missions/studentMissionData.js';
+import { missionSteps } from '../pages/student/missions/shared/studentMissionData.js';
 
 export const studentMissionStepDestinations = [
   'profiling',

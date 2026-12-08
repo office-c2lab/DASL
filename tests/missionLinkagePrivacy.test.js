@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPreprocessingTable } from '../src/pages/student/missions/missionPreprocessing.js';
+import { createPreprocessingTable } from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
 import {
   runMissionLinkage,
   createLinkageConfig,
@@ -9,13 +9,13 @@ import {
   updateLinkageMetric,
   getLinkageKeyErrors,
   describeLinkageMetric,
-} from '../src/pages/student/missions/missionLinkageEngine.js';
-import { getLinkageColumnOptions } from '../src/pages/student/missions/missionLinkageColumns.js';
+} from '../src/pages/student/missions/linkage/missionLinkageEngine.js';
+import { getLinkageColumnOptions } from '../src/pages/student/missions/linkage/missionLinkageColumns.js';
 import {
   LINKAGE_PRIVACY_VERSION,
   SUPPRESSED_LINKAGE_CELL,
-} from '../src/pages/student/missions/missionLinkagePrivacy.js';
-import { getLinkageSourceChanges } from '../src/pages/student/missions/missionLinkageState.js';
+} from '../src/pages/student/missions/linkage/missionLinkagePrivacy.js';
+import { getLinkageSourceChanges } from '../src/pages/student/missions/linkage/missionLinkageState.js';
 
 const input = (id, rows, extra = {}) => ({
   ...createPreprocessingTable(['그룹', '값', '식별정보'], rows),

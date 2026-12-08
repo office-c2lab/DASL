@@ -1,9 +1,9 @@
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDatasetsStore } from '../stores/useDatasetsStore';
 import { useStudentMissionStore } from '../stores/useStudentMissionStore';
-import { studentMissions } from '../pages/student/missions/studentMissionData';
-import { getMissionDatasets } from '../pages/student/missions/studentMissionDatasetData';
-import { getMissionPracticeState } from '../pages/student/missions/missionProgress';
+import { studentMissions } from '../pages/student/missions/shared/studentMissionData';
+import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
+import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
 
 export default function useStudentMissions() {
   const studentId = useAuthStore(

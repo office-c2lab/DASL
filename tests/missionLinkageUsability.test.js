@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPreprocessingTable } from '../src/pages/student/missions/missionPreprocessing.js';
+import { createPreprocessingTable } from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
 import {
   createLinkageConfig,
   runMissionLinkage,
-} from '../src/pages/student/missions/missionLinkageEngine.js';
-import { getLinkageMeaningWarnings } from '../src/pages/student/missions/missionLinkageKeyPreview.js';
-import { getLinkagePreviewState } from '../src/pages/student/missions/missionLinkagePreviewState.js';
+} from '../src/pages/student/missions/linkage/missionLinkageEngine.js';
+import { getLinkageMeaningWarnings } from '../src/pages/student/missions/linkage/missionLinkageKeyPreview.js';
+import { getLinkagePreviewState } from '../src/pages/student/missions/linkage/missionLinkagePreviewState.js';
 
 const input = (id, column, value) => ({
   ...createPreprocessingTable(

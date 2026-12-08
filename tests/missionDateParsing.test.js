@@ -8,8 +8,8 @@ import {
   applyPreprocessingOperation,
   replayPreprocessing,
   resetPreprocessingOperations,
-} from '../src/pages/student/missions/missionPreprocessing.js';
-import { runMissionLinkage } from '../src/pages/student/missions/missionLinkageEngine.js';
+} from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
+import { runMissionLinkage } from '../src/pages/student/missions/linkage/missionLinkageEngine.js';
 
 test('shared date parser handles compact dates, leap dates, time zones and rejects calendar rollover', () => {
   for (const value of [

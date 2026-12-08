@@ -1,7 +1,7 @@
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSelectedDatasetIds, useStudentMissionStore } from '../stores/useStudentMissionStore';
 import useMissionDatasets from './useMissionDatasets';
-import { getDatasetProgress } from '../pages/student/missions/missionProgress';
+import { getDatasetProgress } from '../pages/student/missions/shared/missionProgress';
 
 export default function useMissionPreprocessingAccess(missionId) {
   const studentId = useAuthStore(

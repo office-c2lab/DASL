@@ -4,7 +4,7 @@ import { roleLabels, useAuthStore } from '../stores/useAuthStore';
 import { roleNavigation } from '../routes/navigation';
 import SidebarMenu from './SidebarMenu';
 import StudentMissionSidebar from './StudentMissionSidebar';
-import { studentMissions } from '../pages/student/missions/studentMissionData';
+import { studentMissions } from '../pages/student/missions/shared/studentMissionData';
 import AccountMenu from './AccountMenu';
 import './Sidebar.css';
 

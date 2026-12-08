@@ -4,8 +4,8 @@ import {
   areLinkageTypesCompatible,
   getLinkageColumnOptions,
   updateLinkageKeyColumn,
-} from '../src/pages/student/missions/missionLinkageColumns.js';
-import { validateLinkageConfig } from '../src/pages/student/missions/missionLinkageEngine.js';
+} from '../src/pages/student/missions/linkage/missionLinkageColumns.js';
+import { validateLinkageConfig } from '../src/pages/student/missions/linkage/missionLinkageEngine.js';
 
 const types = {
   비고: 'text',

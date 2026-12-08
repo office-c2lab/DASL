@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { missionSteps, studentMissions } from '../src/pages/student/missions/studentMissionData.js';
+import {
+  missionSteps,
+  studentMissions,
+} from '../src/pages/student/missions/shared/studentMissionData.js';
 import {
   studentMissionStepDestinations,
   getStudentMissionDestination,
 } from '../src/routes/studentMissionNavigation.js';
 import { isWideMissionPage } from '../src/routes/pageLayout.js';
-import { getMissionPracticeState } from '../src/pages/student/missions/missionProgress.js';
+import { getMissionPracticeState } from '../src/pages/student/missions/shared/missionProgress.js';
 
 test('seven mission steps have distinct preprocessing and linkage destinations and consistent labels', () => {
   assert.deepEqual(missionSteps, [

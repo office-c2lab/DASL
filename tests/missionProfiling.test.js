@@ -6,7 +6,7 @@ import {
   parseProfilingNumber,
   supportsProfilingCheck,
 } from '../src/services/profiling/profilingTypes.js';
-import { runMissionProfiling } from '../src/pages/student/missions/missionProfiling.js';
+import { runMissionProfiling } from '../src/pages/student/missions/profiling/missionProfiling.js';
 import {
   getReviewReadiness,
   getPendingQualityDrafts,
@@ -16,11 +16,11 @@ import {
   isCurrentQualityReview,
   canRegisterQualityDraft,
   findDuplicateQualityReview,
-} from '../src/pages/student/missions/missionReviewState.js';
+} from '../src/pages/student/missions/profiling/missionReviewState.js';
 import {
   getQualityReference,
   getQualityReferenceDetail,
-} from '../src/pages/student/missions/missionQualityReview.js';
+} from '../src/pages/student/missions/profiling/missionQualityReview.js';
 
 const table = [
   ['수량', '지역', '시설코드', '설치일자', '운영여부', '혼합'],

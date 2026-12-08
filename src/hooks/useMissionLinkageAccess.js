@@ -1,7 +1,7 @@
 import { useAuthStore } from '../stores/useAuthStore';
 import { useStudentMissionStore } from '../stores/useStudentMissionStore';
 import useMissionDatasets from './useMissionDatasets';
-import { getMissionLinkageSelection } from '../pages/student/missions/missionLinkage';
+import { getMissionLinkageSelection } from '../pages/student/missions/linkage/missionLinkage';
 
 export default function useMissionLinkageAccess(missionId) {
   const studentId = useAuthStore(

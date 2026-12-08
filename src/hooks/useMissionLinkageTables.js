@@ -1,15 +1,15 @@
-import { getCurrentGovernanceReview } from '../pages/student/missions/missionGovernance';
+import { getCurrentGovernanceReview } from '../pages/student/missions/governance/missionGovernance';
 import { useEffect, useState } from 'react';
 import { loadDatasetTable } from '../services/loadDatasetTable';
 import { normalizeDatasetTable } from '../services/profiling/table';
 import { useStudentMissionStore } from '../stores/useStudentMissionStore';
-import { getMissionDatasetKey } from '../pages/student/missions/missionProfiling';
+import { getMissionDatasetKey } from '../pages/student/missions/profiling/missionProfiling';
 import {
   getCurrentPreprocessingSession,
   replayPreprocessing,
-} from '../pages/student/missions/missionPreprocessing';
-import { getLinkageDatasetReadiness } from '../pages/student/missions/missionLinkage';
-import { getLinkageSourceSignature } from '../pages/student/missions/missionLinkageState';
+} from '../pages/student/missions/preprocessing/missionPreprocessing';
+import { getLinkageDatasetReadiness } from '../pages/student/missions/linkage/missionLinkage';
+import { getLinkageSourceSignature } from '../pages/student/missions/linkage/missionLinkageState';
 
 export default function useMissionLinkageTables(datasets, studentId, missionId) {
   const state = useStudentMissionStore();

@@ -1,8 +1,8 @@
-import { getLinkageDatasetReadiness } from '../pages/student/missions/missionLinkage.js';
+import { getLinkageDatasetReadiness } from '../pages/student/missions/linkage/missionLinkage.js';
 import {
   getLinkageResultReadiness,
   getSingleDatasetSkipReadiness,
-} from '../pages/student/missions/missionLinkageQuality.js';
+} from '../pages/student/missions/linkage/missionLinkageQuality.js';
 import {
   getCurrentLinkageRun,
   getLatestLinkageRunId,
@@ -11,17 +11,17 @@ import {
   getMissionLinkageKey,
   getLinkageSourceSignature,
   replaceLinkageTargetConfig,
-} from '../pages/student/missions/missionLinkageState.js';
-import { getMissionDatasets } from '../pages/student/missions/studentMissionDatasetData.js';
-import { studentMissions } from '../pages/student/missions/studentMissionData.js';
+} from '../pages/student/missions/linkage/missionLinkageState.js';
+import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData.js';
+import { studentMissions } from '../pages/student/missions/shared/studentMissionData.js';
 import {
   ANALYSIS_REVIEW_COLUMN,
   ANALYSIS_REVIEW_CHECK,
-} from '../pages/student/missions/missionReviewScope.js';
+} from '../pages/student/missions/profiling/missionReviewScope.js';
 import {
   isAnalysisReviewTarget,
   getAnalysisReviewTarget,
-} from '../pages/student/missions/missionReviewScope.js';
+} from '../pages/student/missions/profiling/missionReviewScope.js';
 import {
   getGovernanceReadiness,
   isGovernanceDecisionDraft,
@@ -31,15 +31,15 @@ import {
   captureGovernanceRegistration,
   getRegisteredGovernanceReview,
   restoreGovernanceDecision,
-} from '../pages/student/missions/missionGovernance.js';
-import { reconcileQualityReview } from '../pages/student/missions/missionReviewReconciliation.js';
+} from '../pages/student/missions/governance/missionGovernance.js';
+import { reconcileQualityReview } from '../pages/student/missions/profiling/missionReviewReconciliation.js';
 import {
   canEditQualityReview,
   getQualityEvidence,
   hasReviewTarget,
   sameQualityEvidence,
   supersedeCoveredQualityReviews,
-} from '../pages/student/missions/missionReviewEvidence.js';
+} from '../pages/student/missions/profiling/missionReviewEvidence.js';
 import {
   getReviewReadiness,
   qualityDraftContext,
@@ -47,7 +47,7 @@ import {
   isCurrentQualityReview,
   findDuplicateQualityReview,
   getPendingQualityDrafts,
-} from '../pages/student/missions/missionReviewState.js';
+} from '../pages/student/missions/profiling/missionReviewState.js';
 import { supportsProfilingCheck } from '../services/profiling/profilingTypes.js';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';

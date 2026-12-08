@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPreprocessingTable } from '../src/pages/student/missions/missionPreprocessing.js';
+import { createPreprocessingTable } from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
 import {
   createLinkageConfig,
   runMissionLinkage,
-} from '../src/pages/student/missions/missionLinkageEngine.js';
+} from '../src/pages/student/missions/linkage/missionLinkageEngine.js';
 import {
   getLinkageResultReadiness,
   getSingleDatasetSkipReadiness,
   getLinkageAggregationWarning,
-} from '../src/pages/student/missions/missionLinkageQuality.js';
-import { previewLinkageConditions } from '../src/pages/student/missions/missionLinkagePreviewState.js';
-import { SUPPRESSED_LINKAGE_CELL } from '../src/pages/student/missions/missionLinkagePrivacy.js';
+} from '../src/pages/student/missions/linkage/missionLinkageQuality.js';
+import { previewLinkageConditions } from '../src/pages/student/missions/linkage/missionLinkagePreviewState.js';
+import { SUPPRESSED_LINKAGE_CELL } from '../src/pages/student/missions/linkage/missionLinkagePrivacy.js';
 
 const input = (id, region, count = 5) => ({
   ...createPreprocessingTable(

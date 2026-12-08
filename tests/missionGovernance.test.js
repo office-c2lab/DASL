@@ -1,5 +1,5 @@
-import { getPreprocessingSourceId } from '../src/pages/student/missions/missionPreprocessing.js';
-import { getAnalysisReviewTarget } from '../src/pages/student/missions/missionReviewScope.js';
+import { getPreprocessingSourceId } from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
+import { getAnalysisReviewTarget } from '../src/pages/student/missions/profiling/missionReviewScope.js';
 import { getReviewMode } from '../src/components/review/reviewUiState.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,15 +14,15 @@ import {
   normalizeGovernanceReview,
   getRegisteredGovernanceReview,
   hasPendingGovernanceDecision,
-} from '../src/pages/student/missions/missionGovernance.js';
+} from '../src/pages/student/missions/governance/missionGovernance.js';
 import {
   getDatasetProgress,
   getMissionPracticeState,
-} from '../src/pages/student/missions/missionProgress.js';
+} from '../src/pages/student/missions/shared/missionProgress.js';
 import {
   getMissionDatasetKey,
   runMissionProfiling,
-} from '../src/pages/student/missions/missionProfiling.js';
+} from '../src/pages/student/missions/profiling/missionProfiling.js';
 
 const storage = new Map();
 globalThis.sessionStorage = {

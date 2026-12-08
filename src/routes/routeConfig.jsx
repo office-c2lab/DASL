@@ -1,7 +1,7 @@
-import StudentMissionLinkageSettingsPage from '../pages/student/missions/StudentMissionLinkageSettingsPage';
-import StudentMissionLinkagePage from '../pages/student/missions/StudentMissionLinkagePage';
-import StudentMissionPreprocessingPage from '../pages/student/missions/StudentMissionPreprocessingPage';
-import StudentMissionGovernancePage from '../pages/student/missions/StudentMissionGovernancePage';
+import StudentMissionLinkageSettingsPage from '../pages/student/missions/linkage/StudentMissionLinkageSettingsPage';
+import StudentMissionLinkagePage from '../pages/student/missions/linkage/StudentMissionLinkagePage';
+import StudentMissionPreprocessingPage from '../pages/student/missions/preprocessing/StudentMissionPreprocessingPage';
+import StudentMissionGovernancePage from '../pages/student/missions/governance/StudentMissionGovernancePage';
 import { Navigate } from 'react-router-dom';
 import AuthLayout from '../layout/AuthLayout';
 import MainLayout from '../layout/MainLayout';
@@ -22,10 +22,10 @@ import ProfessorDatasetDetailPage from '../pages/professor/datasets/ProfessorDat
 import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
 import DataSecurityPolicyPage from '../pages/admin/system/security-policy/DataSecurityPolicyPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
-import StudentMissionsPage from '../pages/student/missions/StudentMissionsPage';
-import StudentMissionOverviewPage from '../pages/student/missions/StudentMissionOverviewPage';
-import StudentMissionDatasetPage from '../pages/student/missions/StudentMissionDatasetPage';
-import StudentMissionProfilingPage from '../pages/student/missions/StudentMissionProfilingPage';
+import StudentMissionsPage from '../pages/student/missions/list/StudentMissionsPage';
+import StudentMissionOverviewPage from '../pages/student/missions/overview/StudentMissionOverviewPage';
+import StudentMissionDatasetPage from '../pages/student/missions/dataset/StudentMissionDatasetPage';
+import StudentMissionProfilingPage from '../pages/student/missions/profiling/StudentMissionProfilingPage';
 import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';

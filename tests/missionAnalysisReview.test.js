@@ -1,21 +1,21 @@
 import { getReviewMode } from '../src/components/review/reviewUiState.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runMissionProfiling } from '../src/pages/student/missions/missionProfiling.js';
-import { getAnalysisReviewTarget } from '../src/pages/student/missions/missionReviewScope.js';
+import { runMissionProfiling } from '../src/pages/student/missions/profiling/missionProfiling.js';
+import { getAnalysisReviewTarget } from '../src/pages/student/missions/profiling/missionReviewScope.js';
 import {
   getQualityReference,
   getQualityReferenceDetail,
-} from '../src/pages/student/missions/missionQualityReview.js';
-import { getQualityEvidence } from '../src/pages/student/missions/missionReviewEvidence.js';
+} from '../src/pages/student/missions/profiling/missionQualityReview.js';
+import { getQualityEvidence } from '../src/pages/student/missions/profiling/missionReviewEvidence.js';
 import {
   canRegisterQualityDraft,
   getPendingQualityDrafts,
   isCurrentQualityReview,
   getQualityReviewEditor,
   getQualityRegistrationReadiness,
-} from '../src/pages/student/missions/missionReviewState.js';
-import { getGovernanceAccess } from '../src/pages/student/missions/missionGovernance.js';
+} from '../src/pages/student/missions/profiling/missionReviewState.js';
+import { getGovernanceAccess } from '../src/pages/student/missions/governance/missionGovernance.js';
 
 const saved = new Map();
 globalThis.sessionStorage = {

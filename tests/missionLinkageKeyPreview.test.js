@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPreprocessingTable } from '../src/pages/student/missions/missionPreprocessing.js';
+import { createPreprocessingTable } from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
 import {
   getLinkageKeySamples,
   getLinkageKeyExplanation,
   getLinkageConnectionState,
-} from '../src/pages/student/missions/missionLinkageKeyPreview.js';
+} from '../src/pages/student/missions/linkage/missionLinkageKeyPreview.js';
 
 const table = (id, column, values) => ({
   ...createPreprocessingTable(

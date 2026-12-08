@@ -1,7 +1,7 @@
 import {
   createLinkageConfig,
   runMissionLinkage,
-} from '../src/pages/student/missions/missionLinkageEngine.js';
+} from '../src/pages/student/missions/linkage/missionLinkageEngine.js';
 import {
   getMissionLinkageKey,
   getLinkageSourceSignature,
@@ -9,21 +9,21 @@ import {
   getMissionLinkageCompletion,
   replaceLinkageTargetConfig,
   getCurrentLinkageSkip,
-} from '../src/pages/student/missions/missionLinkageState.js';
-import { createPreprocessingTable } from '../src/pages/student/missions/missionPreprocessing.js';
-import { getMissionPracticeState } from '../src/pages/student/missions/missionProgress.js';
+} from '../src/pages/student/missions/linkage/missionLinkageState.js';
+import { createPreprocessingTable } from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
+import { getMissionPracticeState } from '../src/pages/student/missions/shared/missionProgress.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getLinkageDatasetReadiness,
   getMissionLinkageSelection,
-} from '../src/pages/student/missions/missionLinkage.js';
+} from '../src/pages/student/missions/linkage/missionLinkage.js';
 import {
   getMissionDatasetKey,
   runMissionProfiling,
-} from '../src/pages/student/missions/missionProfiling.js';
-import { getAnalysisReviewTarget } from '../src/pages/student/missions/missionReviewScope.js';
-import { getPreprocessingSourceId } from '../src/pages/student/missions/missionPreprocessing.js';
+} from '../src/pages/student/missions/profiling/missionProfiling.js';
+import { getAnalysisReviewTarget } from '../src/pages/student/missions/profiling/missionReviewScope.js';
+import { getPreprocessingSourceId } from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
 
 const storage = new Map();
 globalThis.sessionStorage = {

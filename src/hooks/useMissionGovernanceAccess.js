@@ -1,7 +1,7 @@
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSelectedDatasetIds, useStudentMissionStore } from '../stores/useStudentMissionStore';
-import { getMissionDatasetKey } from '../pages/student/missions/missionProfiling';
-import { getGovernanceAccess } from '../pages/student/missions/missionGovernance';
+import { getMissionDatasetKey } from '../pages/student/missions/profiling/missionProfiling';
+import { getGovernanceAccess } from '../pages/student/missions/governance/missionGovernance';
 import useMissionDatasets from './useMissionDatasets';
 
 export default function useMissionGovernanceAccess(missionId) {

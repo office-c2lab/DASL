@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import {
   getPreprocessingColumnType,
   createPreprocessingTable,
-} from '../src/pages/student/missions/missionPreprocessing.js';
+} from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
 import {
   createLinkageConfig as createEmptyLinkageConfig,
   calculateLinkageExample as runMissionLinkage,
   changeLinkageBase,
   getLinkageBasicStatistics,
   getLinkageFunctionSql,
-} from '../src/pages/student/missions/missionLinkageEngine.js';
+} from '../src/pages/student/missions/linkage/missionLinkageEngine.js';
 // Explicit arithmetic fixtures: the student form deliberately starts empty.
 function createLinkageConfig(inputs) {
   const config = createEmptyLinkageConfig(inputs);

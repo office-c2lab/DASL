@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import {
   getMissionDatasetKey,
   runMissionProfiling,
-} from '../src/pages/student/missions/missionProfiling.js';
-import { getAnalysisReviewTarget } from '../src/pages/student/missions/missionReviewScope.js';
+} from '../src/pages/student/missions/profiling/missionProfiling.js';
+import { getAnalysisReviewTarget } from '../src/pages/student/missions/profiling/missionReviewScope.js';
 import {
   getDatasetProgress,
   getMissionPracticeState,
-} from '../src/pages/student/missions/missionProgress.js';
+} from '../src/pages/student/missions/shared/missionProgress.js';
 import {
   getPreprocessingSourceId,
   getCurrentPreprocessingSession,
   togglePreprocessingOperation,
   resetPreprocessingOperations,
-} from '../src/pages/student/missions/missionPreprocessing.js';
+} from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
 
 const storage = new Map();
 globalThis.sessionStorage = {

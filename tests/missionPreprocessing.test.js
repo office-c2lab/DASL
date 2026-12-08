@@ -12,7 +12,7 @@ import {
   revisePreprocessingOperations,
   togglePreprocessingOperation,
   resetPreprocessingOperations,
-} from '../src/pages/student/missions/missionPreprocessing.js';
+} from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
 
 const columns = ['지역', '기준연도', '인구', '비고'];
 const rows = [

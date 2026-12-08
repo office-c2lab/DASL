@@ -10,6 +10,7 @@ import {
   describeLinkageMetric,
 } from './missionLinkageEngine';
 import { getLinkageColumnRestriction } from './missionLinkagePrivacy';
+import { getLinkageAggregationWarning } from './missionLinkageQuality';
 
 export default function MissionLinkageAggregations({ inputs, config, onChange, disabled }) {
   const [guideOpen, setGuideOpen] = useState(false);
@@ -100,6 +101,7 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                     )
                     .filter(Boolean)
                 );
+                const warning = getLinkageAggregationWarning(input, metric);
                 return (
                   <div
                     key={metric.id}
@@ -154,7 +156,7 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                       <CustomDropdown
                         ariaLabel={`${input.name} ${index + 1}번 집계 함수`}
                         value={metric.fn}
-                        placeholder="계산 방법 선택"
+                        placeholder={metric.column ? '계산 방법 선택' : '대상 컬럼을 먼저 선택'}
                         selectedLabel={metric.fn ? linkageFunctionLabel(metric.fn) : undefined}
                         options={linkageAggregateOptions.map(option => ({
                           ...option,
@@ -166,7 +168,7 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                                 : !numeric,
                         }))}
                         onChange={fn => update(input.id, index, { fn })}
-                        disabled={disabled}
+                        disabled={disabled || !metric.column}
                         className="min-w-0 [&>button]:h-auto [&>button]:min-h-8 [&>button]:rounded-lg [&>button]:border-soft-blue [&>button]:bg-soft-blue [&>button]:px-2 [&>button]:py-1 [&>button]:text-primary [&>button>span]:overflow-visible [&>button>span]:whitespace-normal [&>button>span]:break-words"
                         floating
                       />
@@ -222,6 +224,11 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                       </button>
                     </div>
                     <p className="pl-7 text-xs leading-5 text-muted">{description}</p>
+                    {warning && (
+                      <p role="note" className="pl-7 text-xs leading-5 text-primary">
+                        {warning}
+                      </p>
+                    )}
                   </div>
                 );
               })}

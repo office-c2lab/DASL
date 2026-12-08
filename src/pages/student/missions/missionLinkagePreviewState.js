@@ -1,11 +1,21 @@
-import { getLinkageKeyErrors } from './missionLinkageEngine.js';
+import { getLinkageKeyErrors, validateLinkageConfig } from './missionLinkageEngine.js';
+
+export function previewLinkageConditions(inputs, config) {
+  try {
+    validateLinkageConfig(inputs, config, { inspectRows: false });
+    return { valid: true, error: '' };
+  } catch (error) {
+    return { valid: false, error: error.message };
+  }
+}
 
 export function getLinkagePreviewState(inputs, config, preview) {
-  if (preview.result)
+  if (preview.valid || preview.result)
     return {
       state: 'ready',
       label: '미리보기 준비 완료',
-      message: '현재 조건으로 계산한 예상 결과입니다. 연계를 실행한 후 결과를 확정해 주세요.',
+      message:
+        '연결·집계 조건의 구성을 확인하는 미리보기입니다. 행 수와 집계값은 연계 실행 후 결과에서 확인해 주세요.',
     };
   const keyErrors = getLinkageKeyErrors(inputs, config);
   const invalidKey = config.keys.some(

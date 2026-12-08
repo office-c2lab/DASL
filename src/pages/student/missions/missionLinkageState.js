@@ -1,3 +1,4 @@
+import { getLinkageResultReadiness } from './missionLinkageQuality.js';
 import {
   getCurrentPreprocessingSession,
   getPreprocessingSourceId,
@@ -99,7 +100,25 @@ export function getCurrentLinkageRun(state, key, sourceId) {
 export function getConfirmedLinkageRun(state, key, sourceId) {
   const workspace = state.linkageWorkspaces?.[key];
   const run = getCurrentLinkageRun(state, key, sourceId);
-  return run && !workspace.editing && workspace.confirmedRunId === run.id ? run : null;
+  return run &&
+    getLinkageResultReadiness(run.result, run.config).canComplete &&
+    !workspace.editing &&
+    workspace.confirmedRunId === run.id
+    ? run
+    : null;
+}
+
+export function getCurrentLinkageSkip(state, key, sourceId) {
+  const workspace = state.linkageWorkspaces?.[key];
+  const skip = workspace?.skipped;
+  return skip &&
+    workspace.sourceId === sourceId &&
+    skip.sourceId === sourceId &&
+    workspace.config?.datasetIds?.length === 1 &&
+    workspace.config.datasetIds[0] === skip.datasetId &&
+    getLinkageSourceSignature([{ id: skip.datasetId, fingerprint: skip.fingerprint }]) === sourceId
+    ? skip
+    : null;
 }
 
 export function getLinkageSourceChanges(run, inputs) {
@@ -145,9 +164,9 @@ export function getMissionLinkageCompletion(datasets, studentId, missionId, stat
     return saved[dataset.id] === fingerprint ? [{ id: dataset.id, fingerprint }] : [];
   });
   if (!inputs.length) return null;
-  return getConfirmedLinkageRun(
-    state,
-    getMissionLinkageKey(studentId, missionId),
-    getLinkageSourceSignature(inputs)
+  const key = getMissionLinkageKey(studentId, missionId);
+  const sourceId = getLinkageSourceSignature(inputs);
+  return (
+    getCurrentLinkageSkip(state, key, sourceId) || getConfirmedLinkageRun(state, key, sourceId)
   );
 }

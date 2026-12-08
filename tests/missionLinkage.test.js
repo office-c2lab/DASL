@@ -8,6 +8,7 @@ import {
   getCurrentLinkageRun,
   getMissionLinkageCompletion,
   replaceLinkageTargetConfig,
+  getCurrentLinkageSkip,
 } from '../src/pages/student/missions/missionLinkageState.js';
 import { createPreprocessingTable } from '../src/pages/student/missions/missionPreprocessing.js';
 import { getMissionPracticeState } from '../src/pages/student/missions/missionProgress.js';
@@ -39,7 +40,7 @@ const rows = [
   ['B', 11, '정상'],
   ['C', 12, '정상'],
   ['D', 13, '정상'],
-];
+].flatMap(row => Array.from({ length: 5 }, () => [...row]));
 const makeDataset = id => ({
   id,
   active: true,
@@ -451,4 +452,59 @@ test('a failed latest run blocks saving even with the same conditions, including
   state().beginLinkageEdit(key);
   state().saveLinkageRun(key, { ...run, id: 'new-valid-latest' });
   assert.equal(state().completeLinkage(key, sourceId), true);
+});
+
+test('empty or fully suppressed latest results cannot complete the linkage stage', () => {
+  const { key, run, sourceId } = completedLinkage('non-usable-results');
+  state().beginLinkageEdit(key);
+  state().saveLinkageRun(key, { ...run, id: 'zero-result', result: { ...run.result, rows: [] } });
+  assert.equal(state().completeLinkage(key, sourceId), false);
+  state().saveLinkageRun(key, {
+    ...run,
+    id: 'masked-result',
+    result: {
+      ...run.result,
+      rows: run.result.rows.map(row =>
+        row.map((value, index) => (index === 0 ? value : '표시 제한'))
+      ),
+    },
+  });
+  assert.equal(state().completeLinkage(key, sourceId), false);
+  state().cancelLinkageEdit(key);
+  assert.equal(getCurrentLinkageRun(state(), key, sourceId).id, run.id);
+});
+
+test('single prepared dataset can skip linkage without running aggregates and resume after reload', async () => {
+  const student = 'single-skip';
+  prepare(student, datasets[0]);
+  state().selectDataset(student, missionId, datasets[0].id);
+  state().selectLinkageDataset(student, missionId, datasets[0], true);
+  const input = {
+    ...createPreprocessingTable(columns, rows),
+    id: datasets[0].id,
+    name: '인구',
+    fingerprint: getLinkageDatasetReadiness(datasets[0], student, missionId, state()).fingerprint,
+  };
+  const sourceId = getLinkageSourceSignature([input]);
+  const key = getMissionLinkageKey(student, missionId);
+  state().saveLinkageDraft(key, sourceId, createLinkageConfig([input]));
+  assert.equal(state().skipLinkage(key, datasets[0], { ...input, rows: [] }), false);
+  assert.equal(state().skipLinkage(key, datasets[0], input), true);
+  assert.equal(getCurrentLinkageSkip(state(), key, sourceId).status, 'skipped');
+  assert.equal(state().linkageRuns[key], undefined);
+  const progress = () =>
+    getMissionPracticeState({ id: missionId, status: 'inProgress' }, student, datasets, state())
+      .completedSteps;
+  assert.equal(progress(), 4);
+  const persisted = storage.get('dasl.studentMissionSelections');
+  useStudentMissionStore.setState({ linkageWorkspaces: {} });
+  storage.set('dasl.studentMissionSelections', persisted);
+  await useStudentMissionStore.persist.rehydrate();
+  assert.equal(progress(), 4);
+  state().resumeSkippedLinkage(key);
+  assert.equal(progress(), 3);
+  assert.equal(state().skipLinkage(key, datasets[0], input), true);
+  prepare(student, datasets[1]);
+  state().selectLinkageDataset(student, missionId, datasets[1], true);
+  assert.equal(getMissionLinkageCompletion(datasets, student, missionId, state()), null);
 });

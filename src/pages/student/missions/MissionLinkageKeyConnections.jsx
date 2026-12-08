@@ -9,7 +9,11 @@ const lineClass = state =>
 const dotClass = state =>
   state === 'complete' ? 'bg-primary' : state === 'invalid' ? 'bg-deep-blue' : 'bg-disabled';
 
-export default function MissionLinkageKeyConnections({ connections, state }) {
+export default function MissionLinkageKeyConnections({
+  connections,
+  state,
+  completeLabel = '값 일치',
+}) {
   return (
     <div
       role="img"
@@ -48,7 +52,7 @@ export default function MissionLinkageKeyConnections({ connections, state }) {
         aria-hidden="true"
         className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded bg-surface px-1 py-0.5 text-center text-[10px] whitespace-nowrap text-muted"
       >
-        {state === 'complete' ? '값 일치' : linkageConnectionLabels[state]}
+        {state === 'complete' ? completeLabel : linkageConnectionLabels[state]}
       </span>
     </div>
   );

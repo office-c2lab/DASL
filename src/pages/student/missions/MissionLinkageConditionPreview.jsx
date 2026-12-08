@@ -5,7 +5,6 @@ import { MINIMUM_LINKAGE_GROUP_SIZE } from './missionLinkagePrivacy';
 import { getLinkagePreviewState } from './missionLinkagePreviewState';
 
 export default function MissionLinkageConditionPreview({ inputs, config, preview }) {
-  const { result } = preview;
   const status = getLinkagePreviewState(inputs, config, preview);
   const base = inputs.find(input => input.id === config.baseDatasetId) ?? inputs[0];
   const sources = [base, ...inputs.filter(input => input.id !== base.id)].map(input => ({
@@ -94,10 +93,8 @@ export default function MissionLinkageConditionPreview({ inputs, config, preview
       </div>
       <p className="mt-3 flex shrink-0 items-center gap-2 text-xs text-muted">
         <Shield size={14} aria-hidden="true" className="shrink-0" />
-        최소 집계 기준 {MINIMUM_LINKAGE_GROUP_SIZE}건 ·{' '}
-        {result
-          ? `${result.suppressedCells.toLocaleString()}개 셀 표시 제한`
-          : `${MINIMUM_LINKAGE_GROUP_SIZE}건 미만 집계 및 관련 셀 표시 제한`}
+        최소 집계 기준 {MINIMUM_LINKAGE_GROUP_SIZE}건 · {MINIMUM_LINKAGE_GROUP_SIZE}건 미만 집계 및
+        관련 셀 표시 제한 · 셀 수는 실행 후 확인
       </p>
     </section>
   );

@@ -1,8 +1,13 @@
 import { getLinkageDatasetReadiness } from '../pages/student/missions/missionLinkage.js';
 import {
+  getLinkageResultReadiness,
+  getSingleDatasetSkipReadiness,
+} from '../pages/student/missions/missionLinkageQuality.js';
+import {
   getCurrentLinkageRun,
   getLatestLinkageRunId,
   getConfirmedLinkageRun,
+  getCurrentLinkageSkip,
   getMissionLinkageKey,
   getLinkageSourceSignature,
   replaceLinkageTargetConfig,
@@ -62,7 +67,8 @@ export const useStudentMissionStore = create(
       linkageRuns: {},
       saveLinkageDraft: (key, sourceId, config) =>
         set(state =>
-          getConfirmedLinkageRun(state, key, sourceId)
+          getConfirmedLinkageRun(state, key, sourceId) ||
+          getCurrentLinkageSkip(state, key, sourceId)
             ? state
             : {
                 linkageWorkspaces: {
@@ -70,6 +76,10 @@ export const useStudentMissionStore = create(
                   [key]: {
                     ...state.linkageWorkspaces[key],
                     sourceId,
+                    skipped:
+                      state.linkageWorkspaces[key]?.sourceId === sourceId
+                        ? state.linkageWorkspaces[key]?.skipped
+                        : null,
                     config: structuredClone(config),
                     tab:
                       state.linkageWorkspaces[key]?.sourceId === sourceId
@@ -89,7 +99,7 @@ export const useStudentMissionStore = create(
         ),
       completeLinkage: (key, sourceId) => {
         const run = getCurrentLinkageRun(get(), key, sourceId);
-        if (!run) return false;
+        if (!run || !getLinkageResultReadiness(run.result, run.config).canComplete) return false;
         set(state => ({
           linkageWorkspaces: {
             ...state.linkageWorkspaces,
@@ -99,12 +109,68 @@ export const useStudentMissionStore = create(
               confirmedAt: new Date().toISOString(),
               editing: false,
               editBackup: null,
+              skipped: null,
               tab: 'result',
             },
           },
         }));
         return true;
       },
+      skipLinkage: (key, dataset, input) => {
+        const state = get();
+        const [studentId, missionId] = JSON.parse(key);
+        const workspace = state.linkageWorkspaces[key];
+        const mission = studentMissions.find(item => item.id === missionId);
+        if (
+          !mission ||
+          !['notStarted', 'inProgress'].includes(mission.status) ||
+          !getMissionDatasets(missionId, [dataset]).length ||
+          workspace?.config?.datasetIds?.length !== 1 ||
+          workspace.config.datasetIds[0] !== dataset.id ||
+          input.id !== dataset.id ||
+          !getSingleDatasetSkipReadiness(input).allowed
+        )
+          return false;
+        const readiness = getLinkageDatasetReadiness(dataset, studentId, missionId, state);
+        if (
+          !readiness.allowed ||
+          input.fingerprint !== readiness.fingerprint ||
+          state.linkageSelections[studentId]?.[missionId]?.[dataset.id] !== readiness.fingerprint ||
+          workspace.sourceId !== getLinkageSourceSignature([input])
+        )
+          return false;
+        const skipped = {
+          status: 'skipped',
+          sourceId: workspace.sourceId,
+          datasetId: dataset.id,
+          datasetName: input.name,
+          fingerprint: readiness.fingerprint,
+          savedAt: new Date().toISOString(),
+        };
+        set({
+          linkageWorkspaces: {
+            ...state.linkageWorkspaces,
+            [key]: {
+              ...workspace,
+              skipped,
+              activeRunId: null,
+              latestRunId: null,
+              confirmedRunId: null,
+              editing: false,
+              editBackup: null,
+              tab: 'result',
+            },
+          },
+        });
+        return true;
+      },
+      resumeSkippedLinkage: key =>
+        set(state => ({
+          linkageWorkspaces: {
+            ...state.linkageWorkspaces,
+            [key]: { ...state.linkageWorkspaces[key], skipped: null, tab: 'settings' },
+          },
+        })),
       beginLinkageEdit: key => {
         const old = get().linkageWorkspaces[key];
         if (!old?.confirmedRunId || old.editing) return false;
@@ -183,6 +249,7 @@ export const useStudentMissionStore = create(
             [key]: {
               ...state.linkageWorkspaces[key],
               sourceId: run.sourceId,
+              skipped: null,
               config: structuredClone(run.config),
               activeRunId:
                 run.status === 'success' ? run.id : state.linkageWorkspaces[key]?.activeRunId,

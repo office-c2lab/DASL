@@ -76,7 +76,7 @@ export function describeLinkageMetric(metric, keys) {
   return `${keys.join(' · ') || '선택한 기준'}별 ${metric.column === '__rows__' ? '전체 데이터 행의 개수를 계산합니다' : action}.`;
 }
 
-export function getLinkageKeyErrors(inputs, config) {
+export function getLinkageKeyErrors(inputs, config, { inspectRows = false } = {}) {
   const errors = (config.keys ?? []).map((key, index) => {
     const types = [];
     for (const input of inputs) {
@@ -99,7 +99,7 @@ export function getLinkageKeyErrors(inputs, config) {
       ? ''
       : `${key.baseColumn}: 양쪽 연계 기준 컬럼의 데이터 유형을 맞춰 주세요.`;
   });
-  if (errors.every(error => !error) && errors.length) {
+  if (inspectRows && errors.every(error => !error) && errors.length) {
     for (const input of inputs.filter(isPersonalLinkageInput)) {
       try {
         const columns = config.keys.map(key =>
@@ -217,7 +217,7 @@ function keyValue(value, type) {
   return profilingText(value);
 }
 
-export function validateLinkageConfig(inputs, config) {
+export function validateLinkageConfig(inputs, config, { inspectRows = true } = {}) {
   if (inputs.length < 1 || new Set(inputs.map(input => input.id)).size !== inputs.length)
     throw new Error('전처리 완료 데이터셋을 하나 이상 선택해 주세요.');
   if (
@@ -232,7 +232,7 @@ export function validateLinkageConfig(inputs, config) {
   if (!base) throw new Error('기준 데이터셋을 선택해 주세요.');
   if (!['inner', 'left'].includes(config.joinType)) throw new Error('연계 방식을 선택해 주세요.');
   if (!config.keys?.length) throw new Error('연계 기준을 하나 이상 설정해 주세요.');
-  const keyErrors = getLinkageKeyErrors(inputs, config);
+  const keyErrors = getLinkageKeyErrors(inputs, config, { inspectRows });
   const keyError = keyErrors.find(Boolean);
   if (keyError) throw new Error(keyError);
   const aliases = new Set(config.keys.map(key => key.baseColumn));

@@ -65,9 +65,9 @@ export default function CustomDropdown({
       const below = Math.max(0, top + height - rect.bottom - 8);
       const above = Math.max(0, rect.top - top - 8);
       const contentHeight = menu.scrollHeight + 2;
-      const upwards = below < Math.min(240, contentHeight) && above > below;
+      const upwards = below < contentHeight && above > below;
       const available = upwards ? above : below;
-      menu.style.maxHeight = `${Math.min(240, available)}px`;
+      menu.style.maxHeight = `${Math.min(contentHeight, available)}px`;
       const styles = getComputedStyle(menu);
       const borders = parseFloat(styles.borderLeftWidth) + parseFloat(styles.borderRightWidth);
       const scrollbarWidth = Math.max(0, menu.offsetWidth - menu.clientWidth - borders);

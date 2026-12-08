@@ -1,4 +1,5 @@
 import MissionLinkageSourceData from './MissionLinkageSourceData';
+import { LINKAGE_PRIVACY_VERSION } from './missionLinkagePrivacy';
 import { useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -23,7 +24,7 @@ import { secondaryButtonClass, primaryButtonClass } from '../../../components/bu
 import { getConfirmedLinkageRun, getLinkageSourceChanges } from './missionLinkageState';
 
 const emptyHistory = [];
-function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
+function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId, datasetChoices }) {
   const state = useStudentMissionStore();
   const key = getMissionLinkageKey(studentId, mission.id);
   const workspace = state.linkageWorkspaces[key];
@@ -53,6 +54,14 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
     if (readOnly || confirmed) return;
     state.saveLinkageDraft(key, sourceId, next);
     setError('');
+  }
+  function changeTarget(previousId, nextId) {
+    if (readOnly || confirmed || previousId === nextId) return;
+    const selected = datasetChoices.find(item => item.dataset.id === nextId);
+    if (!selected?.allowed) return;
+    state.saveLinkageDraft(key, sourceId, config);
+    if (!state.replaceLinkageTarget(studentId, mission.id, previousId, selected.dataset))
+      setError('이미 선택했거나 전처리가 완료되지 않은 데이터셋은 선택할 수 없습니다.');
   }
   function setTab(next) {
     if (workspace?.sourceId !== sourceId) state.saveLinkageDraft(key, sourceId, config);
@@ -142,21 +151,21 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
             aria-label="연계 설정 스크롤 영역"
             className="min-h-0 flex-1 overflow-auto overscroll-contain pr-1"
           >
-            <MissionLinkageSettings
-              missionId={mission.id}
-              inputs={inputs}
-              config={config}
-              onChange={change}
-              disabled={readOnly || Boolean(confirmed)}
-              preview={preview}
-            />
+            <div className="mx-auto w-full max-w-4xl">
+              <MissionLinkageSettings
+                missionId={mission.id}
+                inputs={inputs}
+                config={config}
+                onChange={change}
+                disabled={readOnly || Boolean(confirmed)}
+                preview={preview}
+                datasetChoices={datasetChoices}
+                onTargetChange={changeTarget}
+              />
+            </div>
           </div>
         ) : tab === 'result' ? (
-          <MissionLinkageResults
-            run={run}
-            current={Boolean(currentRun)}
-            confirmed={Boolean(confirmed)}
-          />
+          <MissionLinkageResults run={run} current={Boolean(currentRun)} />
         ) : (
           <MissionLinkageHistory
             history={history}
@@ -178,6 +187,19 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
           />
         )}
         <footer className="mt-4 flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+          {tab === 'result' && run?.result?.privacyVersion === LINKAGE_PRIVACY_VERSION && (
+            <div
+              aria-label="연계 일치 현황"
+              className="mr-auto flex items-center gap-4 text-xs tabular-nums"
+            >
+              <span className="text-primary">
+                일치 {run.result.matchedGroups.toLocaleString()}개
+              </span>
+              <span className="text-muted">
+                불일치 {run.result.unmatchedGroups.toLocaleString()}개
+              </span>
+            </div>
+          )}
           {(error ||
             (tab === 'settings' &&
               preview.error &&
@@ -274,7 +296,16 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId }) {
 }
 
 function LinkageWorkspace({ mission, access }) {
-  const tables = useMissionLinkageTables(access.selected, access.studentId, mission.id);
+  const order = useStudentMissionStore(
+    state =>
+      state.linkageWorkspaces[getMissionLinkageKey(access.studentId, mission.id)]?.config
+        ?.datasetIds
+  );
+  const selected = [...access.selected].sort((left, right) => {
+    const position = id => (order?.includes(id) ? order.indexOf(id) : Number.MAX_SAFE_INTEGER);
+    return position(left.id) - position(right.id);
+  });
+  const tables = useMissionLinkageTables(selected, access.studentId, mission.id);
   if (tables.loading || tables.error)
     return (
       <section className="flex h-[calc(100dvh-6rem)] min-h-0 flex-col sm:h-[calc(100dvh-7.25rem)]">
@@ -299,6 +330,7 @@ function LinkageWorkspace({ mission, access }) {
       studentId={access.studentId}
       inputs={tables.inputs}
       sourceId={tables.sourceId}
+      datasetChoices={access.entries}
     />
   );
 }

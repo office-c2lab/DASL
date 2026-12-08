@@ -7,6 +7,7 @@ import {
   getLinkageSourceSignature,
   getCurrentLinkageRun,
   getMissionLinkageCompletion,
+  replaceLinkageTargetConfig,
 } from '../src/pages/student/missions/missionLinkageState.js';
 import { createPreprocessingTable } from '../src/pages/student/missions/missionPreprocessing.js';
 import { getMissionPracticeState } from '../src/pages/student/missions/missionProgress.js';
@@ -338,4 +339,82 @@ test('new source selection starts editable settings without reusing the old acti
   assert.equal(state().linkageWorkspaces[key].confirmedRunId, run.id);
   state().saveLinkageDraft(key, nextSourceId, { ...nextConfig, joinType: 'left' });
   assert.equal(state().linkageWorkspaces[key].config.joinType, 'left');
+});
+
+test('target replacement rejects duplicates, base replacement and unprepared or unassigned datasets', () => {
+  const student = 'target-constraints';
+  const { key } = completedLinkage(student);
+  assert.equal(state().replaceLinkageTarget(student, missionId, 'facilities', datasets[2]), false);
+  state().beginLinkageEdit(key);
+  const before = structuredClone(state().linkageWorkspaces[key]);
+  assert.equal(state().replaceLinkageTarget(student, missionId, 'facilities', datasets[0]), false);
+  assert.equal(state().replaceLinkageTarget(student, missionId, 'facilities', datasets[1]), false);
+  assert.equal(state().replaceLinkageTarget(student, missionId, 'facilities', datasets[2]), false);
+  assert.equal(
+    state().replaceLinkageTarget(student, missionId, 'facilities', makeDataset('outside-mission')),
+    false
+  );
+  prepare(student, datasets[2]);
+  assert.equal(state().replaceLinkageTarget(student, missionId, 'population', datasets[2]), false);
+  assert.deepEqual(state().linkageWorkspaces[key], before);
+});
+
+test('replacing a target preserves base conditions, clears only the new target and cancel restores the confirmed selection', async () => {
+  const student = 'target-replacement';
+  const { key, run, config } = completedLinkage(student);
+  prepare(student, datasets[2]);
+  state().beginLinkageEdit(key);
+  assert.equal(state().replaceLinkageTarget(student, missionId, 'facilities', datasets[2]), true);
+  const workspace = state().linkageWorkspaces[key];
+  assert.deepEqual(workspace.config.datasetIds, ['population', 'districts']);
+  assert.equal(workspace.config.baseDatasetId, 'population');
+  assert.deepEqual(workspace.config.aggregations.population, config.aggregations.population);
+  assert.equal(workspace.config.aggregations.facilities, undefined);
+  assert.equal(workspace.config.aggregations.districts[0].column, '');
+  assert.equal(workspace.config.keys[0].targets.facilities, undefined);
+  assert.equal(workspace.config.keys[0].targets.districts, '');
+  assert.equal(workspace.activeRunId, null);
+  assert.equal(workspace.tab, 'settings');
+  assert.equal(state().linkageRuns[key].length, 1);
+  assert.deepEqual(
+    selection(student).selected.map(item => item.id),
+    ['population', 'districts']
+  );
+  assert.equal(state().completeLinkage(key, workspace.sourceId), false);
+  const persisted = storage.get('dasl.studentMissionSelections');
+  useStudentMissionStore.setState({ linkageSelections: {}, linkageWorkspaces: {} });
+  storage.set('dasl.studentMissionSelections', persisted);
+  await useStudentMissionStore.persist.rehydrate();
+  assert.deepEqual(
+    selection(student).selected.map(item => item.id),
+    ['population', 'districts']
+  );
+  state().cancelLinkageEdit(key);
+  assert.deepEqual(
+    selection(student).selected.map(item => item.id),
+    ['population', 'facilities']
+  );
+  assert.equal(state().linkageWorkspaces[key].activeRunId, run.id);
+  assert.equal(
+    getMissionPracticeState({ id: missionId, status: 'inProgress' }, student, datasets, state())
+      .completedSteps,
+    4
+  );
+});
+
+test('a target slot cannot reuse another target and other target conditions keep their positions', () => {
+  const config = {
+    baseDatasetId: 'a',
+    datasetIds: ['a', 'b', 'c'],
+    keys: [{ baseColumn: '그룹', targets: { b: '분류', c: '코드' } }],
+    aggregations: { a: [{ alias: 'A' }], b: [{ alias: 'B' }], c: [{ alias: 'C' }] },
+  };
+  const original = structuredClone(config);
+  assert.equal(replaceLinkageTargetConfig(config, 'b', 'c'), null);
+  const next = replaceLinkageTargetConfig(config, 'b', 'd');
+  assert.deepEqual(next.datasetIds, ['a', 'd', 'c']);
+  assert.deepEqual(next.aggregations.c, config.aggregations.c);
+  assert.equal(next.keys[0].targets.c, '코드');
+  assert.equal(next.keys[0].targets.d, '');
+  assert.deepEqual(config, original);
 });

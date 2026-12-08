@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import MissionAggregationGuideDialog from './MissionAggregationGuideDialog';
-import { ArrowRight, CircleHelp, Plus, X } from 'lucide-react';
+import { ArrowRight, CircleHelp, Minus, Plus, X } from 'lucide-react';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import { getPreprocessingColumnType } from './missionPreprocessing';
 import {
@@ -42,6 +42,18 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
       },
     });
   }
+  function add(inputId) {
+    onChange({
+      ...config,
+      aggregations: {
+        ...config.aggregations,
+        [inputId]: [
+          ...config.aggregations[inputId],
+          { id: crypto.randomUUID(), column: '', fn: '', alias: '', aliasEdited: false },
+        ],
+      },
+    });
+  }
   return (
     <section aria-label="집계 조건" className="space-y-4 border-b border-border py-5">
       <div className="flex items-center justify-between gap-3">
@@ -56,75 +68,36 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
           집계 함수 안내
         </button>
       </div>
-      <div className="divide-y divide-border">
-        {inputs.map(input => (
-          <section
-            key={input.id}
-            aria-label={`${input.name} 집계 조건`}
-            className="min-w-0 space-y-3 py-4 first:pt-0"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-medium text-text">{input.name}</h3>
-              <button
-                type="button"
-                aria-label={`${input.name} 집계 추가`}
-                disabled={disabled}
-                className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs text-primary hover:bg-soft-blue disabled:cursor-not-allowed disabled:text-disabled"
-                onClick={() =>
-                  onChange({
-                    ...config,
-                    aggregations: {
-                      ...config.aggregations,
-                      [input.id]: [
-                        ...config.aggregations[input.id],
-                        {
-                          id: crypto.randomUUID(),
-                          column: '',
-                          fn: '',
-                          alias: '',
-                          aliasEdited: false,
-                        },
-                      ],
-                    },
-                  })
-                }
-              >
-                <Plus size={14} aria-hidden="true" />
-                집계 추가
-              </button>
-            </div>
-            {config.aggregations[input.id].map((metric, index) => {
-              const numeric = ['integer', 'real'].includes(
-                getPreprocessingColumnType(input, metric.column)
-              );
-              return (
-                <div key={metric.id} className="overflow-x-auto rounded-xl">
+      <div className="-mx-1.5 min-w-0 overflow-x-auto overscroll-contain p-1.5">
+        <div className="min-w-[36rem] space-y-3">
+          {inputs.map((input, inputIndex) => (
+            <section key={input.id} aria-label={`${input.name} 집계 조건`} className="space-y-3">
+              {config.aggregations[input.id].map((metric, index) => {
+                const numeric = ['integer', 'real'].includes(
+                  getPreprocessingColumnType(input, metric.column)
+                );
+                const description = describeLinkageMetric(
+                  metric,
+                  config.keys
+                    .map(key =>
+                      input.id === config.baseDatasetId ? key.baseColumn : key.targets?.[input.id]
+                    )
+                    .filter(Boolean)
+                );
+                return (
                   <div
+                    key={metric.id}
                     role="group"
                     aria-label={`${input.name} ${index + 1}번 집계 조건`}
-                    className="flex min-w-[38rem] items-center gap-2 rounded-xl bg-background p-3"
+                    aria-description={description}
+                    title={description}
+                    className="grid grid-cols-[1.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)_1rem_minmax(0,1fr)_1.5rem_1.5rem] items-center gap-1"
                   >
-                    <CustomDropdown
-                      ariaLabel={`${input.name} ${index + 1}번 집계 함수`}
-                      value={metric.fn}
-                      placeholder="집계 함수 선택"
-                      selectedLabel={metric.fn ? linkageFunctionLabel(metric.fn) : undefined}
-                      options={linkageAggregateOptions.map(option => ({
-                        ...option,
-                        disabled:
-                          !metric.column || option.value === 'count'
-                            ? false
-                            : option.value === 'countDistinct'
-                              ? metric.column === '__rows__'
-                              : !numeric,
-                      }))}
-                      onChange={fn => update(input.id, index, { fn })}
-                      disabled={disabled}
-                      className="w-max shrink-0 [&>button]:h-8 [&>button]:w-auto [&>button]:whitespace-nowrap [&>button]:gap-1 [&>button]:border-soft-blue [&>button]:bg-soft-blue [&>button]:px-2 [&>button]:text-xs [&>button]:text-primary"
-                      floating
-                    />
-                    <span aria-hidden="true" className="shrink-0 text-muted">
-                      (
+                    <span
+                      title={`데이터셋 ${String.fromCharCode(65 + inputIndex)} · ${input.name}`}
+                      className="flex h-7 items-center justify-center rounded-md bg-background text-xs font-medium text-text"
+                    >
+                      {String.fromCharCode(65 + inputIndex)}
                     </span>
                     <CustomDropdown
                       ariaLabel={`${input.name} ${index + 1}번 집계 컬럼`}
@@ -153,27 +126,68 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                         })
                       }
                       disabled={disabled}
-                      className="min-w-32 flex-1 [&>button]:h-11"
+                      className="min-w-0 [&>button]:h-8 [&>button]:rounded-lg [&>button]:bg-surface [&>button]:px-2"
                       floating
                     />
-                    <span aria-hidden="true" className="shrink-0 text-muted">
-                      )
-                    </span>
-                    <ArrowRight size={14} aria-hidden="true" className="shrink-0 text-disabled" />
+                    <Minus
+                      size={20}
+                      strokeWidth={1}
+                      aria-hidden="true"
+                      className="text-light-blue"
+                    />
+                    <CustomDropdown
+                      ariaLabel={`${input.name} ${index + 1}번 집계 함수`}
+                      value={metric.fn}
+                      placeholder="계산 방법 선택"
+                      selectedLabel={metric.fn ? linkageFunctionLabel(metric.fn) : undefined}
+                      options={linkageAggregateOptions.map(option => ({
+                        ...option,
+                        disabled:
+                          !metric.column || option.value === 'count'
+                            ? false
+                            : option.value === 'countDistinct'
+                              ? metric.column === '__rows__'
+                              : !numeric,
+                      }))}
+                      onChange={fn => update(input.id, index, { fn })}
+                      disabled={disabled}
+                      className="min-w-0 [&>button]:h-auto [&>button]:min-h-8 [&>button]:rounded-lg [&>button]:border-soft-blue [&>button]:bg-soft-blue [&>button]:px-2 [&>button]:py-1 [&>button]:text-primary [&>button>span]:overflow-visible [&>button>span]:whitespace-normal [&>button>span]:break-words"
+                      floating
+                    />
+                    <ArrowRight
+                      size={12}
+                      aria-hidden="true"
+                      className="justify-self-center text-light-blue"
+                    />
                     <input
                       aria-label={`${input.name} ${index + 1}번 결과 컬럼명`}
                       value={metric.alias}
-                      placeholder="결과 컬럼명 입력"
+                      placeholder="결과 이름 입력"
                       maxLength={100}
                       disabled={disabled}
                       onChange={event =>
                         update(input.id, index, { alias: event.target.value, aliasEdited: true })
                       }
-                      className="h-9 min-w-32 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-text placeholder:text-disabled focus:border-primary focus:outline-2 focus:outline-primary/20 disabled:bg-background"
+                      className="h-8 min-w-0 w-full rounded-lg border border-border bg-background px-2 text-sm text-text placeholder:text-disabled focus:border-primary focus:outline-2 focus:outline-primary/20 disabled:text-disabled"
                     />
+                    {index === 0 ? (
+                      <button
+                        type="button"
+                        aria-label={`${input.name} 집계 추가`}
+                        title={`${input.name} 집계 추가`}
+                        disabled={disabled}
+                        onClick={() => add(input.id)}
+                        className="flex h-8 w-6 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-background hover:text-primary disabled:cursor-not-allowed disabled:text-disabled"
+                      >
+                        <Plus size={14} aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <span aria-hidden="true" />
+                    )}
                     <button
                       type="button"
                       aria-label={`${input.name} ${index + 1}번 집계 삭제`}
+                      title="집계 삭제"
                       disabled={disabled || config.aggregations[input.id].length === 1}
                       onClick={() =>
                         onChange({
@@ -186,29 +200,16 @@ export default function MissionLinkageAggregations({ inputs, config, onChange, d
                           },
                         })
                       }
-                      className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-muted hover:bg-soft-blue disabled:cursor-not-allowed disabled:text-disabled"
+                      className="flex h-8 w-6 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-background disabled:cursor-not-allowed disabled:text-disabled"
                     >
                       <X size={14} aria-hidden="true" />
                     </button>
                   </div>
-                  <p className="px-3 py-2 text-xs leading-5 text-muted">
-                    {describeLinkageMetric(
-                      input,
-                      metric,
-                      config.keys
-                        .map(key =>
-                          input.id === config.baseDatasetId
-                            ? key.baseColumn
-                            : key.targets?.[input.id]
-                        )
-                        .filter(Boolean)
-                    )}
-                  </p>
-                </div>
-              );
-            })}
-          </section>
-        ))}
+                );
+              })}
+            </section>
+          ))}
+        </div>
       </div>
       {guideOpen && <MissionAggregationGuideDialog onClose={() => setGuideOpen(false)} />}
     </section>

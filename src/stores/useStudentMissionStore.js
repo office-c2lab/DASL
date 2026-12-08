@@ -2,6 +2,9 @@ import { getLinkageDatasetReadiness } from '../pages/student/missions/missionLin
 import {
   getCurrentLinkageRun,
   getConfirmedLinkageRun,
+  getMissionLinkageKey,
+  getLinkageSourceSignature,
+  replaceLinkageTargetConfig,
 } from '../pages/student/missions/missionLinkageState.js';
 import { getMissionDatasets } from '../pages/student/missions/studentMissionDatasetData.js';
 import { studentMissions } from '../pages/student/missions/studentMissionData.js';
@@ -100,6 +103,7 @@ export const useStudentMissionStore = create(
       beginLinkageEdit: key => {
         const old = get().linkageWorkspaces[key];
         if (!old?.confirmedRunId || old.editing) return false;
+        const [studentId, missionId] = JSON.parse(key);
         set(state => ({
           linkageWorkspaces: {
             ...state.linkageWorkspaces,
@@ -110,6 +114,7 @@ export const useStudentMissionStore = create(
                 sourceId: old.sourceId,
                 config: structuredClone(old.config),
                 activeRunId: old.activeRunId,
+                selection: structuredClone(get().linkageSelections[studentId]?.[missionId] ?? {}),
               },
               tab: 'settings',
             },
@@ -120,12 +125,22 @@ export const useStudentMissionStore = create(
       cancelLinkageEdit: key => {
         const old = get().linkageWorkspaces[key];
         if (!old?.editing || !old.editBackup) return false;
+        const [studentId, missionId] = JSON.parse(key);
+        const { selection, ...backup } = structuredClone(old.editBackup);
         set(state => ({
+          ...(selection
+            ? {
+                linkageSelections: {
+                  ...state.linkageSelections,
+                  [studentId]: { ...state.linkageSelections[studentId], [missionId]: selection },
+                },
+              }
+            : {}),
           linkageWorkspaces: {
             ...state.linkageWorkspaces,
             [key]: {
               ...old,
-              ...structuredClone(old.editBackup),
+              ...backup,
               editing: false,
               editBackup: null,
               tab: 'result',
@@ -172,6 +187,53 @@ export const useStudentMissionStore = create(
         return true;
       },
       linkageSelections: {},
+      replaceLinkageTarget: (studentId, missionId, previousId, dataset) => {
+        const state = get();
+        const mission = studentMissions.find(item => item.id === missionId);
+        if (
+          !mission ||
+          !['notStarted', 'inProgress'].includes(mission.status) ||
+          !getMissionDatasets(missionId, [dataset]).length
+        )
+          return false;
+        const key = getMissionLinkageKey(studentId, missionId);
+        const workspace = state.linkageWorkspaces[key];
+        if (!workspace || getConfirmedLinkageRun(state, key, workspace.sourceId)) return false;
+        const saved = state.linkageSelections[studentId]?.[missionId] ?? {};
+        if (!saved[previousId]) return false;
+        const readiness = getLinkageDatasetReadiness(dataset, studentId, missionId, state);
+        if (!readiness.allowed) return false;
+        const config = replaceLinkageTargetConfig(workspace.config, previousId, dataset.id);
+        if (!config) return false;
+        const selection = Object.fromEntries(
+          Object.entries(saved)
+            .filter(([id]) => id !== dataset.id)
+            .map(([id, fingerprint]) =>
+              id === previousId ? [dataset.id, readiness.fingerprint] : [id, fingerprint]
+            )
+        );
+        if (config.datasetIds.some(id => !selection[id])) return false;
+        const sourceId = getLinkageSourceSignature(
+          config.datasetIds.map(id => ({ id, fingerprint: selection[id] }))
+        );
+        set({
+          linkageSelections: {
+            ...state.linkageSelections,
+            [studentId]: { ...state.linkageSelections[studentId], [missionId]: selection },
+          },
+          linkageWorkspaces: {
+            ...state.linkageWorkspaces,
+            [key]: {
+              ...workspace,
+              sourceId,
+              config: structuredClone(config),
+              activeRunId: null,
+              tab: 'settings',
+            },
+          },
+        });
+        return true;
+      },
       selectLinkageDataset: (studentId, missionId, dataset, selected) => {
         const mission = studentMissions.find(item => item.id === missionId);
         if (

@@ -16,6 +16,31 @@ export const getLinkageSourceSignature = inputs =>
       .sort(([left], [right]) => left.localeCompare(right))
   );
 
+export function replaceLinkageTargetConfig(config, previousId, nextId) {
+  if (
+    !config ||
+    previousId === config.baseDatasetId ||
+    !config.datasetIds.includes(previousId) ||
+    config.datasetIds.includes(nextId)
+  )
+    return null;
+  const aggregations = { ...config.aggregations };
+  delete aggregations[previousId];
+  aggregations[nextId] = [
+    { id: `${nextId}-metric-1`, column: '', fn: '', alias: '', aliasEdited: false },
+  ];
+  return {
+    ...config,
+    datasetIds: config.datasetIds.map(id => (id === previousId ? nextId : id)),
+    keys: config.keys.map(key => {
+      const targets = { ...key.targets };
+      delete targets[previousId];
+      return { ...key, targets: { ...targets, [nextId]: '' } };
+    }),
+    aggregations,
+  };
+}
+
 export function getLinkageConfigSignature(config) {
   if (!config) return '';
   return JSON.stringify({

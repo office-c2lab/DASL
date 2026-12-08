@@ -63,17 +63,17 @@ export function updateLinkageMetric(metric, changes) {
   return next;
 }
 
-export function describeLinkageMetric(input, metric, keys) {
-  if (!metric.fn || !metric.column) return '집계 함수와 대상 컬럼을 선택해 주세요.';
+export function describeLinkageMetric(metric, keys) {
+  if (!metric.fn || !metric.column) return '대상 컬럼과 계산 방법을 선택해 주세요.';
   const action = {
-    sum: `${metric.column}의 합계를 구합니다`,
-    avg: `${metric.column}의 평균을 구합니다`,
-    count: `${metric.column}에서 빈 값을 제외한 개수를 셉니다`,
-    countDistinct: `${metric.column}에서 빈 값과 중복을 제외한 종류 수를 셉니다`,
-    min: `${metric.column}의 최솟값을 구합니다`,
-    max: `${metric.column}의 최댓값을 구합니다`,
+    sum: `${metric.column}의 합계를 계산합니다`,
+    avg: `${metric.column}의 평균을 계산합니다`,
+    count: `${metric.column}에서 빈 값을 제외한 개수를 계산합니다`,
+    countDistinct: `${metric.column}에서 빈 값과 중복을 제외한 종류 수를 계산합니다`,
+    min: `${metric.column}의 최솟값을 계산합니다`,
+    max: `${metric.column}의 최댓값을 계산합니다`,
   }[metric.fn];
-  return `${input.name}에서 ${keys.join(' · ') || '선택한 기준'}별로 ${metric.column === '__rows__' ? '전체 행의 개수를 셉니다' : action} → ${metric.alias || '결과 컬럼명'}`;
+  return `${keys.join(' · ') || '선택한 기준'}별 ${metric.column === '__rows__' ? '전체 데이터 행의 개수를 계산합니다' : action}.`;
 }
 
 export function getLinkageKeyErrors(inputs, config) {

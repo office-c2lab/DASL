@@ -141,10 +141,7 @@ test('generated aliases follow metric changes while manually edited and legacy a
     updateLinkageMetric({ column: '값', fn: 'sum', alias: '기존 이름' }, { fn: 'avg' }).alias,
     '기존 이름'
   );
-  assert.match(
-    describeLinkageMetric({ name: '데이터' }, chosen, ['그룹']),
-    /그룹별로 값의 합계를 구합니다/
-  );
+  assert.match(describeLinkageMetric(chosen, ['그룹']), /그룹별 값의 합계를 계산합니다/);
 });
 
 test('version and preprocessing changes are distinguished before rerunning historical conditions', () => {

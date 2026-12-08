@@ -66,10 +66,28 @@ export function getLinkageConfigSignature(config) {
   });
 }
 
+export function getLatestLinkageRunId(state, key) {
+  const workspace = state.linkageWorkspaces?.[key];
+  if (workspace && Object.hasOwn(workspace, 'latestRunId')) return workspace.latestRunId;
+  // Older cancelled edits may have newer history entries than the restored result.
+  if (
+    workspace?.confirmedRunId === workspace?.activeRunId &&
+    !workspace?.editing &&
+    workspace?.activeRunId
+  )
+    return workspace.activeRunId;
+  return state.linkageRuns?.[key]?.at(-1)?.id;
+}
+
 export function getCurrentLinkageRun(state, key, sourceId) {
   const workspace = state.linkageWorkspaces?.[key];
-  const run = state.linkageRuns?.[key]?.find(item => item.id === workspace?.activeRunId);
+  const history = state.linkageRuns?.[key] ?? [];
+  const run = history.find(item => item.id === workspace?.activeRunId);
+  const latestId = getLatestLinkageRunId(state, key);
   return run?.status === 'success' &&
+    run.id === latestId &&
+    Array.isArray(run.result?.rows) &&
+    Array.isArray(run.result?.columns) &&
     run.result?.privacyVersion === LINKAGE_PRIVACY_VERSION &&
     run.sourceId === sourceId &&
     workspace.sourceId === sourceId &&

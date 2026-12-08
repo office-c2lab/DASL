@@ -86,7 +86,7 @@ export default function MissionLinkageSettings({
           </div>
         </section>
       )}
-      <MissionLinkageConditionPreview inputs={inputs} config={config} result={preview.result} />
+      <MissionLinkageConditionPreview inputs={inputs} config={config} preview={preview} />
     </div>
   );
 }

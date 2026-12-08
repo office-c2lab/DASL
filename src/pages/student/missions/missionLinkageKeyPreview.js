@@ -3,6 +3,49 @@ import { profilingText, parseProfilingNumber } from '../../../services/profiling
 import { parseDataDate } from '../../../services/profiling/parseDataDate.js';
 import { getLinkageColumnRestriction } from './missionLinkagePrivacy.js';
 import { getLinkageKeyErrors } from './missionLinkageEngine.js';
+import { areLinkageTypesCompatible } from './missionLinkageColumns.js';
+
+const normalizedMeaning = name =>
+  name
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s_\-()]/g, '');
+const meaningGroups = [
+  ['time', /연도|년도|날짜|일자|일시|year|date|time/],
+  ['place', /지역|행정구역|읍면동|시군구|행정동|region|district|area.?code/],
+  ['population', /인구|총인구|남성|여성|population/],
+  ['households', /가구|세대수|household/],
+  ['amount', /금액|매출|소득|비용|가격|amount|price|revenue/],
+  ['area', /면적|넓이|area|size/],
+  ['age', /나이|연령|age/],
+];
+const meaningGroup = column =>
+  meaningGroups.find(([, pattern]) => pattern.test(normalizedMeaning(column)))?.[0];
+
+export function getLinkageMeaningWarnings(ordered, key) {
+  const [base, ...targets] = ordered;
+  const column = key.baseColumn;
+  if (!base.columns.includes(column) || getLinkageColumnRestriction(base, column)) return [];
+  return targets.flatMap(input => {
+    const target = key.targets?.[input.id];
+    if (
+      !input.columns.includes(target) ||
+      getLinkageColumnRestriction(input, target) ||
+      !areLinkageTypesCompatible([
+        getPreprocessingColumnType(base, column),
+        getPreprocessingColumnType(input, target),
+      ])
+    )
+      return [];
+    if (normalizedMeaning(column) === normalizedMeaning(target)) return [];
+    const first = meaningGroup(column);
+    const second = meaningGroup(target);
+    if (first && first === second) return [];
+    return [
+      `${base.name}의 ‘${column}’과 ${input.name}의 ‘${target}’은 ${first && second ? '서로 다른 의미일 수 있습니다' : '컬럼 이름이 다릅니다'}. 같은 대상을 나타내는 컬럼인지 확인해 주세요.`,
+    ];
+  });
+}
 
 export const linkageConnectionLabels = {
   pending: '설정 전',

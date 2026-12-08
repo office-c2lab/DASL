@@ -50,6 +50,7 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId, datasetC
       return { result: null, error: cause.message };
     }
   }, [inputs, config]);
+  const canSave = Boolean(currentRun && !preview.error);
   function change(next) {
     if (readOnly || confirmed) return;
     state.saveLinkageDraft(key, sourceId, next);
@@ -224,6 +225,11 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId, datasetC
               수정 취소
             </button>
           )}
+          {editing && !canSave && !error && !preview.error && (
+            <p role="status" className="mr-auto text-xs text-muted">
+              현재 조건으로 연계를 실행한 후 수정 사항을 저장해 주세요.
+            </p>
+          )}
           {confirmed ? (
             <button
               type="button"
@@ -247,8 +253,14 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId, datasetC
               )}
               <button
                 type="button"
-                disabled={readOnly || !currentRun}
+                disabled={readOnly || !canSave}
+                title={
+                  !canSave
+                    ? '현재 조건과 일치하는 유효한 최신 실행 결과가 있어야 저장할 수 있습니다.'
+                    : undefined
+                }
                 onClick={() => {
+                  if (readOnly || !canSave) return;
                   if (state.completeLinkage(key, sourceId)) {
                     setError('');
                     toast.info('연계 결과를 확정했습니다.');

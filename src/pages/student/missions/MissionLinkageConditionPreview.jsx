@@ -2,8 +2,11 @@ import { Fragment } from 'react';
 import { ArrowRight, Plus, Shield } from 'lucide-react';
 import { getLinkageFunctionSql, linkageJoinOptions } from './missionLinkageEngine';
 import { MINIMUM_LINKAGE_GROUP_SIZE } from './missionLinkagePrivacy';
+import { getLinkagePreviewState } from './missionLinkagePreviewState';
 
-export default function MissionLinkageConditionPreview({ inputs, config, result }) {
+export default function MissionLinkageConditionPreview({ inputs, config, preview }) {
+  const { result } = preview;
+  const status = getLinkagePreviewState(inputs, config, preview);
   const base = inputs.find(input => input.id === config.baseDatasetId) ?? inputs[0];
   const sources = [base, ...inputs.filter(input => input.id !== base.id)].map(input => ({
     id: input.id,
@@ -15,7 +18,17 @@ export default function MissionLinkageConditionPreview({ inputs, config, result 
   }));
   return (
     <section aria-label="연계 조건 미리보기" className="space-y-4 py-5">
-      <h2 className="text-sm font-semibold text-text">연계 조건 미리보기</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold text-text">연계 조건 미리보기</h2>
+        <span
+          className={`rounded-md px-2 py-1 text-xs ${status.state === 'ready' ? 'bg-soft-blue text-primary' : 'bg-background text-muted'}`}
+        >
+          {status.label}
+        </span>
+      </div>
+      <p role="status" className="text-xs leading-5 text-muted">
+        {status.message}
+      </p>
       <div className="max-h-64 min-w-0 shrink-0 overflow-auto overscroll-contain pb-1">
         <div aria-label="연계 데이터 흐름" className="flex items-stretch gap-2">
           {sources.map((source, index) => (
@@ -51,13 +64,20 @@ export default function MissionLinkageConditionPreview({ inputs, config, result 
           <ArrowRight size={16} aria-hidden="true" className="shrink-0 self-center text-disabled" />
           <div
             aria-label="연계 결과 미리보기"
-            className="min-w-48 flex-1 rounded-xl bg-soft-blue p-3"
+            data-preview-state={status.state}
+            className={`min-w-48 flex-1 rounded-xl p-3 ${status.state === 'ready' ? 'bg-soft-blue' : 'bg-background'}`}
           >
             <p className="text-sm text-muted">
               연계 결과 · {String.fromCharCode(65 + sources.length)}
             </p>
-            <p className="mt-1 text-sm font-medium text-primary">
-              {sources.length === 1 ? '집계 분석 결과' : '집계 연계 결과'}
+            <p
+              className={`mt-1 text-sm font-medium ${status.state === 'ready' ? 'text-primary' : 'text-muted'}`}
+            >
+              {status.state === 'ready'
+                ? sources.length === 1
+                  ? '집계 분석 결과'
+                  : '집계 연계 결과'
+                : status.label}
             </p>
             <p className="mt-1 text-sm text-muted">
               {config.keys

@@ -6,6 +6,40 @@ import { getLinkageConnectionState, linkageConnectionLabels } from './missionLin
 import MissionLinkageKeyConnections from './MissionLinkageKeyConnections';
 import MissionLinkageKeyGuideDialog from './MissionLinkageKeyGuideDialog';
 
+function ColumnCard({ input, letter, base = false, state, error, children }) {
+  const Icon = state === 'complete' ? CircleCheck : state === 'invalid' ? CircleX : Circle;
+  return (
+    <div
+      role="group"
+      aria-label={base ? '기준 데이터셋 A' : `연계 대상 ${letter}`}
+      data-connection-state={state}
+      className={`min-w-0 space-y-3 rounded-xl border bg-surface p-4 ${base ? 'self-center border-light-blue/50' : 'border-border'}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className={`text-xs ${base ? 'text-primary' : 'text-muted'}`}>
+          {base ? '기준 데이터셋' : '연계 대상'} · {letter}
+        </p>
+        <span
+          className={`relative ${state === 'complete' ? 'text-primary' : state === 'invalid' ? 'text-deep-blue' : 'text-disabled'}`}
+          title={error || linkageConnectionLabels[state]}
+        >
+          <Icon size={13} aria-hidden="true" />
+          <span className="sr-only">{linkageConnectionLabels[state]}</span>
+        </span>
+      </div>
+      <div className="flex h-10 items-center">
+        <p title={input.name} className="line-clamp-2 text-sm font-medium text-text">
+          {input.name}
+        </p>
+      </div>
+      <div className="space-y-3 border-t border-border pt-4">
+        <p className="text-sm text-muted">{base ? '기준 컬럼' : '연결 컬럼'}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function MissionLinkageKeys({ inputs, config, onChange, disabled }) {
   const [guideOpen, setGuideOpen] = useState(false);
   const base = inputs.find(input => input.id === config.baseDatasetId) ?? inputs[0];
@@ -43,6 +77,7 @@ export default function MissionLinkageKeys({ inputs, config, onChange, disabled 
       </p>
       {config.keys.map((key, index) => {
         const connection = getLinkageConnectionState(ordered, config, index);
+        const baseConnection = getLinkageConnectionState([base], config, index);
         const StatusIcon =
           connection.state === 'complete'
             ? CircleCheck
@@ -117,18 +152,15 @@ export default function MissionLinkageKeys({ inputs, config, onChange, disabled 
                     : 'max-w-sm'
                 }`}
               >
-                <div
-                  role="group"
-                  aria-label="기준 데이터셋 A"
-                  className="min-w-0 self-center space-y-3 rounded-xl border border-light-blue/50 bg-surface p-4"
+                <ColumnCard
+                  input={base}
+                  letter="A"
+                  base
+                  state={baseConnection.state}
+                  error={baseConnection.error}
                 >
-                  <p className="text-xs text-primary">기준 데이터셋 · A</p>
-                  <p className="text-sm font-medium text-text">{base.name}</p>
-                  <div className="space-y-3 border-t border-border pt-4">
-                    <p className="text-sm text-muted">기준 컬럼</p>
-                    {columnSelect(base, key.baseColumn, true)}
-                  </div>
-                </div>
+                  {columnSelect(base, key.baseColumn, true)}
+                </ColumnCard>
                 {targets.length > 0 && (
                   <>
                     <MissionLinkageKeyConnections
@@ -139,43 +171,16 @@ export default function MissionLinkageKeys({ inputs, config, onChange, disabled 
                       {targets.map((input, inputIndex) => {
                         const column = key.targets?.[input.id];
                         const status = connection.connections[inputIndex];
-                        const Icon =
-                          status.state === 'complete'
-                            ? CircleCheck
-                            : status.state === 'invalid'
-                              ? CircleX
-                              : Circle;
                         return (
-                          <div
+                          <ColumnCard
                             key={input.id}
-                            role="group"
-                            aria-label={`연계 대상 ${String.fromCharCode(66 + inputIndex)}`}
-                            data-connection-state={status.state}
-                            className="min-w-0 space-y-2 rounded-xl border border-border bg-surface p-3"
+                            input={input}
+                            letter={String.fromCharCode(66 + inputIndex)}
+                            state={status.state}
+                            error={status.error}
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="text-xs text-muted">
-                                연계 대상 · {String.fromCharCode(66 + inputIndex)}
-                              </p>
-                              <span
-                                title={status.error || linkageConnectionLabels[status.state]}
-                                className={
-                                  status.state === 'complete'
-                                    ? 'text-primary'
-                                    : status.state === 'invalid'
-                                      ? 'text-deep-blue'
-                                      : 'text-disabled'
-                                }
-                              >
-                                <Icon size={13} aria-hidden="true" />
-                                <span className="sr-only">
-                                  {linkageConnectionLabels[status.state]}
-                                </span>
-                              </span>
-                            </div>
-                            <p className="text-sm font-medium text-text">{input.name}</p>
                             {columnSelect(input, column)}
-                          </div>
+                          </ColumnCard>
                         );
                       })}
                     </div>

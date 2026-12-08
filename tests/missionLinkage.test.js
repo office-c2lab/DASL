@@ -418,3 +418,37 @@ test('a target slot cannot reuse another target and other target conditions keep
   assert.equal(next.keys[0].targets.d, '');
   assert.deepEqual(config, original);
 });
+
+test('a failed latest run blocks saving even with the same conditions, including legacy drafts', () => {
+  const student = 'latest-run-validity';
+  const { key, run, sourceId, config } = completedLinkage(student);
+  state().beginLinkageEdit(key);
+  state().saveLinkageRun(key, {
+    ...run,
+    id: 'latest-failed',
+    status: 'error',
+    result: null,
+    error: '실행 실패',
+  });
+  assert.equal(state().linkageWorkspaces[key].activeRunId, run.id);
+  assert.equal(getCurrentLinkageRun(state(), key, sourceId), null);
+  assert.equal(state().completeLinkage(key, sourceId), false);
+  const legacy = { ...state().linkageWorkspaces[key] };
+  delete legacy.latestRunId;
+  useStudentMissionStore.setState({
+    linkageWorkspaces: { ...state().linkageWorkspaces, [key]: legacy },
+  });
+  state().saveLinkageDraft(key, sourceId, config);
+  assert.equal(getCurrentLinkageRun(state(), key, sourceId), null);
+  state().cancelLinkageEdit(key);
+  assert.equal(getCurrentLinkageRun(state(), key, sourceId).id, run.id);
+  const restoredLegacy = { ...state().linkageWorkspaces[key] };
+  delete restoredLegacy.latestRunId;
+  useStudentMissionStore.setState({
+    linkageWorkspaces: { ...state().linkageWorkspaces, [key]: restoredLegacy },
+  });
+  assert.equal(getCurrentLinkageRun(state(), key, sourceId).id, run.id);
+  state().beginLinkageEdit(key);
+  state().saveLinkageRun(key, { ...run, id: 'new-valid-latest' });
+  assert.equal(state().completeLinkage(key, sourceId), true);
+});

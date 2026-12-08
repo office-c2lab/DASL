@@ -30,7 +30,7 @@ export default function MissionLinkageResults({ run, current }) {
     <div className="flex min-h-0 flex-1 flex-col pt-4">
       {!current && (
         <p role="status" className="mb-3 shrink-0 rounded-lg bg-soft-blue p-3 text-xs text-primary">
-          현재 조건과 다른 실행 결과입니다. 조건을 적용하려면 다시 실행해 주세요.
+          최신 실행 결과가 아니거나 현재 조건과 다른 결과입니다. 현재 조건으로 다시 실행해 주세요.
         </p>
       )}
       <div

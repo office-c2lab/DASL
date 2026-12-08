@@ -1,6 +1,7 @@
 import { getLinkageDatasetReadiness } from '../pages/student/missions/missionLinkage.js';
 import {
   getCurrentLinkageRun,
+  getLatestLinkageRunId,
   getConfirmedLinkageRun,
   getMissionLinkageKey,
   getLinkageSourceSignature,
@@ -78,6 +79,10 @@ export const useStudentMissionStore = create(
                       state.linkageWorkspaces[key]?.sourceId === sourceId
                         ? state.linkageWorkspaces[key].activeRunId
                         : null,
+                    latestRunId:
+                      state.linkageWorkspaces[key]?.sourceId === sourceId
+                        ? (getLatestLinkageRunId(state, key) ?? null)
+                        : null,
                   },
                 },
               }
@@ -114,6 +119,7 @@ export const useStudentMissionStore = create(
                 sourceId: old.sourceId,
                 config: structuredClone(old.config),
                 activeRunId: old.activeRunId,
+                latestRunId: old.latestRunId ?? old.activeRunId,
                 selection: structuredClone(get().linkageSelections[studentId]?.[missionId] ?? {}),
               },
               tab: 'settings',
@@ -180,6 +186,7 @@ export const useStudentMissionStore = create(
               config: structuredClone(run.config),
               activeRunId:
                 run.status === 'success' ? run.id : state.linkageWorkspaces[key]?.activeRunId,
+              latestRunId: run.id,
               tab: run.status === 'success' ? 'result' : 'settings',
             },
           },
@@ -228,6 +235,7 @@ export const useStudentMissionStore = create(
               sourceId,
               config: structuredClone(config),
               activeRunId: null,
+              latestRunId: null,
               tab: 'settings',
             },
           },

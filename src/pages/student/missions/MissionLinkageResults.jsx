@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import MissionSourceData from './MissionSourceData';
 import MissionLinkageComparison from './MissionLinkageComparison';
 import { LINKAGE_PRIVACY_VERSION } from './missionLinkagePrivacy';
-import { getLinkageBasicStatistics } from './missionLinkageEngine';
+import { getLinkageBasicStatistics, linkageJoinOptions } from './missionLinkageEngine';
 
 const format = value =>
   value === null
@@ -11,7 +11,11 @@ const format = value =>
       ? value.toLocaleString('ko-KR', { maximumFractionDigits: 4 })
       : String(value);
 const th = 'border-b border-border px-3 py-3 text-xs font-medium whitespace-nowrap text-muted';
-export default function MissionLinkageResults({ run, current }) {
+export default function MissionLinkageResults({
+  run,
+  current,
+  datasetName = '생성된 연계 데이터',
+}) {
   const [tab, setTab] = useState('data');
   const stats = useMemo(() => (run?.result ? getLinkageBasicStatistics(run.result) : []), [run]);
   if (!run?.result || run.result.privacyVersion !== LINKAGE_PRIVACY_VERSION)
@@ -26,6 +30,22 @@ export default function MissionLinkageResults({ run, current }) {
       </div>
     );
   const { result } = run;
+  const sourceIds = [
+    run.config.baseDatasetId,
+    ...run.config.datasetIds.filter(id => id !== run.config.baseDatasetId),
+  ];
+  const sourceNames = sourceIds
+    .map(id => run.sources.find(source => source.id === id)?.name)
+    .filter(Boolean);
+  const keyNames = run.config.keys.map(key =>
+    [
+      ...new Set(
+        sourceIds.map(id => (id === run.config.baseDatasetId ? key.baseColumn : key.targets?.[id]))
+      ),
+    ]
+      .filter(Boolean)
+      .join(' = ')
+  );
   return (
     <div className="flex min-h-0 flex-1 flex-col pt-4">
       {!current && (
@@ -33,6 +53,27 @@ export default function MissionLinkageResults({ run, current }) {
           최신 실행 결과가 아니거나 현재 조건과 다른 결과입니다. 현재 조건으로 다시 실행해 주세요.
         </p>
       )}
+      <section
+        aria-label="생성된 데이터셋"
+        className="mb-4 shrink-0 space-y-2 border-b border-border pb-4"
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="min-w-0 text-base font-semibold text-text">{datasetName}</h2>
+          <span className="shrink-0 text-xs text-primary">생성된 데이터셋</span>
+        </div>
+        <p className="text-xs leading-5 text-muted">{sourceNames.join(' · ')}</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted">
+          <span className="tabular-nums">
+            {result.rows.length.toLocaleString()}행 · {result.columns.length}열
+          </span>
+          <span>연결 기준 · {keyNames.join(' · ')}</span>
+          <span>
+            {sourceIds.length === 1
+              ? '단일 데이터셋 집계'
+              : linkageJoinOptions.find(option => option.value === run.config.joinType)?.sql}
+          </span>
+        </div>
+      </section>
       <div
         aria-label="연계 결과 보기"
         className="flex min-w-0 shrink-0 items-center justify-between gap-3 border-b border-border pb-3"
@@ -54,9 +95,6 @@ export default function MissionLinkageResults({ run, current }) {
             </button>
           ))}
         </div>
-        <p className="shrink-0 text-xs text-muted tabular-nums">
-          {result.rows.length.toLocaleString()}행 · {result.columns.length}열
-        </p>
       </div>
       {tab === 'data' ? (
         <div className="flex min-h-0 flex-1 flex-col pt-3">
@@ -114,7 +152,7 @@ export default function MissionLinkageResults({ run, current }) {
               <MissionLinkageComparison key={run.id} run={run} />
               <table className="w-max min-w-full text-left text-xs">
                 <caption className="sr-only">데이터셋별 연계 기준 집계 및 일치 현황</caption>
-                <thead className="sticky top-0 bg-surface">
+                <thead className="sticky top-0 z-10 bg-background">
                   <tr>
                     {[
                       '데이터셋',

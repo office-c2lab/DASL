@@ -208,7 +208,11 @@ function LoadedLinkageWorkspace({ mission, studentId, inputs, sourceId, datasetC
             <p className="text-xs text-muted">현재 데이터 버전에 대해 연계 단계를 완료했습니다.</p>
           </div>
         ) : tab === 'result' ? (
-          <MissionLinkageResults run={run} current={Boolean(currentRun)} />
+          <MissionLinkageResults
+            run={run}
+            current={Boolean(currentRun)}
+            datasetName={`${mission.title.replace(/\s*(연계\s*)?분석$/, '')} 연계 데이터`}
+          />
         ) : (
           <MissionLinkageHistory
             history={history}

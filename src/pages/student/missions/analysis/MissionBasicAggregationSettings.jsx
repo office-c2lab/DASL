@@ -30,25 +30,8 @@ export default function MissionBasicAggregationSettings({
     );
   }
   return (
-    <div className="space-y-5">
-      <div className="max-w-sm space-y-2">
-        <p className="text-sm text-muted">{basisLabel}</p>
-        <CustomDropdown
-          ariaLabel={basisLabel}
-          value={groupBy}
-          options={
-            basisOptions ?? [
-              { value: '', label: '전체 데이터' },
-              ...analysisColumns(target).map(column => ({ value: column, label: column })),
-            ]
-          }
-          placeholder="기준 컬럼 선택"
-          onChange={onGroupBy}
-          disabled={disabled}
-        />
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-normal text-muted">분석 지표</h3>
+    <div className="space-y-3">
+      <div className="flex justify-end">
         <button
           type="button"
           disabled={disabled}
@@ -61,48 +44,73 @@ export default function MissionBasicAggregationSettings({
           지표 추가
         </button>
       </div>
-      <div className="space-y-3">
-        <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1rem] gap-3 text-xs text-muted sm:grid">
-          <span>대상 컬럼</span>
-          <span>계산 방법</span>
-          <span />
-        </div>
-        {metrics.map((metric, index) => (
-          <div
-            key={metric.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1rem] sm:gap-3"
-          >
-            <CustomDropdown
-              ariaLabel={`${index + 1}번 집계 컬럼`}
-              value={metric.column}
-              options={[
-                { value: '*', label: '전체 행' },
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div className="min-w-0 space-y-2">
+          <p className="text-sm text-muted">{basisLabel}</p>
+          <CustomDropdown
+            ariaLabel={basisLabel}
+            value={groupBy}
+            options={
+              basisOptions ?? [
+                { value: '', label: '전체 데이터' },
                 ...analysisColumns(target).map(column => ({ value: column, label: column })),
-              ]}
-              placeholder="컬럼 선택"
-              disabled={disabled}
-              onChange={column => patch(metric.id, { column, fn: '' })}
-            />
-            <CustomDropdown
-              className="col-start-1 sm:col-start-auto"
-              ariaLabel={`${index + 1}번 집계 함수`}
-              value={metric.fn}
-              options={analysisMetricOptions(target.source, metric.column)}
-              placeholder="계산 방법 선택"
-              disabled={disabled || !metric.column}
-              onChange={fn => patch(metric.id, { fn })}
-            />
-            <button
-              type="button"
-              aria-label={`${index + 1}번 집계 삭제`}
-              disabled={disabled}
-              onClick={() => onAggregations(metrics.filter(item => item.id !== metric.id))}
-              className="col-start-2 row-start-1 cursor-pointer text-disabled hover:text-primary sm:col-start-auto sm:row-start-auto"
-            >
-              <X size={14} aria-hidden="true" />
-            </button>
+              ]
+            }
+            placeholder="기준 컬럼 선택"
+            onChange={onGroupBy}
+            disabled={disabled}
+          />
+        </div>
+        <div className="min-w-0 space-y-2">
+          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1rem] gap-3 text-sm text-muted sm:grid">
+            <span>분석 지표</span>
+            <span>계산 방법</span>
+            <span />
           </div>
-        ))}
+          <div className="space-y-3">
+            {metrics.map((metric, index) => (
+              <div
+                key={metric.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1rem] sm:gap-3"
+              >
+                <div className="min-w-0 space-y-2">
+                  <p className="text-sm text-muted sm:hidden">분석 지표</p>
+                  <CustomDropdown
+                    ariaLabel={`${index + 1}번 집계 컬럼`}
+                    value={metric.column}
+                    options={[
+                      { value: '*', label: '전체 행' },
+                      ...analysisColumns(target).map(column => ({ value: column, label: column })),
+                    ]}
+                    placeholder="컬럼 선택"
+                    disabled={disabled}
+                    onChange={column => patch(metric.id, { column, fn: '' })}
+                  />
+                </div>
+                <div className="col-start-1 min-w-0 space-y-2 sm:col-start-auto">
+                  <p className="text-sm text-muted sm:hidden">계산 방법</p>
+                  <CustomDropdown
+                    ariaLabel={`${index + 1}번 집계 함수`}
+                    value={metric.fn}
+                    options={analysisMetricOptions(target.source, metric.column)}
+                    placeholder="계산 방법 선택"
+                    disabled={disabled || !metric.column}
+                    onChange={fn => patch(metric.id, { fn })}
+                  />
+                </div>
+                <button
+                  type="button"
+                  aria-label={`${index + 1}번 집계 삭제`}
+                  disabled={disabled}
+                  onClick={() => onAggregations(metrics.filter(item => item.id !== metric.id))}
+                  className="col-start-2 row-start-1 cursor-pointer text-disabled hover:text-primary sm:col-start-auto sm:row-start-auto"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

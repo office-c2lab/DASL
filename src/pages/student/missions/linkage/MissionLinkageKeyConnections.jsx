@@ -28,7 +28,7 @@ export default function MissionLinkageKeyConnections({
       />
       <div
         aria-hidden="true"
-        className={`absolute top-1/2 left-0 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${dotClass(state)}`}
+        className={`absolute top-1/2 left-0 size-1.5 -translate-y-1/2 rounded-full ${dotClass(state)}`}
       />
       {connections.map((item, index) => (
         <div
@@ -44,7 +44,7 @@ export default function MissionLinkageKeyConnections({
           )}
           <div className={`absolute top-1/2 right-0 w-1/2 border-t ${lineClass(item.state)}`} />
           <div
-            className={`absolute top-1/2 right-0 size-1.5 translate-x-1/2 -translate-y-1/2 rounded-full ${dotClass(item.state)}`}
+            className={`absolute top-1/2 right-0 size-1.5 -translate-y-1/2 rounded-full ${dotClass(item.state)}`}
           />
         </div>
       ))}

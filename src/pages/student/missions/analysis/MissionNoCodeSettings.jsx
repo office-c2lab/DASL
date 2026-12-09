@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import MissionAnalysisTypeGuideDialog from './MissionAnalysisTypeGuideDialog';
+import MissionOutlierSettings from './MissionOutlierSettings';
 import MissionBasicAggregationSettings from './MissionBasicAggregationSettings';
 import {
   ChartColumn,
@@ -7,6 +10,7 @@ import {
   ChartScatter,
   ScanSearch,
   Check,
+  CircleHelp,
 } from 'lucide-react';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import { noCodeAnalysisTypes, noCodeColumns } from './missionNoCodeAnalysis';
@@ -35,7 +39,10 @@ export default function MissionNoCodeSettings({
   onColumns,
   onDimension,
   disabled,
+  outlierSettings,
+  onOutlierSettings,
 }) {
+  const [guideOpen, setGuideOpen] = useState(false);
   const all = noCodeColumns(target);
   const periods = analysisPeriodColumns(target);
   const select = ({ label, value, options, onChange, placeholder = '컬럼 선택' }) => (
@@ -54,6 +61,19 @@ export default function MissionNoCodeSettings({
   );
   return (
     <div className="mission-no-code-settings space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold text-text">분석 유형</h2>
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          className="inline-flex cursor-pointer items-center gap-1 text-xs text-muted hover:text-primary"
+        >
+          분석 유형 안내 <CircleHelp size={13} aria-hidden="true" />
+        </button>
+      </div>
+      {guideOpen && (
+        <MissionAnalysisTypeGuideDialog initialType={type} onClose={() => setGuideOpen(false)} />
+      )}
       <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <legend className="sr-only">분석 유형 선택</legend>
         {noCodeAnalysisTypes.map(item => {
@@ -129,33 +149,24 @@ export default function MissionNoCodeSettings({
             <p className="text-xs leading-5 text-muted">두 수치형 지표 사이의 관계를 분석합니다.</p>
           </>
         ) : type === 'outlier' ? (
+          <MissionOutlierSettings
+            columns={columns}
+            allowedColumns={allowedColumns}
+            onColumns={onColumns}
+            settings={outlierSettings}
+            onChange={onOutlierSettings}
+            disabled={disabled}
+          />
+        ) : (
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="sm:w-1/2">
               {select({
                 label: '분석 대상 컬럼',
                 value: columns[0] ?? '',
-                options: allowedColumns,
+                options: all,
                 onChange: value => onColumns([value]),
               })}
-              {select({
-                label: '탐색 방법',
-                value: 'iqr',
-                options: [{ value: 'iqr', label: '사분위수 범위 (IQR)' }],
-                onChange: () => {},
-              })}
             </div>
-            <p className="text-xs leading-5 text-muted">
-              기존 데이터를 변경하지 않고 이상값 후보를 확인합니다.
-            </p>
-          </>
-        ) : (
-          <>
-            {select({
-              label: '분석 대상 컬럼',
-              value: columns[0] ?? '',
-              options: all,
-              onChange: value => onColumns([value]),
-            })}
             <p className="text-xs leading-5 text-muted">
               데이터 유형에 맞게 분포를 자동 계산합니다.
             </p>

@@ -46,43 +46,37 @@ export default function MissionLinkageSettings({
             {linkageJoinOptions.map(option => (
               <label
                 key={option.value}
-                className={`relative block rounded-xl border p-4 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${config.joinType === option.value ? 'border-primary bg-soft-blue' : 'border-border bg-surface'}`}
+                className={`relative flex min-h-19 items-center gap-4 rounded-xl border px-4 py-3 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${config.joinType === option.value ? 'border-primary bg-soft-blue' : 'border-border bg-surface'}`}
               >
-                <span className="flex items-center gap-2 text-sm text-text">
-                  <SelectionCheckbox
-                    type="radio"
-                    name="linkage-join-type"
-                    aria-label={option.label}
-                    checked={config.joinType === option.value}
-                    disabled={disabled}
-                    onChange={() => onChange({ ...config, joinType: option.value })}
-                  />
-                  {option.label}
-                </span>
-                <div aria-hidden="true" className="relative mx-auto my-4 h-24 w-36">
+                <div aria-hidden="true" className="relative h-10 w-16 shrink-0">
                   <div
-                    className={`absolute left-0 size-24 rounded-full border border-muted ${option.value === 'left' ? 'bg-primary/30' : 'bg-background'}`}
+                    className={`absolute left-0 size-10 rounded-full border border-disabled ${option.value === 'left' ? 'bg-light-blue/50' : 'bg-surface'}`}
                   />
-                  <div className="absolute left-12 size-24 rounded-full border border-muted bg-background" />
-                  <div className="absolute left-12 size-24 overflow-hidden rounded-full">
-                    <div className="absolute -left-12 size-24 rounded-full bg-primary" />
+                  <div className="absolute left-6 size-10 rounded-full border border-disabled bg-surface" />
+                  <div className="absolute left-6 size-10 overflow-hidden rounded-full">
+                    <div className="absolute -left-6 size-10 rounded-full bg-primary" />
                   </div>
-                  <span className="absolute top-10 left-5 text-xs text-text">A</span>
-                  <span className="absolute top-10 right-5 text-xs text-text">B</span>
+                  <span className="absolute top-3.5 left-2 text-[8px] text-muted">A</span>
+                  <span className="absolute top-3.5 right-2 text-[8px] text-muted">B</span>
                 </div>
-                <p className="text-center text-xs text-muted">{option.sql}</p>
-                <div className="my-3 space-y-1 text-xs leading-5 text-muted">
-                  <p>A: {base.name}</p>
-                  <p>
-                    B:{' '}
-                    {ordered
-                      .slice(1)
-                      .map(input => input.name)
-                      .join(' · ')}
-                  </p>
-                </div>
-
-                <p className="mt-3 text-xs leading-5 text-muted">{option.description}</p>
+                <span className="min-w-0 flex-1 space-y-1">
+                  <span
+                    className={`block text-sm font-medium ${config.joinType === option.value ? 'text-primary' : 'text-text'}`}
+                  >
+                    {option.label}
+                  </span>
+                  <span className="block text-xs text-muted">{option.sql}</span>
+                </span>
+                <SelectionCheckbox
+                  type="radio"
+                  name="linkage-join-type"
+                  aria-label={option.label}
+                  aria-description={option.description}
+                  className="scale-75"
+                  checked={config.joinType === option.value}
+                  disabled={disabled}
+                  onChange={() => onChange({ ...config, joinType: option.value })}
+                />
               </label>
             ))}
           </div>

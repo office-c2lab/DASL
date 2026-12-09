@@ -1,4 +1,9 @@
 import {
+  DEFAULT_OUTLIER_SETTINGS,
+  getOutlierSettings,
+  validateOutlierSettings,
+} from './missionOutlierAnalysis';
+import {
   validateAnalysisFilters,
   validateAnalysisMetricSettings,
 } from './missionAnalysisConditions';
@@ -68,17 +73,19 @@ function AnalysisWorkspace({ mission }) {
     workspace.selection.fingerprint === selected.fingerprint;
   const columns = matches ? (workspace.columns ?? []) : [];
   const tab = matches ? (workspace.tab ?? 'source') : 'source';
-  const method = matches ? (workspace.analysisMethod ?? 'sql') : 'sql';
+  const method = matches ? (workspace.analysisMethod ?? 'basic') : 'basic';
   const sql = matches ? (workspace.sql ?? DEFAULT_ANALYSIS_SQL) : DEFAULT_ANALYSIS_SQL;
   const analysisType = matches ? (workspace.analysisType ?? 'basic') : 'basic';
   const dimension = matches ? (workspace.dimension ?? '') : '';
   const filters = matches ? (workspace.filters ?? []) : [];
   const groupBy = matches ? (workspace.groupBy ?? '') : '';
   const aggregations = matches ? (workspace.aggregations ?? []) : [];
+  const outlierSettings = getOutlierSettings(matches ? workspace.outlierSettings : undefined);
   let conditionsError = '';
   try {
     if (selected && method !== 'sql') {
       validateAnalysisFilters(selected, filters);
+      if (analysisType === 'outlier') validateOutlierSettings(outlierSettings);
       if (['basic', 'trend', 'regional'].includes(analysisType))
         validateAnalysisMetricSettings(selected, analysisType, groupBy, dimension, aggregations);
     }
@@ -108,6 +115,9 @@ function AnalysisWorkspace({ mission }) {
           (run.dimension ?? '') === dimension &&
           (run.groupBy ?? '') === groupBy &&
           JSON.stringify(run.aggregations ?? []) === JSON.stringify(aggregations) &&
+          (analysisType !== 'outlier' ||
+            JSON.stringify(getOutlierSettings(run.outlierSettings)) ===
+              JSON.stringify(outlierSettings)) &&
           JSON.stringify(run.columns) === JSON.stringify(columns))
   );
   const allowedColumns = getAnalysisColumns(selected);
@@ -127,6 +137,7 @@ function AnalysisWorkspace({ mission }) {
       filters,
       groupBy,
       aggregations,
+      outlierSettings,
       sql,
       ...patch,
     });
@@ -136,12 +147,13 @@ function AnalysisWorkspace({ mission }) {
     analysisState.updateWorkspace(key, {
       selection: { id: target.id, fingerprint: target.fingerprint },
       columns: [],
-      analysisMethod: 'sql',
+      analysisMethod: 'basic',
       analysisType: 'basic',
       dimension: '',
       filters: [],
       groupBy: '',
       aggregations: [],
+      outlierSettings: { ...DEFAULT_OUTLIER_SETTINGS },
       sql: DEFAULT_ANALYSIS_SQL,
       tab: 'source',
       activeRunId: null,
@@ -163,14 +175,20 @@ function AnalysisWorkspace({ mission }) {
       filters: method === 'sql' ? [] : structuredClone(filters),
       ...(method === 'sql'
         ? { sql }
-        : { analysisType, dimension, groupBy, aggregations: structuredClone(aggregations) }),
+        : {
+            analysisType,
+            dimension,
+            groupBy,
+            aggregations: structuredClone(aggregations),
+            outlierSettings: structuredClone(outlierSettings),
+          }),
     };
     const isCurrent = () => {
       const current = useStudentAnalysisStore.getState().workspaces[key];
       return (
         current?.selection?.id === selected.id &&
         current.selection.fingerprint === selected.fingerprint &&
-        (current.analysisMethod ?? 'sql') === method &&
+        (current.analysisMethod ?? 'basic') === method &&
         (method === 'sql' || JSON.stringify(current.filters ?? []) === JSON.stringify(filters)) &&
         (method === 'sql'
           ? (current.sql ?? DEFAULT_ANALYSIS_SQL) === sql
@@ -178,6 +196,9 @@ function AnalysisWorkspace({ mission }) {
             (current.dimension ?? '') === dimension &&
             (current.groupBy ?? '') === groupBy &&
             JSON.stringify(current.aggregations ?? []) === JSON.stringify(aggregations) &&
+            (analysisType !== 'outlier' ||
+              JSON.stringify(getOutlierSettings(current.outlierSettings)) ===
+                JSON.stringify(outlierSettings)) &&
             JSON.stringify(current.columns ?? []) === JSON.stringify(columns))
       );
     };
@@ -196,6 +217,7 @@ function AnalysisWorkspace({ mission }) {
                 ? aggregations
                 : undefined,
               filters,
+              outlierSettings,
             });
       if (controller.signal.aborted) return;
       analysisState.saveRun(
@@ -253,6 +275,7 @@ function AnalysisWorkspace({ mission }) {
             filters: method === 'sql' ? [] : filters,
             groupBy,
             aggregations,
+            outlierSettings,
             ...(method === 'sql' ? { sql } : {}),
           },
         }}
@@ -333,6 +356,8 @@ function AnalysisWorkspace({ mission }) {
               allowedColumns={allowedColumns}
               analysisType={analysisType}
               dimension={dimension}
+              outlierSettings={outlierSettings}
+              onOutlierSettings={next => update({ outlierSettings: next, activeRunId: null })}
               filters={filters}
               groupBy={groupBy}
               aggregations={aggregations}
@@ -356,10 +381,13 @@ function AnalysisWorkspace({ mission }) {
               targets={targets}
               disabled={readOnly || busy}
               onLoad={run => {
-                const target = targets.find(
-                  item => item.id === run.targetId && item.fingerprint === run.fingerprint
-                );
+                const target = targets.find(item => item.id === run.targetId);
                 if (!target) return;
+                const dataChanged = target.fingerprint !== run.fingerprint;
+                if (dataChanged)
+                  toast.info(
+                    '이전 실행 이후 데이터가 변경되었습니다. 현재 데이터에 이전 분석 조건을 적용합니다.'
+                  );
                 analysisState.updateWorkspace(key, {
                   selection: { id: target.id, fingerprint: target.fingerprint },
                   columns: run.columns ?? [],
@@ -369,8 +397,9 @@ function AnalysisWorkspace({ mission }) {
                   filters: run.method === 'sql' ? filters : structuredClone(run.filters ?? []),
                   groupBy: run.groupBy ?? '',
                   aggregations: structuredClone(run.aggregations ?? []),
+                  outlierSettings: getOutlierSettings(run.outlierSettings),
                   sql: run.sql ?? DEFAULT_ANALYSIS_SQL,
-                  activeRunId: run.status === 'error' ? null : run.id,
+                  activeRunId: dataChanged || run.status === 'error' ? null : run.id,
                   tab: 'settings',
                 });
                 setError('');

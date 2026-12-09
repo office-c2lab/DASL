@@ -1,7 +1,8 @@
+import { outlierConditionLabel } from './missionOutlierAnalysis';
 import { analysisMetricName } from './missionAnalysisConditions';
 import { noCodeAnalysisLabel } from './missionNoCodeAnalysis';
 import MissionWorkHistoryTable from '../shared/MissionWorkHistoryTable';
-import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
+import MissionHistoryLoadButton from '../shared/MissionHistoryLoadButton';
 
 export default function MissionAnalysisHistory({ history, targets, disabled, onLoad }) {
   return (
@@ -37,9 +38,11 @@ export default function MissionAnalysisHistory({ history, targets, disabled, onL
               >
                 {run.method === 'sql'
                   ? `조회·집계 SQL · ${run.sql.split('\n').length}줄`
-                  : run.aggregations?.length
-                    ? `${(run.analysisType === 'basic' ? run.groupBy : run.dimension) ? `${run.analysisType === 'basic' ? run.groupBy : run.dimension}별` : '전체 집계'} · ${run.aggregations.map(analysisMetricName).join(' · ')}`
-                    : [run.dimension, ...run.columns].filter(Boolean).join(' · ')}
+                  : run.analysisType === 'outlier'
+                    ? `${run.columns.join(' · ')} · ${outlierConditionLabel(run.outlierSettings)}`
+                    : run.aggregations?.length
+                      ? `${(run.analysisType === 'basic' ? run.groupBy : run.dimension) ? `${run.analysisType === 'basic' ? run.groupBy : run.dimension}별` : '전체 집계'} · ${run.aggregations.map(analysisMetricName).join(' · ')}`
+                      : [run.dimension, ...run.columns].filter(Boolean).join(' · ')}
                 {run.filters?.length > 0 && (
                   <span className="block pt-1">필터 {run.filters.length}개</span>
                 )}
@@ -54,20 +57,17 @@ export default function MissionAnalysisHistory({ history, targets, disabled, onL
                     ? `${run.result.rows.length}행 · ${run.result.columns.length}열`
                     : `${run.result.length}개 컬럼`}
               </td>
-              <td className="px-3 py-4">
-                <button
-                  type="button"
-                  disabled={
-                    disabled ||
-                    !targets.some(
-                      target => target.id === run.targetId && target.fingerprint === run.fingerprint
-                    )
+              <td className="px-2 py-3">
+                <MissionHistoryLoadButton
+                  ariaLabel={`${index + 1}번 분석 조건 불러오기`}
+                  disabled={disabled || !targets.some(target => target.id === run.targetId)}
+                  title={
+                    !targets.some(target => target.id === run.targetId)
+                      ? '현재 사용할 수 없는 데이터셋입니다.'
+                      : undefined
                   }
                   onClick={() => onLoad(run)}
-                  className={secondaryButtonClass}
-                >
-                  조건 불러오기
-                </button>
+                />
               </td>
             </tr>
           ))}

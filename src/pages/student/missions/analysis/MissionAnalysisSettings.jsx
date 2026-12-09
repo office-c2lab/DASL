@@ -25,6 +25,8 @@ export default function MissionAnalysisSettings({
   onGroupBy,
   onAggregations,
   onFilters,
+  outlierSettings,
+  onOutlierSettings,
 }) {
   let source;
   let sourceError = '';
@@ -104,6 +106,8 @@ export default function MissionAnalysisSettings({
       ) : (
         <div className="mission-no-code-settings space-y-6">
           <MissionNoCodeSettings
+            outlierSettings={outlierSettings}
+            onOutlierSettings={onOutlierSettings}
             groupBy={groupBy}
             aggregations={aggregations}
             onGroupBy={onGroupBy}

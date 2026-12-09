@@ -1,4 +1,5 @@
-import { FolderOpen, RotateCw } from 'lucide-react';
+import MissionHistoryLoadButton from '../shared/MissionHistoryLoadButton';
+import { RotateCw } from 'lucide-react';
 import MissionWorkHistoryTable from '../shared/MissionWorkHistoryTable';
 import { getLinkageFunctionSql, linkageJoinLabel } from './missionLinkageEngine';
 
@@ -110,16 +111,11 @@ export default function MissionLinkageHistory({
                 </td>
                 <td className="px-2 py-3">
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <button
-                      type="button"
-                      aria-label={`${index + 1}번 연계 조건 불러오기`}
+                    <MissionHistoryLoadButton
+                      ariaLabel={`${index + 1}번 연계 조건 불러오기`}
                       onClick={() => onLoad(run)}
                       disabled={disabled}
-                      className={actionClass}
-                    >
-                      <FolderOpen size={15} aria-hidden="true" />
-                      조건 불러오기
-                    </button>
+                    />
                     <button
                       type="button"
                       aria-label={`${index + 1}번 연계 작업 재실행`}

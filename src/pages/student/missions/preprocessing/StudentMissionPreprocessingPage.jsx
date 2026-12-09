@@ -117,8 +117,9 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
       setError(cause.message);
     }
   }
+  // Keep absolutely positioned table captions inside the viewport-bound workspace.
   return (
-    <div className="flex h-[calc(100dvh-6rem)] min-h-0 flex-col sm:h-[calc(100dvh-7.25rem)]">
+    <div className="relative flex h-[calc(100dvh-6rem)] min-h-0 flex-col overflow-hidden sm:h-[calc(100dvh-7.25rem)]">
       <div className="mb-3 shrink-0">
         <MissionPreprocessingConditions
           conditions={previousConditions}
@@ -143,7 +144,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
           }}
         />
       </div>
-      <div className="grid min-h-0 flex-1 items-stretch gap-5 overflow-y-auto overscroll-contain lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-visible">
+      <div className="grid min-h-0 flex-1 items-stretch gap-5 overflow-y-auto overscroll-contain lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
         <MissionPreprocessingSettings
           columns={source.columns}
           settings={settings}

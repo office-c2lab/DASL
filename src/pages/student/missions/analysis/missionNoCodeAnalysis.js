@@ -1,3 +1,4 @@
+import { runOutlierAnalysis } from './missionOutlierAnalysis.js';
 import {
   applyAnalysisFilters,
   runAnalysisAggregations,
@@ -50,7 +51,7 @@ export const noCodeAnalysisTypes = [
     id: 'outlier',
     label: '이상값 탐색',
     description: '일반적인 범위를 벗어난 값 탐색',
-    help: 'IQR(사분위 범위)의 1.5배 기준으로 이상값을 확인합니다. 이상값을 자동으로 제거하지 않습니다.',
+    help: 'IQR, Z-score 또는 사용자 지정 범위로 이상값을 확인합니다. 이상값을 자동으로 제거하지 않습니다.',
   },
 ];
 export const noCodeAnalysisLabel = type =>
@@ -66,7 +67,15 @@ function output(columns, rows) {
 
 export function runMissionNoCodeAnalysis(
   target,
-  { type = 'basic', columns = [], dimension = '', groupBy = '', aggregations, filters = [] }
+  {
+    type = 'basic',
+    columns = [],
+    dimension = '',
+    groupBy = '',
+    aggregations,
+    filters = [],
+    outlierSettings,
+  }
 ) {
   target = applyAnalysisFilters(target, filters);
   if (type === 'basic' && aggregations) {
@@ -159,32 +168,7 @@ export function runMissionNoCodeAnalysis(
       [[columns[0], columns[1], pairs.length, Math.min(1, Math.max(-1, r))]]
     );
   }
-  if (type === 'outlier') {
-    const values = source.rows
-      .map((row, index) => ({
-        row: index + 1,
-        value: isPresent(row[indices[0]]) ? parseProfilingNumber(row[indices[0]]) : null,
-      }))
-      .filter(item => item.value !== null);
-    if (values.length < 4)
-      throw new Error('IQR 이상값 탐색에는 유효한 숫자 값이 4개 이상 필요합니다.');
-    const sorted = values.map(item => item.value).sort((a, b) => a - b);
-    const q = p => {
-      const index = (sorted.length - 1) * p;
-      const lower = Math.floor(index);
-      return sorted[lower] + (sorted[Math.ceil(index)] - sorted[lower]) * (index - lower);
-    };
-    const q1 = q(0.25),
-      q3 = q(0.75),
-      low = q1 - 1.5 * (q3 - q1),
-      high = q3 + 1.5 * (q3 - q1);
-    return output(
-      ['행', columns[0], 'IQR 하한', 'IQR 상한'],
-      values
-        .filter(item => item.value < low || item.value > high)
-        .map(item => [item.row, item.value, low, high])
-    );
-  }
+  if (type === 'outlier') return runOutlierAnalysis(source, columns[0], outlierSettings);
   if (!allowed.includes(dimension)) throw new Error('비교 기준 컬럼을 선택해 주세요.');
   if (
     type === 'trend' &&

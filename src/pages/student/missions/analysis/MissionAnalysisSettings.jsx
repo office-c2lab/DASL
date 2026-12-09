@@ -104,7 +104,7 @@ export default function MissionAnalysisSettings({
           )}
         </>
       ) : (
-        <div className="mission-no-code-settings space-y-6">
+        <div className="mission-no-code-settings mx-auto w-full max-w-4xl space-y-6">
           <MissionNoCodeSettings
             outlierSettings={outlierSettings}
             onOutlierSettings={onOutlierSettings}

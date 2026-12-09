@@ -1,5 +1,4 @@
 import MissionRegionalGapSummary from './MissionRegionalGapSummary';
-import MissionAnalysisSourceInfo from './MissionAnalysisSourceInfo';
 import { useState } from 'react';
 import { noCodeAnalysisLabel } from './missionNoCodeAnalysis';
 import MissionSourceData from '../shared/MissionSourceData';
@@ -23,7 +22,6 @@ function AnalysisResultViews({ run, historical, confirmed }) {
         {run.targetName} ·{' '}
         {run.method === 'sql' ? 'SQL 분석' : noCodeAnalysisLabel(run.analysisType)}
       </h2>
-      <MissionAnalysisSourceInfo run={run} />
       <div
         aria-label="분석 결과 보기"
         className="flex min-w-0 shrink-0 items-center justify-between gap-3 border-b border-border pb-3"
@@ -55,12 +53,6 @@ function AnalysisResultViews({ run, historical, confirmed }) {
         </p>
       )}
       {run.result.regionalGaps && <MissionRegionalGapSummary gaps={run.result.regionalGaps} />}
-      {run.result.regionalGaps && (
-        <p className="shrink-0 text-xs leading-5 text-muted">
-          지역별 집계값의 단순 평균을 기준으로 차이와 차이율을 계산합니다. 계산 가능한 지역만 평균에
-          포함하며, 기준 평균이 0이면 차이율은 빈 값으로 표시합니다.
-        </p>
-      )}
       {run.analysisType === 'outlier' && run.method !== 'sql' && (
         <p className="shrink-0 text-xs leading-5 text-muted">
           {run.result.rowNumbering

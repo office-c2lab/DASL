@@ -1,3 +1,4 @@
+import { MAX_ANALYSIS_CHART_POINTS } from './missionAnalysisResultData.js';
 import {
   parseProfilingNumber,
   profilingText,
@@ -77,6 +78,20 @@ export function runOutlierAnalysis(source, column, settings) {
       columns: ['행', column, 'Z-score'],
       rows: rows.slice(0, 1000),
       truncated: rows.length > 1000,
+      candidateCount: rows.length,
+      validCount: values.length,
+      chart: {
+        kind: 'outlier',
+        xLabel: '행',
+        yLabel: 'Z-score',
+        points: scored.slice(0, MAX_ANALYSIS_CHART_POINTS).map(item => ({
+          label: String(item.row),
+          value: item.score,
+          outlier: Math.abs(item.score) > threshold,
+        })),
+        totalPoints: values.length,
+        bounds: [-threshold, threshold],
+      },
     };
   } else {
     const sorted = values.map(item => item.value).sort((a, b) => a - b);
@@ -104,5 +119,19 @@ export function runOutlierAnalysis(source, column, settings) {
     ],
     rows: rows.slice(0, 1000),
     truncated: rows.length > 1000,
+    candidateCount: rows.length,
+    validCount: values.length,
+    chart: {
+      kind: 'outlier',
+      xLabel: '행',
+      yLabel: column,
+      points: values.slice(0, MAX_ANALYSIS_CHART_POINTS).map(item => ({
+        label: String(item.row),
+        value: item.value,
+        outlier: item.value < lower || item.value > upper,
+      })),
+      totalPoints: values.length,
+      bounds: [lower, upper],
+    },
   };
 }

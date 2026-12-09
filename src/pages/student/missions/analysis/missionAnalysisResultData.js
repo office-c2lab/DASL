@@ -1,0 +1,77 @@
+import {
+  parseProfilingNumber,
+  profilingText,
+} from '../../../../services/profiling/profilingTypes.js';
+import { SUPPRESSED_LINKAGE_CELL } from '../linkage/missionLinkagePrivacy.js';
+
+export const MAX_ANALYSIS_CHART_POINTS = 200;
+export const formatAnalysisValue = value =>
+  typeof value === 'number'
+    ? value.toLocaleString('ko-KR', { maximumFractionDigits: 4 })
+    : profilingText(value);
+export function getAnalysisResultTable(run) {
+  if (!Array.isArray(run?.result)) return run?.result ?? { columns: [], rows: [] };
+  return {
+    columns: ['컬럼', '유효 값', '합계', '평균', '최솟값', '최댓값'],
+    rows: run.result.map(stat => [
+      stat.column,
+      stat.count,
+      stat.sum ?? null,
+      stat.mean,
+      stat.min,
+      stat.max,
+    ]),
+  };
+}
+export function getAnalysisNumericColumns(table) {
+  return table.columns.flatMap((column, index) => {
+    const values = table.rows
+      .map(row => row[index])
+      .filter(value => value !== SUPPRESSED_LINKAGE_CELL && profilingText(value) !== '');
+    return values.length && values.every(value => parseProfilingNumber(value) !== null)
+      ? [{ value: String(index), label: column }]
+      : [];
+  });
+}
+export function getAnalysisDefaultAxes(run) {
+  const table = getAnalysisResultTable(run),
+    numeric = getAnalysisNumericColumns(table);
+  const dimension =
+    run.method !== 'sql' &&
+    (['distribution', 'trend', 'regional', 'outlier'].includes(run.analysisType) ||
+      run.groupBy ||
+      Array.isArray(run.result));
+  const x = dimension
+    ? '0'
+    : String(
+        table.columns.findIndex(
+          (_, index) => !numeric.some(option => option.value === String(index))
+        )
+      );
+  const xColumn = x === '-1' ? 'row' : x;
+  return {
+    xColumn,
+    yColumn: numeric.find(option => option.value !== xColumn)?.value ?? numeric[0]?.value ?? '',
+  };
+}
+export function getAnalysisChartSeries(run, axes = getAnalysisDefaultAxes(run)) {
+  const table = getAnalysisResultTable(run);
+  if (!getAnalysisNumericColumns(table).some(option => option.value === axes.yColumn))
+    return { points: [], omitted: 0 };
+  const rows = table.rows
+    .map((row, index) => ({
+      label:
+        axes.xColumn === 'row'
+          ? String(index + 1)
+          : profilingText(row[Number(axes.xColumn)]) || '빈 값',
+      value:
+        row[Number(axes.yColumn)] === SUPPRESSED_LINKAGE_CELL
+          ? null
+          : parseProfilingNumber(row[Number(axes.yColumn)]),
+    }))
+    .filter(point => point.value !== null);
+  return {
+    points: rows.slice(0, MAX_ANALYSIS_CHART_POINTS),
+    omitted: Math.max(0, rows.length - MAX_ANALYSIS_CHART_POINTS),
+  };
+}

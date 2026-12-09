@@ -1,3 +1,4 @@
+import { MAX_ANALYSIS_CHART_POINTS } from './missionAnalysisResultData.js';
 import { runOutlierAnalysis } from './missionOutlierAnalysis.js';
 import {
   applyAnalysisFilters,
@@ -163,10 +164,19 @@ export function runMissionNoCodeAnalysis(
     if (!sx || !sy || !Number.isFinite(sx) || !Number.isFinite(sy))
       throw new Error('값이 모두 같거나 수치 범위가 커서 상관계수를 계산할 수 없습니다.');
     const r = dx.reduce((sum, x, index) => sum + (x / sx) * (dy[index] / sy), 0);
-    return output(
-      ['지표 X', '지표 Y', '유효 쌍', '상관계수'],
-      [[columns[0], columns[1], pairs.length, Math.min(1, Math.max(-1, r))]]
-    );
+    return {
+      ...output(
+        ['지표 X', '지표 Y', '유효 쌍', '상관계수'],
+        [[columns[0], columns[1], pairs.length, Math.min(1, Math.max(-1, r))]]
+      ),
+      chart: {
+        kind: 'scatter',
+        xLabel: columns[0],
+        yLabel: columns[1],
+        points: pairs.slice(0, MAX_ANALYSIS_CHART_POINTS).map(([x, y]) => ({ x, y })),
+        totalPoints: pairs.length,
+      },
+    };
   }
   if (type === 'outlier') return runOutlierAnalysis(source, columns[0], outlierSettings);
   if (!allowed.includes(dimension)) throw new Error('비교 기준 컬럼을 선택해 주세요.');

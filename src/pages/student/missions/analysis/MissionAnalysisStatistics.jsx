@@ -2,10 +2,13 @@ const format = value =>
   typeof value === 'number'
     ? value.toLocaleString('ko-KR', { maximumFractionDigits: 4 })
     : (value ?? '—');
-export default function MissionAnalysisStatistics({ run }) {
+export default function MissionAnalysisStatistics({ run, showTitle = true }) {
   if (!run)
     return (
-      <p role="status" className="py-12 text-center text-sm text-muted">
+      <p
+        role="status"
+        className="flex min-h-0 flex-1 items-center justify-center px-4 py-12 text-center text-sm text-muted"
+      >
         현재 데이터와 조건으로 분석을 실행해 주세요.
       </p>
     );
@@ -15,7 +18,9 @@ export default function MissionAnalysisStatistics({ run }) {
       aria-label="분석 결과 스크롤 영역"
       className="min-h-0 flex-1 overflow-auto overscroll-contain pt-4"
     >
-      <h2 className="mb-3 text-sm font-semibold text-text">{run.targetName} · 기본 집계</h2>
+      {showTitle && (
+        <h2 className="mb-3 text-sm font-semibold text-text">{run.targetName} · 기본 집계</h2>
+      )}
       <table className="w-max min-w-full text-left text-xs">
         <caption className="sr-only">분석 결과 기초 통계</caption>
         <thead className="sticky top-0 z-10 bg-background text-muted">

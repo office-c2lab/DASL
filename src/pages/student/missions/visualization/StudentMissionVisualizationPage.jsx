@@ -52,6 +52,7 @@ export default function StudentMissionVisualizationPage() {
         missionId={missionId}
         current="visualization"
         previous="analysis"
+        next="submission"
         reserveClassName="h-0"
       />
     </section>

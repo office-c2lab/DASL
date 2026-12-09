@@ -3,6 +3,12 @@ import {
   getAnalysisRunReadiness,
 } from '../pages/student/missions/analysis/missionAnalysisState.js';
 import { create } from 'zustand';
+import {
+  getAnalysisChartSettings,
+  getAnalysisChartTypeOptions,
+  getAnalysisNumericColumns,
+  getAnalysisResultTable,
+} from '../pages/student/missions/analysis/missionAnalysisResultData.js';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 export const useStudentAnalysisStore = create(
@@ -11,6 +17,44 @@ export const useStudentAnalysisStore = create(
       workspaces: {},
       runs: {},
       completions: {},
+      updateChartSettings: (key, runId, patch) => {
+        const state = get();
+        const run = state.runs[key]?.find(item => item.id === runId);
+        if (!run || run.status !== 'success' || !run.result) return false;
+        const table = getAnalysisResultTable(run);
+        if (
+          patch.chartType !== undefined &&
+          !getAnalysisChartTypeOptions(run).some(
+            option => option.value === patch.chartType && !option.disabled
+          )
+        )
+          return false;
+        if (
+          patch.xColumn !== undefined &&
+          patch.xColumn !== 'row' &&
+          !table.columns.some((_, index) => String(index) === patch.xColumn)
+        )
+          return false;
+        if (
+          patch.yColumn !== undefined &&
+          !getAnalysisNumericColumns(table).some(option => option.value === patch.yColumn)
+        )
+          return false;
+        const chartSettings = getAnalysisChartSettings(run, {
+          ...getAnalysisChartSettings(run),
+          ...patch,
+        });
+        if (JSON.stringify(run.chartSettings) === JSON.stringify(chartSettings)) return true;
+        set({
+          runs: {
+            ...state.runs,
+            [key]: state.runs[key].map(item =>
+              item.id === runId ? { ...item, chartSettings } : item
+            ),
+          },
+        });
+        return true;
+      },
       renameRun: (key, runId, name) => {
         const resultName = name.trim();
         const state = get();

@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, UserRound } from 'lucide-react';
 import { Link, useMatch } from 'react-router-dom';
 import { roleLabels, useAuthStore } from '../stores/useAuthStore';
-import { roleNavigation } from '../routes/navigation';
+import { getRoleHomePath, roleNavigation } from '../routes/navigation';
 import SidebarMenu from './SidebarMenu';
 import StudentMissionSidebar from './StudentMissionSidebar';
 import { studentMissions } from '../pages/student/missions/shared/studentMissionData';
@@ -21,7 +21,7 @@ export default function Sidebar({ collapsed, onToggle }) {
     <aside className={`dasl-sidebar${collapsed ? ' is-collapsed' : ''}`} aria-label="사이드바">
       <header className="relative mb-2 flex h-16 shrink-0 items-center border-b border-border px-4">
         <Link
-          to={`/${role}/home`}
+          to={getRoleHomePath(role)}
           aria-label="DASL 홈"
           className="sidebar-logo flex items-center rounded-lg"
         >

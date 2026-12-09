@@ -154,7 +154,7 @@ export default function MissionAnalysisHistory({
         <table className="w-full table-fixed text-left text-xs">
           <caption className="sr-only">분석 결과 목록</caption>
           <colgroup>
-            <col className="w-8" />
+            <col className="w-10" />
             <col />
             <col className="w-[14%]" />
             <col className="w-[14%]" />
@@ -163,7 +163,7 @@ export default function MissionAnalysisHistory({
           </colgroup>
           <thead className="sticky top-0 z-10 bg-background text-muted">
             <tr>
-              <th scope="col" className="border-b border-border py-2 pr-2">
+              <th scope="col" className="border-b border-border px-2 py-2">
                 <SelectionCheckbox
                   aria-label="분석 결과 전체 선택"
                   checked={all}
@@ -189,7 +189,7 @@ export default function MissionAnalysisHistory({
               const summary = getAnalysisConditionSummary(run);
               return (
                 <tr key={run.id} className="align-top hover:bg-background">
-                  <td className="py-3 pr-2">
+                  <td className="px-2 py-3">
                     <SelectionCheckbox
                       aria-label={`${index + 1}번 분석 결과 선택`}
                       checked={selected.includes(run.id)}

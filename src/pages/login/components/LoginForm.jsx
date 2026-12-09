@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuthStore } from '../../../stores/useAuthStore';
+import { getRoleHomePath } from '../../../routes/navigation';
 
 function readSavedId(key) {
   try {
@@ -47,7 +48,7 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
     try {
       if (!username.trim() || !password) await login(role);
       else await login(role, username, password);
-      navigate(`/${role}/home`, { replace: true });
+      navigate(getRoleHomePath(role), { replace: true });
     } catch (error) {
       setMessage(error.message);
     } finally {

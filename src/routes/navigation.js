@@ -12,7 +12,6 @@ import {
 
 export const roleNavigation = {
   student: [
-    { to: '/student/home', label: '홈 대시보드', icon: House },
     { to: '/student/missions', label: '실습 미션', icon: FlaskConical, end: false },
     { to: '/student/results', label: '나의 실습 결과', icon: ClipboardCheck },
     { to: '/student/feedback', label: '교수자 피드백', icon: MessageSquare },
@@ -54,6 +53,8 @@ export const roleNavigation = {
     },
   ],
 };
+
+export const getRoleHomePath = role => (role === 'student' ? '/student/missions' : `/${role}/home`);
 
 export const rolePages = Object.entries(roleNavigation).flatMap(([role, items]) =>
   items.flatMap(item =>

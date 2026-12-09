@@ -1,18 +1,20 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
-import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
+import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import { missionStatuses } from '../shared/studentMissionData';
 import { getMissionDeadline } from '../shared/missionDeadline';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
 
-export default function StudentMissionCard({ mission }) {
+export default function StudentMissionCard({ mission, resultView = false }) {
   const navigate = useNavigate();
   const datasets = useMissionDatasets(mission.id);
   const status = missionStatuses[mission.status];
   const inProgress = mission.status === 'inProgress';
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
   const deadline = canPractice ? getMissionDeadline(mission.dueDate) : null;
+  const resultPath = getStudentMissionDestination(mission.id, 'result').to;
+  const action = resultView ? '실습 결과 확인' : status.action;
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-surface p-4 sm:p-5">
@@ -28,7 +30,7 @@ export default function StudentMissionCard({ mission }) {
       </div>
       <h2 className="text-base leading-6 font-semibold text-text">
         <Link
-          to={`/student/missions/${encodeURIComponent(mission.id)}/overview`}
+          to={resultView ? resultPath : getStudentMissionDestination(mission.id, 'overview').to}
           className="text-text hover:text-primary"
           aria-label={`${mission.title} 상세 정보 보기`}
         >
@@ -69,9 +71,13 @@ export default function StudentMissionCard({ mission }) {
         )}
         <button
           type="button"
-          aria-label={`${mission.title} ${status.action}`}
+          aria-label={`${mission.title} ${action}`}
           onClick={() => {
-            if (canPractice || mission.status === 'expired') {
+            if (resultView) {
+              navigate(resultPath);
+            } else if (mission.status === 'submitted' && mission.hasSubmission) {
+              navigate(getStudentMissionDestination(mission.id, 'submission').to);
+            } else if (canPractice || mission.status === 'expired') {
               navigate(
                 getStudentMissionDestination(
                   mission.id,
@@ -82,9 +88,9 @@ export default function StudentMissionCard({ mission }) {
               toast.info(status.preparationMessage);
             }
           }}
-          className={`mt-2 w-full gap-2 ${inProgress ? 'inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' : secondaryButtonClass}`}
+          className={`${primaryButtonClass} mt-2 w-full gap-2`}
         >
-          {status.action}
+          {action}
         </button>
       </div>
     </article>

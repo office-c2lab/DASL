@@ -7,15 +7,20 @@ import MissionAnalysisChart from './MissionAnalysisChart';
 import { MAX_SQL_RESULT_ROWS } from './missionSqlAnalysis';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import {
-  getAnalysisDefaultChartType,
+  getAnalysisChartSettings,
   getAnalysisChartTypeOptions,
   formatAnalysisValue,
   getAnalysisResultTable,
 } from './missionAnalysisResultData';
 
-function AnalysisResultViews({ run, historical, confirmed }) {
+function AnalysisResultViews({ run, historical, confirmed, onChartSettingsChange }) {
   const [tab, setTab] = useState('data');
-  const [chartType, setChartType] = useState(() => getAnalysisDefaultChartType(run));
+  const [localSettings, setLocalSettings] = useState(() => getAnalysisChartSettings(run));
+  const settings = onChartSettingsChange ? getAnalysisChartSettings(run) : localSettings;
+  function changeSettings(patch) {
+    if (onChartSettingsChange) onChartSettingsChange(patch);
+    else setLocalSettings(current => getAnalysisChartSettings(run, { ...current, ...patch }));
+  }
   const table = getAnalysisResultTable(run);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-hidden pt-4">
@@ -53,9 +58,9 @@ function AnalysisResultViews({ run, historical, confirmed }) {
           {tab === 'chart' && (
             <CustomDropdown
               ariaLabel="그래프 유형"
-              value={chartType}
+              value={settings.chartType}
               options={getAnalysisChartTypeOptions(run)}
-              onChange={setChartType}
+              onChange={chartType => changeSettings({ chartType })}
               className="w-40 [&>button]:h-8 [&>button]:rounded-full"
             />
           )}
@@ -114,15 +119,31 @@ function AnalysisResultViews({ run, historical, confirmed }) {
           aria-label="분석 차트 스크롤 영역"
           className="min-h-0 flex-1 overflow-auto overscroll-contain py-1"
         >
-          <MissionAnalysisChart run={run} chartType={chartType} />
+          <MissionAnalysisChart
+            run={run}
+            chartType={settings.chartType}
+            axes={settings}
+            onAxesChange={changeSettings}
+          />
         </div>
       )}
     </div>
   );
 }
-export default function MissionAnalysisResults({ run, historical = false, confirmed = false }) {
+export default function MissionAnalysisResults({
+  run,
+  historical = false,
+  confirmed = false,
+  onChartSettingsChange,
+}) {
   return run?.result ? (
-    <AnalysisResultViews key={run.id} run={run} historical={historical} confirmed={confirmed} />
+    <AnalysisResultViews
+      key={run.id}
+      run={run}
+      historical={historical}
+      confirmed={confirmed}
+      onChartSettingsChange={onChartSettingsChange}
+    />
   ) : (
     <MissionAnalysisStatistics run={null} />
   );

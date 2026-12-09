@@ -9,7 +9,11 @@ import {
   getStudentMissionDestination,
 } from '../src/routes/studentMissionNavigation.js';
 import { isWideMissionPage } from '../src/routes/pageLayout.js';
-import { getMissionPracticeState } from '../src/pages/student/missions/shared/missionProgress.js';
+import {
+  getMissionPracticeState,
+  isCompletedMission,
+  getMissionListSection,
+} from '../src/pages/student/missions/shared/missionProgress.js';
 
 test('seven mission steps have distinct preprocessing and linkage destinations and consistent labels', () => {
   assert.deepEqual(missionSteps, [
@@ -58,4 +62,82 @@ test('linkage selection and settings share the wide tabbed workspace while datas
   assert.equal(settings.to, '/student/missions/public-facilities/linkage/settings');
   assert.equal(settings.label, '연계 설정');
   assert.equal(isWideMissionPage(settings.to), true);
+});
+
+test('submitted work completes all seven steps and returns to the submitted result without affecting other students', () => {
+  const mission = { id: 'mission', status: 'inProgress' };
+  const submissions = { [JSON.stringify(['student', mission.id])]: [{ id: 'submission1' }] };
+  const progress = getMissionPracticeState(mission, 'student', [], {}, {}, { submissions });
+  assert.equal(progress.status, 'submitted');
+  assert.equal(progress.completedSteps, 7);
+  assert.equal(progress.resumeDestination, 'submission');
+  assert.equal(progress.hasSubmission, true);
+  const other = getMissionPracticeState(mission, 'other', [], {}, {}, { submissions });
+  assert.equal(other.status, 'notStarted');
+  assert.equal(other.hasSubmission, false);
+  assert.equal(
+    getMissionPracticeState(
+      { ...mission, status: 'reviewed' },
+      'student',
+      [],
+      {},
+      {},
+      { submissions }
+    ).status,
+    'reviewed'
+  );
+});
+
+test('active missions and completed results form disjoint lists, including newly submitted work', () => {
+  const submissions = { [JSON.stringify(['student', 'chuncheon-population'])]: [{ id: 'final' }] };
+  const missions = studentMissions.map(mission =>
+    getMissionPracticeState(mission, 'student', [], {}, {}, { submissions })
+  );
+  const active = missions.filter(mission => !isCompletedMission(mission));
+  const completed = missions.filter(isCompletedMission);
+  assert.equal(active.length + completed.length, missions.length);
+  assert.equal(
+    active.some(mission => mission.id === 'chuncheon-population'),
+    false
+  );
+  assert.equal(
+    completed.some(mission => mission.id === 'chuncheon-population'),
+    true
+  );
+  assert.equal(
+    active.some(mission => isCompletedMission(mission)),
+    false
+  );
+  assert.equal(
+    completed.some(mission => mission.status === 'reviewed'),
+    true
+  );
+  assert.equal(
+    active.some(mission => mission.status === 'expired'),
+    true
+  );
+  assert.equal(isCompletedMission({ status: 'notStarted' }), false);
+  assert.equal(isCompletedMission({ status: 'inProgress' }), false);
+});
+
+test('reviewed missions appear only in professor feedback while submitted results stay in My Results', () => {
+  const groups = Object.fromEntries(
+    ['missions', 'results', 'feedback'].map(section => [
+      section,
+      studentMissions.filter(mission => getMissionListSection(mission) === section),
+    ])
+  );
+  assert.equal(Object.values(groups).flat().length, studentMissions.length);
+  assert.ok(groups.feedback.length > 0);
+  assert.ok(groups.results.length > 0);
+  assert.ok(groups.feedback.every(mission => mission.status === 'reviewed'));
+  assert.ok(groups.results.every(mission => mission.status === 'submitted'));
+  assert.ok(groups.missions.every(mission => !isCompletedMission(mission)));
+  const reviewed = groups.feedback[0];
+  assert.ok(reviewed.feedback.content.trim());
+  assert.ok(Number.isFinite(Date.parse(reviewed.feedback.reviewedAt)));
+  assert.equal(
+    getStudentMissionDestination(reviewed.id, 'result').to,
+    `/student/missions/${reviewed.id}/submission?view=result`
+  );
 });

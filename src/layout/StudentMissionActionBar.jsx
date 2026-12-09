@@ -12,6 +12,7 @@ export default function StudentMissionActionBar({
   nextDisabledReason,
   reserveClassName,
   summary,
+  children,
 }) {
   const page = getStudentMissionDestination(missionId, current);
   const back = previous && getStudentMissionDestination(missionId, previous);
@@ -49,6 +50,7 @@ export default function StudentMissionActionBar({
             {forward.label}
           </Link>
         ))}
+      {children}
     </PageActionBar>
   );
 }

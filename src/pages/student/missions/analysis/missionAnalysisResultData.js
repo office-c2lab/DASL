@@ -31,6 +31,29 @@ export function getAnalysisChartTypeOptions(run) {
     disabled: option.value === 'scatter' && !scatter,
   }));
 }
+export function getAnalysisChartSettings(run, settings = run.chartSettings) {
+  const defaults = getAnalysisDefaultAxes(run);
+  const table = getAnalysisResultTable(run);
+  const numeric = getAnalysisNumericColumns(table);
+  const chartType = getAnalysisChartTypeOptions(run).some(
+    option => option.value === settings?.chartType && !option.disabled
+  )
+    ? settings.chartType
+    : getAnalysisDefaultChartType(run);
+  const xColumn =
+    settings?.xColumn === 'row' ||
+    table.columns.some((_, index) => String(index) === settings?.xColumn)
+      ? settings.xColumn
+      : defaults.xColumn;
+  const yColumn = numeric.some(option => option.value === settings?.yColumn)
+    ? settings.yColumn
+    : defaults.yColumn;
+  const axes =
+    chartType === 'scatter' && run.result?.chart?.kind !== 'scatter'
+      ? getAnalysisScatterSeries(run, { xColumn, yColumn }).axes
+      : { xColumn, yColumn };
+  return { chartType, ...axes };
+}
 export const formatAnalysisValue = value =>
   typeof value === 'number'
     ? value.toLocaleString('ko-KR', { maximumFractionDigits: 4 })

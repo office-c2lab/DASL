@@ -1,0 +1,163 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  emptyReport,
+  getSubmissionError,
+  getSubmissionTitle,
+} from '../src/pages/student/missions/submission/missionSubmission.js';
+import {
+  buildMissionAssistantAnswer,
+  getMissionAssistantQuestions,
+} from '../src/services/missionAiAssistantMock.js';
+
+const storage = new Map();
+globalThis.sessionStorage = {
+  getItem: key => storage.get(key) ?? null,
+  setItem: (key, value) => storage.set(key, value),
+  removeItem: key => storage.delete(key),
+};
+const { useStudentSubmissionStore } = await import('../src/stores/useStudentSubmissionStore.js');
+const state = () => useStudentSubmissionStore.getState();
+const key = JSON.stringify(['student1', 'mission1']);
+const otherKey = JSON.stringify(['student2', 'mission1']);
+const report = { interpretation: '수치를 비교했습니다.', implications: '추가 조사가 필요합니다.' };
+const saved = {
+  dashboard: {
+    title: '대시보드',
+    widgets: [
+      {
+        id: 'widget1',
+        title: '분석',
+        type: 'table',
+        runId: 'run1',
+        layout: { x: 0, y: 0, w: 12, h: 9 },
+      },
+    ],
+  },
+  runs: [
+    {
+      id: 'run1',
+      resultName: '데이터 조회',
+      targetName: '측정 데이터',
+      sourceSnapshot: { versionId: 'v1' },
+      result: { columns: ['지역', '측정값'], rows: [['A', 10]] },
+    },
+  ],
+  completedRunId: 'run1',
+  savedAt: '2026-12-09T00:00:00Z',
+};
+
+test('report submission requires a saved dashboard and both nonblank report sections', () => {
+  assert.match(getSubmissionError(report), /대시보드/);
+  assert.match(getSubmissionError(report, { dashboard: { widgets: [] } }), /대시보드/);
+  assert.match(getSubmissionError(emptyReport, saved), /해석/);
+  assert.match(getSubmissionError({ ...report, implications: '  ' }, saved), /시사점/);
+  assert.equal(getSubmissionError(report, saved), '');
+});
+
+test('report drafts and immutable submitted snapshots are scoped, persisted and locked after submission', async () => {
+  useStudentSubmissionStore.setState({ drafts: {}, submissions: {} });
+  assert.equal(state().updateDraft(key, { interpretation: report.interpretation }), true);
+  assert.equal(state().submit(key, saved), false);
+  assert.equal(state().updateDraft(key, { implications: report.implications }), true);
+  assert.equal(state().updateDraft(otherKey, { interpretation: '다른 학생' }), true);
+  await useStudentSubmissionStore.persist.rehydrate();
+  assert.deepEqual(state().drafts[key], report);
+  const dashboard = structuredClone(saved);
+  assert.equal(state().submit(key, dashboard), true);
+  dashboard.dashboard.widgets[0].title = '이후 수정';
+  dashboard.runs[0].result.rows[0][1] = 999;
+  assert.deepEqual(state().submissions[key][0].savedDashboard, saved);
+  assert.deepEqual(state().submissions[key][0].report, report);
+  assert.equal(state().updateDraft(key, { interpretation: '변경' }), false);
+  assert.equal(state().submit(key, saved), false);
+  assert.equal(state().submissions[key].length, 1);
+  assert.equal(state().submissions[otherKey], undefined);
+  await useStudentSubmissionStore.persist.rehydrate();
+  assert.deepEqual(state().submissions[key][0].savedDashboard.runs[0].sourceSnapshot, {
+    versionId: 'v1',
+  });
+  assert.deepEqual(state().drafts[otherKey].interpretation, '다른 학생');
+});
+
+test('report assistance references saved analyses without inventing numeric conclusions or changing the draft', () => {
+  const context = {
+    stage: 'submission',
+    datasets: [{ name: '데이터 조회', rowCount: 1, columnCount: 2 }],
+    report,
+  };
+  assert.equal(getMissionAssistantQuestions(context).length, 3);
+  assert.match(buildMissionAssistantAnswer(context, '대시보드 결과 설명'), /1행 · 2열/);
+  assert.match(buildMissionAssistantAnswer(context, '작성한 보고서 검토'), /목업 검토/);
+  assert.match(buildMissionAssistantAnswer({ ...context, datasets: [] }, '보고서'), /저장/);
+  assert.deepEqual(context.report, report);
+});
+
+test('report edits can be saved, cancelled and resubmitted without changing earlier submissions', async () => {
+  useStudentSubmissionStore.setState({ drafts: {}, submissions: {}, edits: {}, revisions: {} });
+  state().updateDraft(key, report);
+  assert.equal(state().submit(key, saved), true);
+  const first = structuredClone(state().submissions[key][0]);
+  const revisedDashboard = structuredClone(saved);
+  revisedDashboard.dashboard.title = '수정된 대시보드';
+  assert.equal(state().beginEdit(key, revisedDashboard), true);
+  state().updateDraft(key, { interpretation: '취소할 수정' });
+  assert.equal(state().submit(key, revisedDashboard), false);
+  await useStudentSubmissionStore.persist.rehydrate();
+  assert.equal(state().edits[key].report.interpretation, '취소할 수정');
+  assert.equal(state().cancelEdit(key), true);
+  assert.deepEqual(state().submissions[key][0], first);
+  assert.equal(state().revisions[key], undefined);
+  assert.equal(state().updateDraft(key, { interpretation: '직접 변경' }), false);
+
+  assert.equal(state().beginEdit(key, revisedDashboard), true);
+  state().updateDraft(key, { interpretation: '  ' });
+  assert.equal(state().saveEdit(key), false);
+  state().updateDraft(key, { interpretation: '저장한 수정 보고서' });
+  assert.equal(state().saveEdit(key), true);
+  assert.equal(state().edits[key], undefined);
+  assert.equal(state().submissions[key].length, 1);
+  assert.deepEqual(state().submissions[key][0], first);
+  await useStudentSubmissionStore.persist.rehydrate();
+  assert.equal(state().revisions[key].report.interpretation, '저장한 수정 보고서');
+
+  assert.equal(state().beginEdit(key), true);
+  state().updateDraft(key, { interpretation: '추가 수정 취소' });
+  assert.equal(state().cancelEdit(key), true);
+  assert.equal(state().revisions[key].report.interpretation, '저장한 수정 보고서');
+  assert.equal(state().submit(key, saved), true);
+  assert.equal(state().submissions[key].length, 2);
+  assert.equal(state().submissions[key][0].report.interpretation, '저장한 수정 보고서');
+  assert.equal(state().submissions[key][0].savedDashboard.dashboard.title, '수정된 대시보드');
+  assert.deepEqual(state().submissions[key][1], first);
+  assert.equal(state().revisions[key], undefined);
+  assert.equal(state().submit(key, saved), false);
+  assert.equal(state().submissions[otherKey], undefined);
+});
+
+test('submission names use the dashboard heading, support older records and freeze the submitted name', () => {
+  const dashboard = structuredClone(saved);
+  dashboard.dashboard.widgets.unshift({
+    id: 'heading1',
+    type: 'heading',
+    title: '제목',
+    text: '  지역별 측정값\n비교 분석  ',
+  });
+  assert.equal(getSubmissionTitle({ savedDashboard: dashboard }), '지역별 측정값 비교 분석');
+  assert.equal(getSubmissionTitle({ savedDashboard: saved }), '대시보드');
+  assert.equal(getSubmissionTitle({}), '분석 보고서');
+  assert.equal(
+    getSubmissionTitle({ title: '확정 보고서명', savedDashboard: dashboard }),
+    '확정 보고서명'
+  );
+  useStudentSubmissionStore.setState({ drafts: {}, submissions: {}, edits: {}, revisions: {} });
+  state().updateDraft(key, report);
+  assert.equal(state().submit(key, dashboard), true);
+  dashboard.dashboard.widgets[0].text = '수정한 제목';
+  assert.equal(state().submissions[key][0].title, '지역별 측정값 비교 분석');
+  assert.equal(state().beginEdit(key, dashboard), true);
+  assert.equal(state().saveEdit(key), true);
+  assert.equal(state().submit(key, dashboard), true);
+  assert.equal(state().submissions[key][0].title, '수정한 제목');
+  assert.equal(state().submissions[key][1].title, '지역별 측정값 비교 분석');
+});

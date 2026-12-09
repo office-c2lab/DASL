@@ -1,4 +1,5 @@
 import StudentMissionVisualizationPage from '../pages/student/missions/visualization/StudentMissionVisualizationPage';
+import StudentMissionSubmissionPage from '../pages/student/missions/submission/StudentMissionSubmissionPage';
 import StudentMissionLinkageSettingsPage from '../pages/student/missions/linkage/StudentMissionLinkageSettingsPage';
 import StudentMissionAnalysisPage from '../pages/student/missions/analysis/StudentMissionAnalysisPage';
 import StudentMissionLinkagePage from '../pages/student/missions/linkage/StudentMissionLinkagePage';
@@ -25,16 +26,20 @@ import BackupManagementPage from '../pages/admin/system/backup/BackupManagementP
 import DataSecurityPolicyPage from '../pages/admin/system/security-policy/DataSecurityPolicyPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
 import StudentMissionsPage from '../pages/student/missions/list/StudentMissionsPage';
+import StudentResultsPage from '../pages/student/results/StudentResultsPage';
+import StudentFeedbackPage from '../pages/student/feedback/StudentFeedbackPage';
 import StudentMissionOverviewPage from '../pages/student/missions/overview/StudentMissionOverviewPage';
 import StudentMissionDatasetPage from '../pages/student/missions/dataset/StudentMissionDatasetPage';
 import StudentMissionProfilingPage from '../pages/student/missions/profiling/StudentMissionProfilingPage';
 import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
-import { rolePages } from './navigation';
+import { getRoleHomePath, rolePages } from './navigation';
 
 const managementPages = {
   '/student/missions': <StudentMissionsPage />,
+  '/student/results': <StudentResultsPage />,
+  '/student/feedback': <StudentFeedbackPage />,
   '/admin/users/students': <StudentManagementPage />,
   '/admin/users/professors': <ProfessorManagementPage />,
   '/admin/datasets': <DatasetManagementPage />,
@@ -61,8 +66,12 @@ function createRoleRoutes(role, LoginPage) {
           </RequireLogin>
         ),
         children: [
-          { index: true, element: <Navigate to="home" replace /> },
-          { path: 'home', element: <HomePage /> },
+          { index: true, element: <Navigate to={getRoleHomePath(role)} replace /> },
+          {
+            path: 'home',
+            element:
+              role === 'student' ? <Navigate to={getRoleHomePath(role)} replace /> : <HomePage />,
+          },
           { path: 'profile', element: <ProfilePage /> },
           ...(role === 'student'
             ? [
@@ -86,6 +95,10 @@ function createRoleRoutes(role, LoginPage) {
                 {
                   path: 'missions/:missionId/visualization',
                   element: <StudentMissionVisualizationPage />,
+                },
+                {
+                  path: 'missions/:missionId/submission',
+                  element: <StudentMissionSubmissionPage />,
                 },
                 ...[
                   'overview',

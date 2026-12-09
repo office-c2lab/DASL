@@ -10,6 +10,7 @@ import {
   MAX_ANALYSIS_CHART_POINTS,
   getAnalysisDefaultChartType,
   getAnalysisChartTypeOptions,
+  getAnalysisChartSettings,
   getAnalysisScatterSeries,
 } from '../src/pages/student/missions/analysis/missionAnalysisResultData.js';
 const target = {
@@ -218,4 +219,37 @@ test('generic scatter display caps points without trimming stored rows', () => {
   assert.equal(series.points.length, MAX_ANALYSIS_CHART_POINTS);
   assert.equal(series.omitted, 50);
   assert.equal(run.result.rows.length, 250);
+});
+
+test('saved chart settings restore valid choices and safely replace unavailable legacy selections', () => {
+  const run = {
+    method: 'sql',
+    result: {
+      columns: ['지역', '인구'],
+      rows: [
+        ['A', 10],
+        ['B', 20],
+      ],
+    },
+    chartSettings: { chartType: 'line', xColumn: 'row', yColumn: '1' },
+  };
+  const before = structuredClone(run);
+  assert.deepEqual(getAnalysisChartSettings(run), run.chartSettings);
+  assert.deepEqual(
+    getAnalysisChartSettings(run, { chartType: 'scatter', xColumn: '99', yColumn: '0' }),
+    {
+      chartType: 'bar',
+      xColumn: '0',
+      yColumn: '1',
+    }
+  );
+  assert.deepEqual(run, before);
+  assert.deepEqual(
+    getAnalysisChartSettings({ method: 'basic', analysisType: 'regional', result: run.result }),
+    {
+      chartType: 'horizontal',
+      xColumn: '0',
+      yColumn: '1',
+    }
+  );
 });

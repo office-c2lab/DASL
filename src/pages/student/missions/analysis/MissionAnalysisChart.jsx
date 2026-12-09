@@ -23,13 +23,12 @@ import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import {
   formatAnalysisValue,
   getAnalysisChartSeries,
-  getAnalysisDefaultAxes,
   getAnalysisNumericColumns,
   getAnalysisResultTable,
   MAX_ANALYSIS_CHART_POINTS,
-  getAnalysisDefaultChartType,
   getAnalysisScatterSeries,
   analysisChartTypes,
+  getAnalysisChartSettings,
 } from './missionAnalysisResultData';
 
 const tick = { fill: 'var(--color-muted)', fontSize: 12 };
@@ -53,12 +52,14 @@ function OutlierDot({ cx, cy, payload }) {
     />
   );
 }
-export default function MissionAnalysisChart({ run, chartType }) {
+export default function MissionAnalysisChart({ run, chartType, axes: savedAxes, onAxesChange }) {
   const table = getAnalysisResultTable(run);
-  const [axes, setAxes] = useState(() => getAnalysisDefaultAxes(run));
+  const [localAxes, setLocalAxes] = useState(() => getAnalysisChartSettings(run));
+  const axes = savedAxes ?? localAxes;
+  const setAxes = onAxesChange ?? setLocalAxes;
   const numeric = getAnalysisNumericColumns(table);
   const special = run.result.chart;
-  const type = chartType ?? getAnalysisDefaultChartType(run);
+  const type = chartType ?? getAnalysisChartSettings(run).chartType;
   const scatter = type === 'scatter';
   const outlier = run.method !== 'sql' && run.analysisType === 'outlier';
   const regional = run.method !== 'sql' && run.analysisType === 'regional';

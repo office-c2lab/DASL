@@ -81,6 +81,12 @@ export const studentMissions = [
     completedSteps: missionSteps.length,
     totalSteps: missionSteps.length,
     status: 'reviewed',
+    submittedAt: '2026-11-27T06:00:00Z',
+    feedback: {
+      reviewedAt: '2026-12-08T11:30:00Z',
+      content:
+        '데이터의 분류와 분석 기준을 적절하게 작성하였습니다.\n\n지역별 소비 패턴의 차이를 시각화하여 비교한 점이 좋습니다. 지역 간 비교 시 분석 기간과 인구 규모를 함께 확인해 주세요.\n\n향후에는 업종별 구성과 지역 특성을 함께 고려하여 분석 범위를 확장해 보시기 바랍니다.',
+    },
   },
   {
     id: 'living-environment',

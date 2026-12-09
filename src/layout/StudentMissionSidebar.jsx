@@ -9,7 +9,6 @@ import {
 import useMissionGovernanceAccess from '../hooks/useMissionGovernanceAccess';
 import { ArrowLeft, ClipboardList, Database } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
-import { toast } from 'sonner';
 
 export default function StudentMissionSidebar({ mission }) {
   const overview = getStudentMissionDestination(mission.id, 'overview');
@@ -107,7 +106,7 @@ export default function StudentMissionSidebar({ mission }) {
                   >
                     {content}
                   </button>
-                ) : index < 6 ? (
+                ) : (
                   <NavLink
                     to={page.to}
                     end={destination !== 'linkage'}
@@ -119,16 +118,6 @@ export default function StudentMissionSidebar({ mission }) {
                   >
                     {content}
                   </NavLink>
-                ) : (
-                  <button
-                    type="button"
-                    title={label}
-                    aria-label={label}
-                    onClick={() => toast.info(`${step} 화면은 준비 중입니다.`)}
-                    className={`${itemClass} cursor-pointer text-muted hover:bg-background hover:text-primary`}
-                  >
-                    {content}
-                  </button>
                 )}
               </li>
             );

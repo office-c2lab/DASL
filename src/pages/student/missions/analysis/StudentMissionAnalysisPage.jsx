@@ -409,6 +409,9 @@ function AnalysisWorkspace({ mission }) {
           ) : tab === 'result' ? (
             <MissionAnalysisResults
               run={displayedRun}
+              onChartSettingsChange={patch =>
+                analysisState.updateChartSettings(key, displayedRun.id, patch)
+              }
               historical={Boolean(viewedRun)}
               confirmed={displayedRun?.id === completedRun?.id}
             />

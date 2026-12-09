@@ -53,6 +53,81 @@ function seed() {
   });
 }
 
+test('chart preferences persist per analysis result without changing data, conditions or completion', async () => {
+  seed();
+  const before = structuredClone({
+    runs: state().runs,
+    workspaces: state().workspaces,
+    completions: state().completions,
+  });
+  assert.equal(
+    state().updateChartSettings(key, run.id, { chartType: 'line', xColumn: 'row', yColumn: '1' }),
+    true
+  );
+  assert.equal(state().updateChartSettings(key, old.id, { chartType: 'pie', xColumn: '0' }), true);
+  const currentSettings = { chartType: 'line', xColumn: 'row', yColumn: '1' };
+  const oldSettings = { chartType: 'pie', xColumn: '0', yColumn: '1' };
+  const persisted = storage.get('dasl.studentMissionAnalysis');
+  useStudentAnalysisStore.setState({ runs: {}, workspaces: {}, completions: {} });
+  storage.set('dasl.studentMissionAnalysis', persisted);
+  await useStudentAnalysisStore.persist.rehydrate();
+  assert.deepEqual(state().runs[key][1], {
+    ...before.runs[key][1],
+    chartSettings: currentSettings,
+  });
+  assert.deepEqual(state().runs[key][0], { ...before.runs[key][0], chartSettings: oldSettings });
+  assert.deepEqual(state().runs[otherKey], before.runs[otherKey]);
+  assert.deepEqual(state().workspaces, before.workspaces);
+  assert.deepEqual(state().completions, before.completions);
+  assert.equal(state().deleteRun(key, old.id), true);
+  assert.deepEqual(state().runs[key][0].chartSettings, currentSettings);
+});
+
+test('invalid chart selections and unsuccessful or missing results do not change saved preferences', () => {
+  seed();
+  state().saveRun(key, { ...run, id: 'failed', status: 'error' }, { activate: false });
+  const before = structuredClone(state().runs);
+  for (const patch of [
+    { chartType: 'unknown' },
+    { chartType: 'scatter' },
+    { xColumn: 'missing' },
+    { yColumn: '0' },
+    { yColumn: '99' },
+  ])
+    assert.equal(state().updateChartSettings(key, run.id, patch), false);
+  assert.equal(state().updateChartSettings(key, 'failed', { chartType: 'line' }), false);
+  assert.equal(state().updateChartSettings(key, 'missing', { chartType: 'line' }), false);
+  assert.equal(state().updateChartSettings('missing', run.id, { chartType: 'line' }), false);
+  assert.deepEqual(state().runs, before);
+});
+
+test('switching to scatter persists valid numeric axes and preserves explicit axis swaps', () => {
+  seed();
+  state().saveRun(key, {
+    ...run,
+    id: 'numeric',
+    result: {
+      columns: ['지역', 'X', 'Y'],
+      rows: [
+        ['A', 10, 20],
+        ['B', 30, 40],
+      ],
+    },
+  });
+  assert.equal(state().updateChartSettings(key, 'numeric', { chartType: 'scatter' }), true);
+  assert.deepEqual(state().runs[key][2].chartSettings, {
+    chartType: 'scatter',
+    xColumn: '2',
+    yColumn: '1',
+  });
+  assert.equal(state().updateChartSettings(key, 'numeric', { xColumn: '1', yColumn: '2' }), true);
+  assert.deepEqual(state().runs[key][2].chartSettings, {
+    chartType: 'scatter',
+    xColumn: '1',
+    yColumn: '2',
+  });
+});
+
 test('deleting a past analysis result clears only its viewing reference and keeps current completion and draft conditions', () => {
   seed();
   assert.equal(state().deleteRun(key, old.id), true);

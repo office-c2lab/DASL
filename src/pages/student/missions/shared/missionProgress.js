@@ -9,6 +9,14 @@ import { getProfilingCompletion } from '../profiling/missionReviewState.js';
 import { missionSteps } from './studentMissionData.js';
 import { getMissionDatasetKey } from '../profiling/missionProfiling.js';
 
+export const isCompletedMission = mission => ['submitted', 'reviewed'].includes(mission.status);
+export const getMissionListSection = mission =>
+  mission.status === 'reviewed'
+    ? 'feedback'
+    : mission.status === 'submitted'
+      ? 'results'
+      : 'missions';
+
 export function getDatasetProgress(dataset, studentId, missionId, state) {
   const {
     profilingRuns = {},
@@ -47,7 +55,15 @@ export function getDatasetProgress(dataset, studentId, missionId, state) {
   };
 }
 
-export function getMissionPracticeState(mission, studentId, datasets, state, analysisState = {}) {
+export function getMissionPracticeState(
+  mission,
+  studentId,
+  datasets,
+  state,
+  analysisState = {},
+  submissionState = {}
+) {
+  const submission = submissionState.submissions?.[JSON.stringify([studentId, mission.id])]?.[0];
   const selection = state.datasetSelections?.[studentId]?.[mission.id];
   const selectedId = Array.isArray(selection) ? selection[0] : selection;
   const selected = datasets.find(dataset => dataset.id === selectedId);
@@ -65,29 +81,36 @@ export function getMissionPracticeState(mission, studentId, datasets, state, ana
   return {
     ...mission,
     status: canPractice
-      ? selected || analysis || linkage
-        ? 'inProgress'
-        : 'notStarted'
+      ? submission
+        ? 'submitted'
+        : selected || analysis || linkage
+          ? 'inProgress'
+          : 'notStarted'
       : mission.status,
-    completedSteps: ['submitted', 'reviewed'].includes(mission.status)
-      ? missionSteps.length
+    hasSubmission: Boolean(submission),
+    submittedAt: submission?.submittedAt ?? mission.submittedAt,
+    completedSteps:
+      submission || ['submitted', 'reviewed'].includes(mission.status)
+        ? missionSteps.length
+        : analysis
+          ? 5
+          : linkage
+            ? 4
+            : (progress?.completedSteps ?? 0),
+    resumeDestination: submission
+      ? 'submission'
       : analysis
-        ? 5
+        ? 'visualization'
         : linkage
-          ? 4
-          : (progress?.completedSteps ?? 0),
-    resumeDestination: analysis
-      ? 'visualization'
-      : linkage
-        ? 'linkageSettings'
-        : selected
-          ? progress.completedSteps >= 3
-            ? 'linkage'
-            : progress.completedSteps >= 2
-              ? 'preprocessing'
-              : progress.completedSteps > 0
-                ? 'governance'
-                : 'profiling'
-          : 'dataset',
+          ? 'linkageSettings'
+          : selected
+            ? progress.completedSteps >= 3
+              ? 'linkage'
+              : progress.completedSteps >= 2
+                ? 'preprocessing'
+                : progress.completedSteps > 0
+                  ? 'governance'
+                  : 'profiling'
+            : 'dataset',
   };
 }

@@ -76,7 +76,7 @@ export default function MissionDashboardWidgetMenu({ title, readOnly, onConfigur
             type="button"
             role="menuitem"
             onClick={() => action(onConfigure)}
-            className="flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-left hover:bg-soft-blue focus:bg-soft-blue focus:outline-none"
+            className="flex min-h-9 w-full cursor-pointer items-center gap-2 my-1 rounded-md px-3 text-left hover:bg-soft-blue focus:bg-soft-blue focus:outline-none"
           >
             <Settings2 size={15} aria-hidden="true" />
             위젯 설정

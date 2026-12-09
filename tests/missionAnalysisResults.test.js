@@ -8,6 +8,9 @@ import {
   getAnalysisDefaultAxes,
   getAnalysisChartSeries,
   MAX_ANALYSIS_CHART_POINTS,
+  getAnalysisDefaultChartType,
+  getAnalysisChartTypeOptions,
+  getAnalysisScatterSeries,
 } from '../src/pages/student/missions/analysis/missionAnalysisResultData.js';
 const target = {
   kind: 'preprocessed',
@@ -127,4 +130,92 @@ test('outlier charts retain valid context, candidate flags and bounds even when 
   });
   assert.equal(noCandidates.rows.length, 0);
   assert.equal(noCandidates.chart.points.length, 4);
+});
+
+test('chart type defaults preserve each analysis and scatter requires paired numeric results', () => {
+  for (const [analysisType, expected] of [
+    ['basic', 'bar'],
+    ['query', 'bar'],
+    ['distribution', 'bar'],
+    ['regional', 'horizontal'],
+    ['trend', 'line'],
+    ['outlier', 'line'],
+    ['correlation', 'scatter'],
+  ])
+    assert.equal(getAnalysisDefaultChartType({ analysisType }), expected);
+  assert.equal(getAnalysisDefaultChartType({ method: 'sql', analysisType: 'trend' }), 'bar');
+  const single = {
+    result: {
+      columns: ['지역', '합계'],
+      rows: [
+        ['A', 10],
+        ['B', 20],
+      ],
+    },
+  };
+  assert.equal(
+    getAnalysisChartTypeOptions(single).find(option => option.value === 'scatter').disabled,
+    true
+  );
+  const pair = {
+    result: {
+      columns: ['X', 'Y'],
+      rows: [
+        [0, 2],
+        [1, 3],
+      ],
+    },
+  };
+  assert.equal(
+    getAnalysisChartTypeOptions(pair).find(option => option.value === 'scatter').disabled,
+    false
+  );
+  const native = {
+    result: { columns: [], rows: [], chart: { kind: 'scatter', points: [{ x: 1, y: 2 }] } },
+  };
+  assert.equal(
+    getAnalysisChartTypeOptions(native).find(option => option.value === 'scatter').disabled,
+    false
+  );
+});
+
+test('generic scatter charts use distinct numeric axes and omit missing or suppressed pairs without changing the result', () => {
+  const run = {
+    method: 'sql',
+    result: {
+      columns: ['지역', 'X', 'Y'],
+      rows: [
+        ['A', 0, 0],
+        ['B', 2, 4],
+        ['C', null, 5],
+        ['D', 3, '표시 제한'],
+      ],
+    },
+  };
+  const before = structuredClone(run);
+  const series = getAnalysisScatterSeries(run, { xColumn: '1', yColumn: '2' });
+  assert.deepEqual(series.axes, { xColumn: '1', yColumn: '2' });
+  assert.deepEqual(series.points, [
+    { x: 0, y: 0 },
+    { x: 2, y: 4 },
+  ]);
+  assert.deepEqual(getAnalysisScatterSeries(run, { xColumn: '0', yColumn: '2' }).axes, {
+    xColumn: '1',
+    yColumn: '2',
+  });
+  assert.deepEqual(run, before);
+  assert.deepEqual(
+    getAnalysisScatterSeries({ result: { columns: ['한 값'], rows: [[1], [2]] } }).points,
+    []
+  );
+});
+
+test('generic scatter display caps points without trimming stored rows', () => {
+  const run = {
+    result: { columns: ['X', 'Y'], rows: Array.from({ length: 250 }, (_, i) => [i, i * 2]) },
+  };
+  const series = getAnalysisScatterSeries(run, { xColumn: '0', yColumn: '1' });
+  assert.equal(series.points.length, MAX_ANALYSIS_CHART_POINTS);
+  assert.equal(series.omitted, 50);
+  assert.equal(run.result.rows.length, 250);
 });

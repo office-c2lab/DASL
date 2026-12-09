@@ -11,6 +11,47 @@ export const useStudentAnalysisStore = create(
       workspaces: {},
       runs: {},
       completions: {},
+      renameRun: (key, runId, name) => {
+        const resultName = name.trim();
+        const state = get();
+        if (
+          !resultName ||
+          resultName.length > 100 ||
+          !state.runs[key]?.some(run => run.id === runId)
+        )
+          return false;
+        set({
+          runs: {
+            ...state.runs,
+            [key]: state.runs[key].map(run => (run.id === runId ? { ...run, resultName } : run)),
+          },
+        });
+        return true;
+      },
+      deleteRun: (key, runId) => get().deleteRuns(key, [runId]),
+      deleteRuns: (key, runIds) => {
+        const state = get();
+        const ids = new Set(runIds);
+        if (!state.runs[key]?.some(run => ids.has(run.id))) return false;
+        const workspace = state.workspaces[key];
+        const completions = { ...state.completions };
+        if (ids.has(completions[key]?.runId)) delete completions[key];
+        set({
+          runs: { ...state.runs, [key]: state.runs[key].filter(run => !ids.has(run.id)) },
+          completions,
+          workspaces: workspace
+            ? {
+                ...state.workspaces,
+                [key]: {
+                  ...workspace,
+                  activeRunId: ids.has(workspace.activeRunId) ? null : workspace.activeRunId,
+                  viewedRunId: ids.has(workspace.viewedRunId) ? null : workspace.viewedRunId,
+                },
+              }
+            : state.workspaces,
+        });
+        return true;
+      },
       completeRun: (key, runId) => {
         const state = get(),
           workspace = state.workspaces[key],

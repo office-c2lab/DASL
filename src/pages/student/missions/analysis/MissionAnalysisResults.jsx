@@ -1,14 +1,21 @@
 import MissionRegionalGapSummary from './MissionRegionalGapSummary';
 import { useState } from 'react';
-import { noCodeAnalysisLabel } from './missionNoCodeAnalysis';
+import { getAnalysisResultName } from './missionAnalysisResultsList';
 import MissionSourceData from '../shared/MissionSourceData';
 import MissionAnalysisStatistics from './MissionAnalysisStatistics';
 import MissionAnalysisChart from './MissionAnalysisChart';
-import { formatAnalysisValue, getAnalysisResultTable } from './missionAnalysisResultData';
 import { MAX_SQL_RESULT_ROWS } from './missionSqlAnalysis';
+import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
+import {
+  getAnalysisDefaultChartType,
+  getAnalysisChartTypeOptions,
+  formatAnalysisValue,
+  getAnalysisResultTable,
+} from './missionAnalysisResultData';
 
 function AnalysisResultViews({ run, historical, confirmed }) {
   const [tab, setTab] = useState('data');
+  const [chartType, setChartType] = useState(() => getAnalysisDefaultChartType(run));
   const table = getAnalysisResultTable(run);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-hidden pt-4">
@@ -18,13 +25,10 @@ function AnalysisResultViews({ run, historical, confirmed }) {
         </p>
       )}
       {confirmed && <p className="shrink-0 text-xs font-medium text-primary">현재 확정 결과</p>}
-      <h2 className="shrink-0 text-sm font-semibold text-text">
-        {run.targetName} ·{' '}
-        {run.method === 'sql' ? 'SQL 분석' : noCodeAnalysisLabel(run.analysisType)}
-      </h2>
+      <h2 className="shrink-0 text-sm font-semibold text-text">{getAnalysisResultName(run)}</h2>
       <div
         aria-label="분석 결과 보기"
-        className="flex min-w-0 shrink-0 items-center justify-between gap-3 border-b border-border pb-3"
+        className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border pb-3"
       >
         <div className="flex min-w-0 gap-2 overflow-x-auto whitespace-nowrap">
           {[
@@ -42,9 +46,20 @@ function AnalysisResultViews({ run, historical, confirmed }) {
             </button>
           ))}
         </div>
-        <p className="shrink-0 text-xs text-muted">
-          {table.rows.length.toLocaleString()}행 · {table.columns.length}열
-        </p>
+        <div className="ml-auto flex shrink-0 items-center gap-3">
+          <p className="text-xs text-muted">
+            {table.rows.length.toLocaleString()}행 · {table.columns.length}열
+          </p>
+          {tab === 'chart' && (
+            <CustomDropdown
+              ariaLabel="그래프 유형"
+              value={chartType}
+              options={getAnalysisChartTypeOptions(run)}
+              onChange={setChartType}
+              className="w-40 [&>button]:h-8 [&>button]:rounded-full"
+            />
+          )}
+        </div>
       </div>
       {table.truncated && (
         <p role="status" className="shrink-0 text-xs text-primary">
@@ -99,7 +114,7 @@ function AnalysisResultViews({ run, historical, confirmed }) {
           aria-label="분석 차트 스크롤 영역"
           className="min-h-0 flex-1 overflow-auto overscroll-contain py-1"
         >
-          <MissionAnalysisChart run={run} />
+          <MissionAnalysisChart run={run} chartType={chartType} />
         </div>
       )}
     </div>

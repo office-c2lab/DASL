@@ -42,6 +42,8 @@ import MissionAnalysisHistory from './MissionAnalysisHistory';
 import { DEFAULT_ANALYSIS_SQL } from './missionSqlAnalysis';
 import { runMissionSql } from './runMissionSql';
 import { isStudentGeneratedDataset } from '../dataset/studentGeneratedDatasets';
+import ConfirmDialog from '../../../../components/dialogs/ConfirmDialog';
+import { getAnalysisResultName } from './missionAnalysisResultsList';
 
 function AnalysisWorkspace({ mission }) {
   const studentId = useAuthStore(
@@ -135,6 +137,8 @@ function AnalysisWorkspace({ mission }) {
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [deleteRunIds, setDeleteRunIds] = useState([]);
+  const deleteTargets = history.filter(run => deleteRunIds.includes(run.id));
   const executionRef = useRef(null);
   useEffect(() => () => executionRef.current?.abort(), []);
   function update(patch) {
@@ -172,6 +176,33 @@ function AnalysisWorkspace({ mission }) {
       sql: DEFAULT_ANALYSIS_SQL,
       tab: 'source',
       activeRunId: null,
+      viewedRunId: null,
+    });
+    setError('');
+  }
+  function loadRun(run) {
+    if (readOnly || busy) return;
+
+    const target = targets.find(item => item.id === run.targetId);
+    if (!target) return;
+    const dataChanged = target.fingerprint !== run.fingerprint;
+    if (dataChanged)
+      toast.info(
+        '이전 실행 이후 데이터가 변경되었습니다. 현재 데이터에 이전 분석 조건을 적용합니다.'
+      );
+    analysisState.updateWorkspace(key, {
+      selection: { id: target.id, fingerprint: target.fingerprint },
+      columns: run.columns ?? [],
+      analysisMethod: run.method ?? 'basic',
+      analysisType: run.analysisType ?? 'basic',
+      dimension: run.dimension ?? '',
+      filters: run.method === 'sql' ? filters : structuredClone(run.filters ?? []),
+      groupBy: run.groupBy ?? '',
+      aggregations: structuredClone(run.aggregations ?? []),
+      outlierSettings: getOutlierSettings(run.outlierSettings),
+      sql: run.sql ?? DEFAULT_ANALYSIS_SQL,
+      activeRunId: dataChanged || run.status === 'error' ? null : run.id,
+      tab: 'settings',
       viewedRunId: null,
     });
     setError('');
@@ -290,7 +321,7 @@ function AnalysisWorkspace({ mission }) {
                 ['source', '분석 대상 데이터'],
                 ['settings', '분석 설정'],
                 ['result', '분석 결과'],
-                ['history', '작업 이력'],
+                ['history', '분석 결과 목록'],
               ].map(([value, label]) => (
                 <button
                   key={value}
@@ -341,8 +372,8 @@ function AnalysisWorkspace({ mission }) {
                 </p>
               )}
               <MissionAnalysisTargetData
-                missionId={mission.id}
                 targets={targets}
+                missionId={mission.id}
                 selected={selected}
                 onSelect={select}
                 previewId={workspace?.previewTargetId}
@@ -388,96 +419,128 @@ function AnalysisWorkspace({ mission }) {
                 analysisState.updateWorkspace(key, { viewedRunId: run.id, tab: 'result' })
               }
               confirmedRunId={completedRun?.id}
-              targets={targets}
               disabled={readOnly || busy}
-              onLoad={run => {
-                const target = targets.find(item => item.id === run.targetId);
-                if (!target) return;
-                const dataChanged = target.fingerprint !== run.fingerprint;
-                if (dataChanged)
-                  toast.info(
-                    '이전 실행 이후 데이터가 변경되었습니다. 현재 데이터에 이전 분석 조건을 적용합니다.'
-                  );
-                analysisState.updateWorkspace(key, {
-                  selection: { id: target.id, fingerprint: target.fingerprint },
-                  columns: run.columns ?? [],
-                  analysisMethod: run.method ?? 'basic',
-                  analysisType: run.analysisType ?? 'basic',
-                  dimension: run.dimension ?? '',
-                  filters: run.method === 'sql' ? filters : structuredClone(run.filters ?? []),
-                  groupBy: run.groupBy ?? '',
-                  aggregations: structuredClone(run.aggregations ?? []),
-                  outlierSettings: getOutlierSettings(run.outlierSettings),
-                  sql: run.sql ?? DEFAULT_ANALYSIS_SQL,
-                  activeRunId: dataChanged || run.status === 'error' ? null : run.id,
-                  tab: 'settings',
-                  viewedRunId: null,
-                });
-                setError('');
-              }}
+              onDelete={run => setDeleteRunIds([run.id])}
+              onDeleteSelected={setDeleteRunIds}
+              onRename={(run, name) =>
+                !readOnly && !busy && analysisState.renameRun(key, run.id, name)
+              }
             />
           )}
-          <footer className="mt-4 flex shrink-0 items-center justify-end gap-3 border-t border-border pt-4">
-            {(error || (tab === 'settings' && conditionsError)) && (
-              <p
-                role="alert"
-                className="mr-auto max-h-20 min-w-0 overflow-y-auto text-xs wrap-anywhere text-primary"
-              >
-                {error || conditionsError}
-              </p>
-            )}
-            {!error && tab === 'result' && !viewedRun && currentRun && !resultReadiness.allowed && (
-              <p className="mr-auto text-xs text-muted">{resultReadiness.reason}</p>
-            )}
-            {tab === 'settings' ? (
-              <button
-                type="button"
-                disabled={
-                  readOnly ||
-                  busy ||
-                  Boolean(conditionsError) ||
-                  (method === 'sql' ? !sql.trim() : !noCodeReady)
-                }
-                onClick={execute}
-                className={primaryButtonClass}
-              >
-                {busy ? '분석 실행 중' : '분석 실행'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={!selected}
-                onClick={() => update({ tab: 'settings', viewedRunId: null })}
-                className={primaryButtonClass}
-              >
-                분석 설정
-              </button>
-            )}
-            {tab === 'result' && !viewedRun && currentRun && (
-              <button
-                type="button"
-                disabled={
-                  readOnly ||
-                  busy ||
-                  tables.loading ||
-                  Boolean(tables.error) ||
-                  !resultReadiness.allowed ||
-                  completedRun?.id === currentRun.id
-                }
-                onClick={() => {
-                  if (!readOnly && !busy && analysisState.completeRun(key, currentRun.id))
-                    toast.info(
-                      '분석 결과를 확정했습니다. 시각화 및 대시보드 단계로 이동할 수 있습니다.'
-                    );
-                }}
-                className={primaryButtonClass}
-              >
-                분석 완료
-              </button>
-            )}
-          </footer>
+          {tab !== 'history' && (
+            <footer className="mt-4 flex shrink-0 items-center justify-end gap-3 border-t border-border pt-4">
+              {viewedRun && (
+                <button
+                  type="button"
+                  disabled={
+                    readOnly || busy || !targets.some(target => target.id === viewedRun.targetId)
+                  }
+                  onClick={() => loadRun(viewedRun)}
+                  className={secondaryButtonClass}
+                >
+                  조건 불러오기
+                </button>
+              )}
+              {(error || (tab === 'settings' && conditionsError)) && (
+                <p
+                  role="alert"
+                  className="mr-auto max-h-20 min-w-0 overflow-y-auto text-xs wrap-anywhere text-primary"
+                >
+                  {error || conditionsError}
+                </p>
+              )}
+              {!error &&
+                tab === 'result' &&
+                !viewedRun &&
+                currentRun &&
+                !resultReadiness.allowed && (
+                  <p className="mr-auto text-xs text-muted">{resultReadiness.reason}</p>
+                )}
+              {tab === 'settings' ? (
+                <button
+                  type="button"
+                  disabled={
+                    readOnly ||
+                    busy ||
+                    Boolean(conditionsError) ||
+                    (method === 'sql' ? !sql.trim() : !noCodeReady)
+                  }
+                  onClick={execute}
+                  className={primaryButtonClass}
+                >
+                  {busy ? '분석 실행 중' : '분석 실행'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!selected}
+                  onClick={() => update({ tab: 'settings', viewedRunId: null })}
+                  className={primaryButtonClass}
+                >
+                  분석 설정
+                </button>
+              )}
+              {tab === 'result' && !viewedRun && currentRun && (
+                <button
+                  type="button"
+                  disabled={
+                    readOnly ||
+                    busy ||
+                    tables.loading ||
+                    Boolean(tables.error) ||
+                    !resultReadiness.allowed ||
+                    completedRun?.id === currentRun.id
+                  }
+                  onClick={() => {
+                    if (!readOnly && !busy && analysisState.completeRun(key, currentRun.id))
+                      toast.info(
+                        '분석 결과를 확정했습니다. 시각화 및 대시보드 단계로 이동할 수 있습니다.'
+                      );
+                  }}
+                  className={primaryButtonClass}
+                >
+                  분석 완료
+                </button>
+              )}
+            </footer>
+          )}
         </section>
       </MissionAssistantWorkspace>
+      {deleteTargets.length > 0 && (
+        <ConfirmDialog
+          title="분석 결과 삭제"
+          description={
+            <>
+              <p>
+                {deleteTargets.length === 1
+                  ? `‘${getAnalysisResultName(deleteTargets[0])}’ 결과를 삭제하시겠습니까?`
+                  : `선택한 분석 결과 ${deleteTargets.length}개를 삭제하시겠습니까?`}
+              </p>
+              {deleteTargets.some(run => analysisState.completions[key]?.runId === run.id) && (
+                <p className="mt-2">현재 확정된 결과를 삭제하면 분석 완료 상태도 해제됩니다.</p>
+              )}
+              <p className="mt-2">
+                삭제한 결과는 복구할 수 없습니다. 저장된 대시보드에 포함된 결과는 유지됩니다.
+              </p>
+            </>
+          }
+          confirmLabel="삭제"
+          destructive
+          disabled={readOnly || busy}
+          onCancel={() => setDeleteRunIds([])}
+          onConfirm={() => {
+            if (readOnly || busy) return;
+            if (
+              analysisState.deleteRuns(
+                key,
+                deleteTargets.map(run => run.id)
+              )
+            )
+              toast.info('분석 결과를 삭제했습니다.');
+            setDeleteRunIds([]);
+          }}
+        />
+      )}
       <StudentMissionActionBar
         missionId={mission.id}
         current="analysis"

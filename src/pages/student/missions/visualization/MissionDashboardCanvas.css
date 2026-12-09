@@ -1,0 +1,28 @@
+.mission-dashboard-grid .react-grid-placeholder {
+  background: var(--color-soft-blue);
+  border: 1px dashed var(--color-primary);
+  border-radius: 0.75rem;
+  opacity: 1;
+}
+
+.mission-dashboard-grid > .react-grid-item > .react-resizable-handle::after {
+  display: none;
+}
+
+.mission-dashboard-grid > .react-grid-item > .react-resizable-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-muted);
+}
+
+.mission-dashboard-grid > .react-grid-item.react-resizable-hide > .react-resizable-handle {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mission-dashboard-grid,
+  .mission-dashboard-grid > .react-grid-item {
+    transition: none;
+  }
+}

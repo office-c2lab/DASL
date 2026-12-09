@@ -2,7 +2,7 @@ import { Info, Plus, RotateCcw } from 'lucide-react';
 import SearchField from './SearchField';
 
 const buttonClass =
-  'inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold whitespace-nowrap text-surface transition-colors hover:bg-deep-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold whitespace-nowrap text-surface transition-colors hover:bg-deep-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60';
 
 // Search text is controlled separately from the applied query, as in ondam_ai.
 export default function ListFilterBar({
@@ -22,7 +22,9 @@ export default function ListFilterBar({
   addIcon: AddIcon = Plus,
   disabled = false,
   filters,
+  compact = false,
 }) {
+  const actionButtonClass = `${buttonClass} ${compact ? 'h-9' : 'h-12'}`;
   function handleSubmit(event) {
     event.preventDefault();
     onSearch(value.trim());
@@ -79,7 +81,13 @@ export default function ListFilterBar({
               {searchLabel}
             </p>
           )}
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <div
+            className={
+              compact
+                ? 'flex flex-wrap items-center gap-2'
+                : 'flex flex-col gap-3 sm:flex-row sm:flex-wrap'
+            }
+          >
             {filters}
             <SearchField
               label={searchLabel}
@@ -87,8 +95,9 @@ export default function ListFilterBar({
               onChange={onValueChange}
               placeholder={placeholder}
               disabled={disabled}
+              compact={compact}
             />
-            <button type="submit" disabled={disabled} className={`${buttonClass} min-w-18`}>
+            <button type="submit" disabled={disabled} className={`${actionButtonClass} min-w-18`}>
               검색
             </button>
             <div className="group relative inline-flex shrink-0">
@@ -97,7 +106,7 @@ export default function ListFilterBar({
                 onClick={handleReset}
                 disabled={disabled}
                 aria-label="초기화"
-                className="inline-flex size-12 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-primary transition-colors hover:bg-soft-blue focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+                className={`inline-flex cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-primary transition-colors hover:bg-soft-blue focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 ${compact ? 'size-9' : 'size-12'}`}
               >
                 <RotateCcw size={18} aria-hidden="true" />
               </button>
@@ -111,7 +120,7 @@ export default function ListFilterBar({
           </div>
         </form>
         {onAdd && (
-          <button type="button" onClick={onAdd} disabled={disabled} className={buttonClass}>
+          <button type="button" onClick={onAdd} disabled={disabled} className={actionButtonClass}>
             {AddIcon && <AddIcon size={16} aria-hidden="true" />}
             {addLabel}
           </button>

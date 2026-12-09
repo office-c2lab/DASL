@@ -10,18 +10,7 @@ export const missionSteps = [
 
 // Preview missions until student mission APIs are connected.
 export const studentMissions = [
-  {
-    id: 'regional-living-linkage',
-    category: '도시·생활',
-    title: '지역별 생활환경 연계 분석',
-    description: '인구·교통량·공공시설 데이터셋 3개를 연계하여 지역별 생활환경을 비교하세요.',
-    professor: '이OO 교수',
-    datasetCount: 3,
-    dueDate: '2026-12-24',
-    completedSteps: 0,
-    totalSteps: missionSteps.length,
-    status: 'notStarted',
-  },
+  
   {
     id: 'chuncheon-population',
     category: '인구·사회',
@@ -33,6 +22,18 @@ export const studentMissions = [
     completedSteps: 2,
     totalSteps: missionSteps.length,
     status: 'inProgress',
+  },
+  {
+    id: 'regional-living-linkage',
+    category: '도시·생활',
+    title: '지역별 생활환경 연계 분석',
+    description: '인구·교통량·공공시설 데이터셋 3개를 연계하여 지역별 생활환경을 비교하세요.',
+    professor: '이OO 교수',
+    datasetCount: 3,
+    dueDate: '2026-12-24',
+    completedSteps: 0,
+    totalSteps: missionSteps.length,
+    status: 'notStarted',
   },
   {
     id: 'public-facilities',

@@ -7,6 +7,7 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel = '확인',
+  destructive = false,
   disabled = false,
   onConfirm,
   onCancel,
@@ -60,7 +61,7 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={disabled}
-            className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
+            className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-border disabled:text-muted ${destructive ? 'bg-error hover:bg-error/90 focus-visible:outline-error' : 'bg-primary hover:bg-deep-blue focus-visible:outline-primary'}`}
           >
             {confirmLabel}
           </button>

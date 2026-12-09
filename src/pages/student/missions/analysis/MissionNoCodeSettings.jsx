@@ -1,3 +1,4 @@
+import { getRegionalColumnOptions } from './missionRegionalAnalysis';
 import { useState } from 'react';
 import MissionAnalysisTypeGuideDialog from './MissionAnalysisTypeGuideDialog';
 import MissionOutlierSettings from './MissionOutlierSettings';
@@ -11,6 +12,7 @@ import {
   ScanSearch,
   Check,
   CircleHelp,
+  Table2,
 } from 'lucide-react';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import { noCodeAnalysisTypes, noCodeColumns } from './missionNoCodeAnalysis';
@@ -24,6 +26,7 @@ const icons = {
   regional: ListTree,
   correlation: ChartScatter,
   outlier: ScanSearch,
+  query: Table2,
 };
 export default function MissionNoCodeSettings({
   target,
@@ -82,7 +85,7 @@ export default function MissionNoCodeSettings({
           return (
             <label
               key={item.id}
-              className={`relative flex min-h-24 min-w-0 cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3 ${active ? 'border-primary bg-soft-blue' : 'border-border bg-surface'} ${disabled ? 'cursor-not-allowed' : ''}`}
+              className={`relative flex min-h-26 min-w-0 cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3 ${active ? 'border-primary bg-soft-blue' : 'border-border bg-surface'} ${disabled ? 'cursor-not-allowed' : ''}`}
             >
               <input
                 type="radio"
@@ -102,14 +105,19 @@ export default function MissionNoCodeSettings({
               <span className={`text-sm font-medium ${active ? 'text-primary' : 'text-text'}`}>
                 {item.label}
               </span>
-              <span className="text-xs leading-5 text-muted">{item.description}</span>
+              <span className="text-sm leading-5 text-muted">{item.description}</span>
             </label>
           );
         })}
       </fieldset>
       <section className="space-y-4 border-t border-border pt-6" aria-label="노코드 분석 설정">
         <h2 className="text-sm font-semibold text-text">분석 설정</h2>
-        {['basic', 'trend', 'regional'].includes(type) ? (
+        {type === 'query' ? (
+          <p className="text-sm leading-6 text-muted">
+            분석 가능한 전체 컬럼과 행을 집계 없이 조회합니다. 최대 1,000행까지 표시하며, 필터
+            조건으로 조회 범위를 좁힐 수 있습니다.
+          </p>
+        ) : ['basic', 'trend', 'regional'].includes(type) ? (
           <MissionBasicAggregationSettings
             target={target}
             groupBy={type === 'basic' ? groupBy : dimension}
@@ -119,7 +127,13 @@ export default function MissionNoCodeSettings({
             basisLabel={
               type === 'trend' ? '기간 기준' : type === 'regional' ? '지역 기준' : '분석 기준'
             }
-            basisOptions={type === 'basic' ? undefined : type === 'trend' ? periods : all}
+            basisOptions={
+              type === 'basic'
+                ? undefined
+                : type === 'trend'
+                  ? periods
+                  : getRegionalColumnOptions(target)
+            }
             disabled={disabled}
           />
         ) : type === 'correlation' ? (

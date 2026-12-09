@@ -1,11 +1,34 @@
+import {
+  analysisWorkspaceMatchesRun,
+  getAnalysisRunReadiness,
+} from '../pages/student/missions/analysis/missionAnalysisState.js';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 export const useStudentAnalysisStore = create(
   persist(
-    set => ({
+    (set, get) => ({
       workspaces: {},
       runs: {},
+      completions: {},
+      completeRun: (key, runId) => {
+        const state = get(),
+          workspace = state.workspaces[key],
+          run = state.runs[key]?.find(item => item.id === runId);
+        if (
+          workspace?.activeRunId !== runId ||
+          !analysisWorkspaceMatchesRun(workspace, run) ||
+          !getAnalysisRunReadiness(run).allowed
+        )
+          return false;
+        set({
+          completions: {
+            ...state.completions,
+            [key]: { runId, completedAt: new Date().toISOString() },
+          },
+        });
+        return true;
+      },
       updateWorkspace: (key, patch) =>
         set(state => ({
           workspaces: { ...state.workspaces, [key]: { ...state.workspaces[key], ...patch } },
@@ -16,7 +39,12 @@ export const useStudentAnalysisStore = create(
           workspaces: activate
             ? {
                 ...state.workspaces,
-                [key]: { ...state.workspaces[key], activeRunId: run.id, tab: 'result' },
+                [key]: {
+                  ...state.workspaces[key],
+                  activeRunId: run.id,
+                  viewedRunId: null,
+                  tab: 'result',
+                },
               }
             : state.workspaces,
         })),

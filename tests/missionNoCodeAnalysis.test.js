@@ -17,6 +17,67 @@ const target = {
 };
 const run = options => runMissionNoCodeAnalysis(target, options);
 
+test('whole-data queries return unaggregated columns and rows and apply common filters', () => {
+  const before = structuredClone(target);
+  const result = run({ type: 'query' });
+  assert.deepEqual(result.columns, target.source.columns);
+  assert.deepEqual(result.rows, target.source.rows);
+  assert.equal(result.truncated, false);
+  assert.equal(result.totalRows, 4);
+  result.rows[0][0] = 'changed';
+  assert.deepEqual(target, before);
+  assert.deepEqual(
+    run({ type: 'query', filters: [{ column: '지역', operator: 'eq', value: 'B' }] }).rows,
+    target.source.rows.slice(2)
+  );
+  assert.deepEqual(
+    run({ type: 'query', filters: [{ column: '값', operator: 'gt', value: 100 }] }).rows,
+    []
+  );
+});
+
+test('whole-data queries cap output after filtering and retain disclosure restrictions', () => {
+  const large = {
+    kind: 'linked',
+    source: createPreprocessingTable(
+      ['값', '비고'],
+      Array.from({ length: 1200 }, (_, i) => [i, '표시 제한'])
+    ),
+  };
+  const result = runMissionNoCodeAnalysis(large, { type: 'query' });
+  assert.equal(result.rows.length, 1000);
+  assert.equal(result.totalRows, 1200);
+  assert.equal(result.truncated, true);
+  assert.equal(result.rows[0][1], '표시 제한');
+  const filtered = runMissionNoCodeAnalysis(large, {
+    type: 'query',
+    filters: [{ column: '값', operator: 'gte', value: 1100 }],
+  });
+  assert.equal(filtered.rows.length, 100);
+  assert.equal(filtered.rows[0][0], 1100);
+  assert.equal(filtered.truncated, false);
+  const personal = { ...target, source: { ...target.source, dataUnit: 'individual' } };
+  assert.throws(() => runMissionNoCodeAnalysis(personal, { type: 'query' }), /개인 단위/);
+  const restricted = { ...target, source: { ...target.source, roles: { 값: 'exclude' } } };
+  const visible = runMissionNoCodeAnalysis(restricted, { type: 'query' });
+  assert.deepEqual(visible.columns, ['지역', '기준연도', '비교값']);
+  assert.deepEqual(visible.rows[0], ['A', 2024, 20]);
+  assert.throws(
+    () =>
+      runMissionNoCodeAnalysis(
+        {
+          ...target,
+          source: {
+            ...target.source,
+            roles: Object.fromEntries(target.source.columns.map(column => [column, 'exclude'])),
+          },
+        },
+        { type: 'query' }
+      ),
+    /조회할 수 있는 컬럼/
+  );
+});
+
 test('basic aggregates and categorical distribution use actual values', () => {
   const stats = run({ columns: ['값'] });
   assert.equal(stats[0].sum, 100);
@@ -59,7 +120,7 @@ test('IQR reports original row positions without mutating the selected source', 
     { type: 'outlier', columns: ['값'] }
   );
   assert.equal(result.rows.length, 1);
-  assert.deepEqual(result.rows[0].slice(0, 2), [6, 100]);
+  assert.deepEqual(result.rows[0].slice(0, 3), [6, 6, 100]);
   assert.deepEqual(source, before);
   assert.deepEqual(run({ type: 'outlier', columns: ['값'] }).rows, []);
 });
@@ -74,8 +135,8 @@ test('trend and regional settings execute multiple selected metrics with common 
     [2025, 90, 60],
   ]);
   assert.deepEqual(run({ type: 'regional', dimension: '지역', aggregations }).rows, [
-    ['B', 70, 70],
-    ['A', 30, 30],
+    ['B', 70, 20, 40, 70, 20, 40],
+    ['A', 30, -20, -40, 30, -20, -40],
   ]);
   assert.deepEqual(
     run({

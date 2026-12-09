@@ -1,4 +1,6 @@
 import { Fragment, useState } from 'react';
+import { toast } from 'sonner';
+import ConfirmDialog from '../../../../components/dialogs/ConfirmDialog';
 import { isStudentGeneratedDataset } from './studentGeneratedDatasets';
 import { Database } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
@@ -23,6 +25,7 @@ function DatasetSelection({ mission }) {
     state => state.datasetSelections[studentId]?.[mission.id]
   );
   const selectDataset = useStudentMissionStore(state => state.selectDataset);
+  const deleteStudentDataset = useStudentMissionStore(state => state.deleteStudentDataset);
   const profilingRuns = useStudentMissionStore(state => state.profilingRuns);
   const profilingDrafts = useStudentMissionStore(state => state.profilingDrafts);
   const qualityReviewDrafts = useStudentMissionStore(state => state.qualityReviewDrafts);
@@ -32,10 +35,12 @@ function DatasetSelection({ mission }) {
   const preprocessingSessions = useStudentMissionStore(state => state.preprocessingSessions);
   const governanceReviews = useStudentMissionStore(state => state.governanceReviews);
   const [previewId, setPreviewId] = useState(null);
+  const [deleteId, setDeleteId] = useState(null);
   const datasets = useMissionDatasets(mission.id);
   const selectedIds = getSelectedDatasetIds(savedSelection);
   const selected = datasets.filter(dataset => selectedIds.includes(dataset.id));
   const preview = datasets.find(dataset => dataset.id === previewId);
+  const deleteTarget = datasets.find(dataset => dataset.id === deleteId);
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
 
   return (
@@ -58,6 +63,11 @@ function DatasetSelection({ mission }) {
           });
           return (
             <Fragment key={dataset.id}>
+              {!isStudentGeneratedDataset(dataset) && index === 0 && (
+                <p className="text-xs text-muted">
+                  제공 데이터 · {datasets.filter(item => !isStudentGeneratedDataset(item)).length}개
+                </p>
+              )}
               {isStudentGeneratedDataset(dataset) &&
                 !isStudentGeneratedDataset(datasets[index - 1]) && (
                   <p className="mt-5 border-t border-border pt-4 text-xs text-muted">
@@ -75,6 +85,13 @@ function DatasetSelection({ mission }) {
                 statusClassName={progress.completedSteps > 0 ? 'text-primary' : 'text-muted'}
                 onSelect={() => selectDataset(studentId, mission.id, dataset.id)}
                 onPreview={() => setPreviewId(dataset.id)}
+                onDelete={
+                  canPractice &&
+                  isStudentGeneratedDataset(dataset) &&
+                  dataset.ownerStudentId === studentId
+                    ? () => setDeleteId(dataset.id)
+                    : undefined
+                }
               />
             </Fragment>
           );
@@ -99,6 +116,25 @@ function DatasetSelection({ mission }) {
           key={preview.id}
           dataset={preview}
           onClose={() => setPreviewId(null)}
+        />
+      )}
+      {deleteTarget && (
+        <ConfirmDialog
+          title="생성 데이터셋 삭제"
+          description={`‘${deleteTarget.name}’ 데이터셋을 삭제하시겠습니까? 삭제 후에는 실습 데이터로 선택할 수 없습니다. 기존 작업 이력은 유지됩니다.`}
+          confirmLabel="삭제"
+          destructive
+          onCancel={() => setDeleteId(null)}
+          onConfirm={() => {
+            const deleted = deleteStudentDataset(studentId, mission.id, deleteTarget.id);
+            if (deleted) {
+              if (previewId === deleteTarget.id) setPreviewId(null);
+              toast.info('생성 데이터셋을 삭제했습니다.');
+            } else {
+              toast.info('삭제할 수 없는 데이터셋입니다. 상태를 확인해 주세요.');
+            }
+            setDeleteId(null);
+          }}
         />
       )}
     </section>

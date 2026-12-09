@@ -41,7 +41,10 @@ export function runOutlierAnalysis(source, column, settings) {
   const columnIndex = source.columns.indexOf(column);
   const values = source.rows
     .map((row, index) => ({
-      row: index + 1,
+      row: source.analysisRowNumbers?.[index] ?? index + 1,
+      originalRow: Number.isInteger(source.rowIds?.[index])
+        ? source.rowIds[index] + 1
+        : '확인 불가',
       value:
         row[columnIndex] === SUPPRESSED_LINKAGE_CELL || !profilingText(row[columnIndex])
           ? null
@@ -73,16 +76,17 @@ export function runOutlierAnalysis(source, column, settings) {
     }));
     const rows = scored
       .filter(item => Math.abs(item.score) > threshold)
-      .map(item => [item.row, item.value, item.score]);
+      .map(item => [item.row, item.originalRow, item.value, item.score]);
     return {
-      columns: ['행', column, 'Z-score'],
+      columns: ['분석 대상 행', '원본 데이터 행', column, 'Z-score'],
       rows: rows.slice(0, 1000),
       truncated: rows.length > 1000,
+      rowNumbering: 'analysis-input-before-filters-and-source-before-preprocessing',
       candidateCount: rows.length,
       validCount: values.length,
       chart: {
         kind: 'outlier',
-        xLabel: '행',
+        xLabel: '분석 대상 행',
         yLabel: 'Z-score',
         points: scored.slice(0, MAX_ANALYSIS_CHART_POINTS).map(item => ({
           label: String(item.row),
@@ -109,21 +113,23 @@ export function runOutlierAnalysis(source, column, settings) {
   }
   const rows = values
     .filter(item => item.value < lower || item.value > upper)
-    .map(item => [item.row, item.value, lower, upper]);
+    .map(item => [item.row, item.originalRow, item.value, lower, upper]);
   return {
     columns: [
-      '행',
+      '분석 대상 행',
+      '원본 데이터 행',
       column,
       config.method === 'iqr' ? 'IQR 하한' : '범위 최솟값',
       config.method === 'iqr' ? 'IQR 상한' : '범위 최댓값',
     ],
     rows: rows.slice(0, 1000),
     truncated: rows.length > 1000,
+    rowNumbering: 'analysis-input-before-filters-and-source-before-preprocessing',
     candidateCount: rows.length,
     validCount: values.length,
     chart: {
       kind: 'outlier',
-      xLabel: '행',
+      xLabel: '분석 대상 행',
       yLabel: column,
       points: values.slice(0, MAX_ANALYSIS_CHART_POINTS).map(item => ({
         label: String(item.row),

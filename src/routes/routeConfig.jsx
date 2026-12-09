@@ -1,3 +1,4 @@
+import StudentMissionVisualizationPage from '../pages/student/missions/visualization/StudentMissionVisualizationPage';
 import StudentMissionLinkageSettingsPage from '../pages/student/missions/linkage/StudentMissionLinkageSettingsPage';
 import StudentMissionAnalysisPage from '../pages/student/missions/analysis/StudentMissionAnalysisPage';
 import StudentMissionLinkagePage from '../pages/student/missions/linkage/StudentMissionLinkagePage';
@@ -82,6 +83,10 @@ function createRoleRoutes(role, LoginPage) {
                   element: <StudentMissionLinkageSettingsPage />,
                 },
                 { path: 'missions/:missionId/analysis', element: <StudentMissionAnalysisPage /> },
+                {
+                  path: 'missions/:missionId/visualization',
+                  element: <StudentMissionVisualizationPage />,
+                },
                 ...[
                   'overview',
                   'dataset',

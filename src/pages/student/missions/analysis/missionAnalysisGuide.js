@@ -1,5 +1,17 @@
 // Illustrative examples only; these values are independent of the student's selected data.
 export const missionAnalysisGuide = {
+  query: {
+    description: '선택한 데이터셋의 분석 가능한 전체 컬럼과 행을 집계 없이 조회합니다.',
+    question: '데이터에 어떤 항목과 값이 들어 있을까요?',
+    settings: [
+      ['조회 컬럼', '전체 컬럼'],
+      ['조회 범위', '최대 1,000행'],
+    ],
+    usage: '개별 행의 값을 확인하거나 필터 조건에 맞는 데이터를 조회할 때 사용합니다.',
+    caution:
+      '개인 단위 데이터와 사용이 제한된 컬럼은 조회할 수 없으며, 표시 제한 값은 그대로 유지됩니다.',
+    caption: '집계하지 않은 데이터 조회',
+  },
   basic: {
     description: '데이터의 전체적인 규모와 대표적인 값을 파악하는 분석입니다.',
     question: '전체 금액의 합계와 평균은 얼마일까요?',

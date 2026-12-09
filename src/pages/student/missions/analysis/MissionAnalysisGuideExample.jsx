@@ -53,6 +53,34 @@ function OutlierBoxPlot() {
 }
 
 export default function MissionAnalysisGuideExample({ type }) {
+  if (type === 'query')
+    return (
+      <table className="w-full text-left text-sm">
+        <caption className="sr-only">전체 데이터 조회 예시</caption>
+        <thead className="bg-background text-muted">
+          <tr>
+            <th className="p-2">분류</th>
+            <th className="p-2">수량</th>
+            <th className="p-2">금액</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            ['항목 A', 2, 100],
+            ['항목 B', 3, 150],
+            ['항목 A', 1, 50],
+          ].map((row, index) => (
+            <tr key={index} className="border-b border-border">
+              {row.map((value, column) => (
+                <td key={column} className="p-2">
+                  {value}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
   if (type === 'basic')
     return (
       <dl className="grid grid-cols-2 gap-2">

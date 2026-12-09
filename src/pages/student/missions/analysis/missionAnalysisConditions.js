@@ -1,3 +1,4 @@
+import { getRegionalColumnError } from './missionRegionalAnalysis.js';
 import { parseDataDate } from '../../../../services/profiling/parseDataDate.js';
 import {
   parseProfilingNumber,
@@ -28,6 +29,10 @@ export function validateAnalysisMetricSettings(target, type, groupBy, dimension,
     throw new Error('분석 기준 컬럼을 선택해 주세요.');
   if (type === 'trend' && !analysisPeriodColumns(target).includes(dimension))
     throw new Error('기간 기준은 연도·날짜 컬럼을 선택해 주세요.');
+  if (type === 'regional') {
+    const reason = getRegionalColumnError(target.source, dimension);
+    if (reason) throw new Error(reason);
+  }
   validateAnalysisAggregations(target, type === 'basic' ? groupBy : dimension, metrics);
 }
 export const analysisFilterOptions = (source, column) => [
@@ -127,6 +132,7 @@ export function applyAnalysisFilters(target, filters = []) {
     source: {
       ...source,
       rows: indices.map(index => source.rows[index]),
+      analysisRowNumbers: indices.map(index => source.analysisRowNumbers?.[index] ?? index + 1),
       ...(source.rowIds ? { rowIds: indices.map(index => source.rowIds[index]) } : {}),
     },
   };
@@ -162,7 +168,7 @@ export function validateAnalysisAggregations(target, groupBy, metrics) {
       throw new Error('대상 컬럼에 사용할 수 있는 집계 함수를 선택해 주세요.');
   });
 }
-export function runAnalysisAggregations(target, groupBy, metrics) {
+export function runAnalysisAggregations(target, groupBy, metrics, { maxRows = 1000 } = {}) {
   validateAnalysisAggregations(target, groupBy, metrics);
   const { source } = target;
   const groupIndex = source.columns.indexOf(groupBy);
@@ -217,7 +223,7 @@ export function runAnalysisAggregations(target, groupBy, metrics) {
       ...(groupBy ? [groupBy] : []),
       ...metrics.map(metric => metric.name?.trim() || analysisMetricName(metric)),
     ],
-    rows: rows.slice(0, 1000),
-    truncated: rows.length > 1000,
+    rows: rows.slice(0, maxRows),
+    truncated: rows.length > maxRows,
   };
 }

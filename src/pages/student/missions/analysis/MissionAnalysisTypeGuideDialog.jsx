@@ -7,6 +7,7 @@ import {
   ChartScatter,
   ScanSearch,
   X,
+  Table2,
 } from 'lucide-react';
 import ModalPortal from '../../../../components/dialogs/ModalPortal';
 import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
@@ -21,6 +22,7 @@ const icons = {
   regional: ListTree,
   correlation: ChartScatter,
   outlier: ScanSearch,
+  query: Table2,
 };
 export default function MissionAnalysisTypeGuideDialog({ onClose, initialType = 'basic' }) {
   const dialogRef = useRef(null);

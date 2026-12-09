@@ -3,7 +3,13 @@ import { secondaryButtonClass } from '../../../../components/buttons/buttonStyle
 
 const cellText = value => (value instanceof Date ? value.toISOString() : String(value ?? ''));
 
-export default function MissionSourceData({ datasetName, source, dataLabel = '원본 데이터' }) {
+export default function MissionSourceData({
+  datasetName,
+  source,
+  dataLabel = '원본 데이터',
+  rowNumberLabel = '행',
+  formatValue = cellText,
+}) {
   if (source.loading)
     return (
       <div
@@ -48,7 +54,7 @@ export default function MissionSourceData({ datasetName, source, dataLabel = '�
                 scope="col"
                 className="border-b border-border px-3 py-3 font-medium whitespace-nowrap"
               >
-                행
+                {rowNumberLabel}
               </th>
               {source.columns.map(column => (
                 <th
@@ -68,9 +74,13 @@ export default function MissionSourceData({ datasetName, source, dataLabel = '�
                   {index + 1}
                 </th>
                 {source.columns.map((column, columnIndex) => {
-                  const text = cellText(row[columnIndex]);
+                  const text = formatValue(row[columnIndex]);
                   return (
-                    <td key={column} title={text} className="px-3 py-3 whitespace-nowrap">
+                    <td
+                      key={column}
+                      title={cellText(row[columnIndex])}
+                      className="px-3 py-3 whitespace-nowrap"
+                    >
                       {text.trim() ? text : <span className="text-disabled">빈 값</span>}
                     </td>
                   );

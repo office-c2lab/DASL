@@ -20,12 +20,15 @@ export function getAnalysisTargets(mission, inputs, completion, generatedDataset
     .filter(input => !generatedDatasets.some(dataset => dataset.id === input.id))
     .map(input => ({
       id: `preprocessed:${input.id}`,
+      datasetId: input.id,
       name: input.name,
       kind: 'preprocessed',
       fingerprint: input.fingerprint,
       source: input,
     }));
-  for (const dataset of generatedDatasets.filter(isStudentGeneratedDataset)) {
+  for (const dataset of generatedDatasets.filter(
+    dataset => isStudentGeneratedDataset(dataset) && dataset.active !== false
+  )) {
     const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
     const prepared = inputs.find(input => input.id === dataset.id);
     const [columns, ...rows] = getStudentGeneratedDatasetTable(dataset);
@@ -37,7 +40,14 @@ export function getAnalysisTargets(mission, inputs, completion, generatedDataset
       sourceNames: dataset.provenance.sources.map(source => source.name),
       fingerprint:
         prepared?.fingerprint ?? JSON.stringify([dataset.id, version.id, version.fileAssetId]),
-      source: prepared ?? { columns, rows, columnTypes: version.columnTypes },
+      source: prepared ?? {
+        columns,
+        rows,
+        rowIds: rows.map((_, index) => index),
+        columnTypes: version.columnTypes,
+        versionId: version.id,
+        fileAssetId: version.fileAssetId,
+      },
     });
   }
   if (

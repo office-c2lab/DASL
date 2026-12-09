@@ -28,7 +28,7 @@ const run = (input, settings, filters = []) =>
 test('legacy outlier settings still use IQR and keep original data intact', () => {
   const input = target([10, 11, 12, 13, 14, 100]);
   const before = structuredClone(input);
-  assert.deepEqual(run(input).rows, [[6, 100, 7.5, 17.5]]);
+  assert.deepEqual(run(input).rows, [[6, 6, 100, 7.5, 17.5]]);
   assert.deepEqual(input, before);
   assert.equal(getOutlierSettings().method, 'iqr');
   assert.equal(outlierConditionLabel(), 'IQR · 1.5배');
@@ -37,15 +37,15 @@ test('legacy outlier settings still use IQR and keep original data intact', () =
 test('Z-score uses population standard deviation and supports configurable strict thresholds', () => {
   const input = target([...Array(15).fill(1), 100]);
   const result = run(input, { method: 'zscore', threshold: '3' });
-  assert.deepEqual(result.columns, ['행', '측정값', 'Z-score']);
+  assert.deepEqual(result.columns, ['분석 대상 행', '원본 데이터 행', '측정값', 'Z-score']);
   assert.equal(result.rows.length, 1);
-  assert.deepEqual(result.rows[0].slice(0, 2), [16, 100]);
-  assert.ok(Math.abs(result.rows[0][2] - Math.sqrt(15)) < 1e-12);
+  assert.deepEqual(result.rows[0].slice(0, 3), [16, 16, 100]);
+  assert.ok(Math.abs(result.rows[0][3] - Math.sqrt(15)) < 1e-12);
   assert.deepEqual(run(input, { method: 'zscore', threshold: 4 }).rows, []);
   assert.deepEqual(run(target([7, 7, 7]), { method: 'zscore', threshold: 0.5 }).rows, []);
   const extreme = run(target([-1e308, 1e308]), { method: 'zscore', threshold: 0.5 });
   assert.equal(extreme.rows.length, 2);
-  assert.ok(extreme.rows.every(row => Number.isFinite(row[2])));
+  assert.ok(extreme.rows.every(row => Number.isFinite(row[3])));
 });
 
 test('custom ranges flag only values outside inclusive bounds and omit missing/suppressed cells', () => {
@@ -53,12 +53,12 @@ test('custom ranges flag only values outside inclusive bounds and omit missing/s
   const before = structuredClone(input);
   const result = run(input, { method: 'range', lower: '0', upper: '10' });
   assert.deepEqual(result.rows, [
-    [1, -1, 0, 10],
-    [5, 11, 0, 10],
+    [1, 1, -1, 0, 10],
+    [5, 5, 11, 0, 10],
   ]);
   assert.deepEqual(input, before);
   assert.deepEqual(
-    run(target([1, 2, 3]), { method: 'range', lower: 2, upper: 2 }).rows.map(row => row[1]),
+    run(target([1, 2, 3]), { method: 'range', lower: 2, upper: 2 }).rows.map(row => row[2]),
     [1, 3]
   );
   assert.deepEqual(

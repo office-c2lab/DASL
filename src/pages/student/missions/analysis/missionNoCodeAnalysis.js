@@ -1,3 +1,4 @@
+import { addRegionalGaps, getRegionalColumnError } from './missionRegionalAnalysis.js';
 import { MAX_ANALYSIS_CHART_POINTS } from './missionAnalysisResultData.js';
 import { runOutlierAnalysis } from './missionOutlierAnalysis.js';
 import {
@@ -19,6 +20,12 @@ import { getAnalysisColumns, runMissionAnalysis } from './missionAnalysis.js';
 
 export const noCodeAnalysisTypes = [
   {
+    id: 'query',
+    label: '데이터 조회',
+    description: '데이터 조회 및 조건별 추출',
+    help: '선택한 데이터셋의 분석 가능한 전체 컬럼과 행을 최대 1,000행까지 조회합니다.',
+  },
+  {
     id: 'basic',
     label: '기본 집계',
     description: '합계, 평균, 개수 등 통계 계산',
@@ -27,25 +34,25 @@ export const noCodeAnalysisTypes = [
   {
     id: 'distribution',
     label: '데이터 분포',
-    description: '데이터의 빈도와 분포 확인',
+    description: '데이터 값의 분포 및 빈도 확인',
     help: '문자 값의 빈도 또는 숫자 구간별 분포를 확인합니다.',
   },
   {
     id: 'trend',
     label: '기간별 추이',
-    description: '시간에 따른 변화 분석',
+    description: '시간에 따른 데이터 변화 분석',
     help: '기간별로 숫자 지표의 합계와 평균을 비교합니다. 기준 시점과 단위를 확인해 주세요.',
   },
   {
     id: 'regional',
     label: '지역별 비교 및 격차',
-    description: '지역별 지표 및 격차 비교',
+    description: '지역별 지표의 차이 비교',
     help: '지역별 합계·평균과 전체 평균의 차이를 비교합니다.',
   },
   {
     id: 'correlation',
     label: '교차분석',
-    description: '데이터 간 관계 분석',
+    description: '서로 다른 지표 간 관계 분석',
     help: '두 숫자 지표의 피어슨 상관계수를 계산합니다. 상관관계가 인과관계를 의미하지는 않습니다.',
   },
   {
@@ -62,6 +69,15 @@ export const noCodeColumns = target =>
     column => !getLinkageColumnRestriction(target.source, column)
   );
 const isPresent = value => value !== SUPPRESSED_LINKAGE_CELL && profilingText(value) !== '';
+export function getNoCodeQueryColumns(target) {
+  if (!target?.source) throw new Error('분석 대상 데이터셋을 선택해 주세요.');
+  if (target.kind === 'preprocessed' && isPersonalLinkageInput(target.source))
+    throw new Error('개인 단위 데이터는 집계한 연계 데이터셋을 선택해 조회해 주세요.');
+  const columns = noCodeColumns(target);
+  if (!columns.length)
+    throw new Error('조회할 수 있는 컬럼이 없습니다. 컬럼 역할과 보안 분류를 확인해 주세요.');
+  return columns;
+}
 function output(columns, rows) {
   return { columns, rows: rows.slice(0, 1000), truncated: rows.length > 1000 };
 }
@@ -78,7 +94,26 @@ export function runMissionNoCodeAnalysis(
     outlierSettings,
   }
 ) {
-  target = applyAnalysisFilters(target, filters);
+  target = applyAnalysisFilters(
+    {
+      ...target,
+      source: {
+        ...target.source,
+        analysisRowNumbers: target.source.rows.map((_, index) => index + 1),
+      },
+    },
+    filters
+  );
+  if (type === 'query') {
+    const selected = getNoCodeQueryColumns(target);
+    const indices = selected.map(column => target.source.columns.indexOf(column));
+    return {
+      columns: [...selected],
+      rows: target.source.rows.slice(0, 1000).map(row => indices.map(index => row[index])),
+      truncated: target.source.rows.length > 1000,
+      totalRows: target.source.rows.length,
+    };
+  }
   if (type === 'basic' && aggregations) {
     validateAnalysisMetricSettings(target, type, groupBy, dimension, aggregations);
     return runAnalysisAggregations(target, groupBy, aggregations);
@@ -109,14 +144,16 @@ export function runMissionNoCodeAnalysis(
     throw new Error('개인 단위 데이터는 집계한 연계 데이터셋을 선택해 분석해 주세요.');
   if (['trend', 'regional'].includes(type) && aggregations) {
     validateAnalysisMetricSettings(target, type, groupBy, dimension, aggregations);
-    const result = runAnalysisAggregations(target, dimension, aggregations);
+    const result = runAnalysisAggregations(target, dimension, aggregations, {
+      maxRows: type === 'regional' ? Infinity : 1000,
+    });
     if (type === 'trend')
       result.rows.sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'ko', { numeric: true }));
     else
       result.rows.sort((a, b) =>
         typeof a[1] === 'number' && typeof b[1] === 'number' ? b[1] - a[1] : 0
       );
-    return result;
+    return type === 'regional' ? addRegionalGaps(result) : result;
   }
   const count = type === 'correlation' ? 2 : 1;
   if (
@@ -188,6 +225,10 @@ export function runMissionNoCodeAnalysis(
     )
   )
     throw new Error('기간별 추이의 기준은 연도·날짜 컬럼을 선택해 주세요.');
+  if (type === 'regional') {
+    const reason = getRegionalColumnError(source, dimension);
+    if (reason) throw new Error(reason);
+  }
   const dimensionIndex = source.columns.indexOf(dimension);
   const groups = new Map();
   const all = [];

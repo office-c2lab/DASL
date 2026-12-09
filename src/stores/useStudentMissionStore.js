@@ -65,6 +65,40 @@ export const useStudentMissionStore = create(
   persist(
     (set, get) => ({
       studentDatasets: {},
+      deleteStudentDataset: (studentId, missionId, datasetId) => {
+        const state = get();
+        const dataset = state.studentDatasets[studentId]?.[datasetId];
+        const mission = studentMissions.find(item => item.id === missionId);
+        if (
+          !dataset?.active ||
+          dataset.origin !== 'student-linkage' ||
+          dataset.ownerRole !== 'student' ||
+          dataset.ownerStudentId !== studentId ||
+          dataset.missionId !== missionId ||
+          !mission ||
+          !['notStarted', 'inProgress'].includes(mission.status)
+        )
+          return false;
+        set({
+          studentDatasets: {
+            ...state.studentDatasets,
+            [studentId]: {
+              ...state.studentDatasets[studentId],
+              [datasetId]: { ...dataset, active: false, deletedAt: new Date().toISOString() },
+            },
+          },
+          datasetSelections: {
+            ...state.datasetSelections,
+            [studentId]: Object.fromEntries(
+              Object.entries(state.datasetSelections[studentId] ?? {}).map(([id, selection]) => [
+                id,
+                getSelectedDatasetIds(selection).includes(datasetId) ? null : selection,
+              ])
+            ),
+          },
+        });
+        return true;
+      },
       registerConfirmedLinkageDatasets: () => {
         const state = get();
         let generated = state.studentDatasets ?? {};

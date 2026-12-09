@@ -163,3 +163,55 @@ test('completion publishes once, editing keeps snapshots, and legacy confirmed r
   assert.equal(Object.values(state().studentDatasets.student1).length, 1);
   assert.equal(state().studentDatasets.student1[dataset.id].provenance.runId, run.id);
 });
+
+test('deleting an owned generated dataset clears selection, preserves history and stays deleted after hydration', async () => {
+  const { useStudentMissionStore } = await import('../src/stores/useStudentMissionStore.js');
+  const state = () => useStudentMissionStore.getState();
+  const run = makeRun('delete-run');
+  const own = createStudentLinkageDataset('student1', mission, run);
+  const other = createStudentLinkageDataset('student2', mission, run);
+  const key = JSON.stringify(['student1', mission.id]);
+  useStudentMissionStore.setState({
+    studentDatasets: {
+      student1: {
+        [own.id]: own,
+        [other.id]: other,
+        population: { id: 'population', active: true },
+      },
+      student2: { [other.id]: other },
+    },
+    datasetSelections: {
+      student1: { [mission.id]: [own.id], 'traffic-safety': 'population' },
+      student2: { [mission.id]: other.id },
+    },
+    linkageWorkspaces: { [key]: { confirmedRunId: run.id } },
+    linkageRuns: { [key]: [run] },
+  });
+  assert.equal(state().deleteStudentDataset('student1', mission.id, 'population'), false);
+  assert.equal(state().deleteStudentDataset('student1', mission.id, other.id), false);
+  assert.equal(state().deleteStudentDataset('student1', 'traffic-safety', own.id), false);
+  assert.equal(state().deleteStudentDataset('student1', mission.id, own.id), true);
+  assert.equal(state().studentDatasets.student1[own.id].active, false);
+  assert.ok(state().studentDatasets.student1[own.id].deletedAt);
+  assert.equal(state().datasetSelections.student1[mission.id], null);
+  assert.equal(state().datasetSelections.student1['traffic-safety'], 'population');
+  assert.equal(state().datasetSelections.student2[mission.id], other.id);
+  assert.deepEqual(state().linkageRuns[key], [run]);
+  assert.equal(state().studentDatasets.student2[other.id].active, true);
+  await useStudentMissionStore.persist.rehydrate();
+  state().registerConfirmedLinkageDatasets();
+  assert.equal(state().studentDatasets.student1[own.id].active, false);
+  assert.deepEqual(getMissionDatasets(mission.id, [], 'student1', state().studentDatasets), []);
+  assert.deepEqual(
+    getAnalysisTargets(
+      mission,
+      [],
+      run,
+      Object.values(state().studentDatasets.student1).filter(
+        dataset => dataset.ownerStudentId === 'student1'
+      )
+    ),
+    []
+  );
+  assert.equal(state().deleteStudentDataset('student1', mission.id, own.id), false);
+});

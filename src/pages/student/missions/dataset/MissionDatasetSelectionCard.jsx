@@ -1,4 +1,5 @@
 import SelectionCheckbox from '../../../../components/forms/SelectionCheckbox';
+import { Trash2 } from 'lucide-react';
 import { isStudentGeneratedDataset } from './studentGeneratedDatasets';
 
 export default function MissionDatasetSelectionCard({
@@ -15,6 +16,7 @@ export default function MissionDatasetSelectionCard({
   statusReason,
   onSelect,
   onPreview,
+  onDelete,
 }) {
   return (
     <article
@@ -83,6 +85,17 @@ export default function MissionDatasetSelectionCard({
         >
           미리보기
         </button>
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`${dataset.name} 삭제`}
+            aria-haspopup="dialog"
+            className="relative z-20 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-error hover:bg-error/10 focus-visible:outline-2 focus-visible:outline-error"
+          >
+            <Trash2 size={16} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </article>
   );

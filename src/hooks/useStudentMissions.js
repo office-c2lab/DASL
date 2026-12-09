@@ -1,3 +1,4 @@
+import { useStudentAnalysisStore } from '../stores/useStudentAnalysisStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDatasetsStore } from '../stores/useDatasetsStore';
 import { useStudentMissionStore } from '../stores/useStudentMissionStore';
@@ -11,12 +12,14 @@ export default function useStudentMissions() {
   );
   const datasets = useDatasetsStore(state => state.datasets);
   const missionState = useStudentMissionStore();
+  const analysisState = useStudentAnalysisStore();
   return studentMissions.map(mission =>
     getMissionPracticeState(
       mission,
       studentId,
       getMissionDatasets(mission.id, datasets, studentId, missionState.studentDatasets),
-      missionState
+      missionState,
+      analysisState
     )
   );
 }

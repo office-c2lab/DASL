@@ -1,3 +1,4 @@
+import { getMissionAnalysisCompletion } from '../analysis/missionAnalysisState.js';
 import { getMissionLinkageCompletion } from '../linkage/missionLinkageState.js';
 import { getCurrentPreprocessingSession } from '../preprocessing/missionPreprocessing.js';
 import {
@@ -46,32 +47,47 @@ export function getDatasetProgress(dataset, studentId, missionId, state) {
   };
 }
 
-export function getMissionPracticeState(mission, studentId, datasets, state) {
+export function getMissionPracticeState(mission, studentId, datasets, state, analysisState = {}) {
   const selection = state.datasetSelections?.[studentId]?.[mission.id];
   const selectedId = Array.isArray(selection) ? selection[0] : selection;
   const selected = datasets.find(dataset => dataset.id === selectedId);
   const progress = selected ? getDatasetProgress(selected, studentId, mission.id, state) : null;
   const linkage = getMissionLinkageCompletion(datasets, studentId, mission.id, state);
+  const analysis = getMissionAnalysisCompletion(
+    datasets,
+    studentId,
+    mission.id,
+    state,
+    analysisState
+  );
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
 
   return {
     ...mission,
-    status: canPractice ? (selected ? 'inProgress' : 'notStarted') : mission.status,
+    status: canPractice
+      ? selected || analysis || linkage
+        ? 'inProgress'
+        : 'notStarted'
+      : mission.status,
     completedSteps: ['submitted', 'reviewed'].includes(mission.status)
       ? missionSteps.length
+      : analysis
+        ? 5
+        : linkage
+          ? 4
+          : (progress?.completedSteps ?? 0),
+    resumeDestination: analysis
+      ? 'visualization'
       : linkage
-        ? 4
-        : (progress?.completedSteps ?? 0),
-    resumeDestination: linkage
-      ? 'linkageSettings'
-      : selected
-        ? progress.completedSteps >= 3
-          ? 'linkage'
-          : progress.completedSteps >= 2
-            ? 'preprocessing'
-            : progress.completedSteps > 0
-              ? 'governance'
-              : 'profiling'
-        : 'dataset',
+        ? 'linkageSettings'
+        : selected
+          ? progress.completedSteps >= 3
+            ? 'linkage'
+            : progress.completedSteps >= 2
+              ? 'preprocessing'
+              : progress.completedSteps > 0
+                ? 'governance'
+                : 'profiling'
+          : 'dataset',
   };
 }

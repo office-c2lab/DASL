@@ -45,6 +45,7 @@ export default function MissionDashboardPreview({ dashboard, runs, canvasWidth, 
           event.preventDefault();
           onClose();
         }}
+        style={canvasWidth > 0 ? { maxWidth: Math.min(1024, canvasWidth + 26) } : undefined}
         className="fixed inset-0 m-auto flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-background p-0 text-text shadow-xl backdrop:bg-navy/40"
       >
         <header className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-5 py-4">

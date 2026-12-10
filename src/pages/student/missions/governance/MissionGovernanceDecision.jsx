@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import MissionGovernanceUsageBadge from './MissionGovernanceUsageBadge';
 import ReviewPanel from '../../../../layout/ReviewPanel';
 import ReviewPanelActions from '../../../../components/review/ReviewPanelActions';
 import { getReviewMode } from '../../../../components/review/reviewUiState';
@@ -150,7 +151,7 @@ export default function MissionGovernanceDecision({
             ))}
           </div>
         </fieldset>
-        <fieldset disabled={inputsDisabled} className="border-t border-border pt-5">
+        <fieldset className="border-t border-border pt-5">
           <legend className="sr-only">활용 가능 범위</legend>
           <p aria-hidden="true" className="mb-3 text-sm font-medium text-text">
             활용 가능 범위
@@ -159,11 +160,9 @@ export default function MissionGovernanceDecision({
             {governanceUsageOptions.map(option => {
               const rule = getGovernanceUsageRule(decision.sensitivity, option.value);
               const blocked = rule.status === 'blocked';
-              const descriptionId = `${formId}-usage-${option.value}`;
               return (
-                <div key={option.value}>
+                <div key={option.value} className="relative flex flex-wrap items-center gap-2">
                   <label
-                    title={rule.message || undefined}
                     className={`flex items-center gap-2.5 text-sm ${inputsDisabled || blocked ? 'cursor-not-allowed text-disabled' : 'cursor-pointer text-text'}`}
                   >
                     <SelectionCheckbox
@@ -171,21 +170,16 @@ export default function MissionGovernanceDecision({
                       onChange={event => toggleUsage(option.value, event.target.checked)}
                       disabled={inputsDisabled || blocked}
                       aria-label={option.label}
-                      aria-describedby={rule.status === 'conditional' ? descriptionId : undefined}
                     />
-                    <span className="flex min-w-0 flex-wrap items-center gap-2">
-                      {option.label}
-                      {rule.status === 'conditional' && (
-                        <span className="rounded-md bg-soft-blue px-1.5 py-0.5 text-xs font-medium text-primary">
-                          조건부
-                        </span>
-                      )}
-                    </span>
+                    <span className="min-w-0">{option.label}</span>
                   </label>
-                  {rule.status === 'conditional' && (
-                    <p id={descriptionId} className="mt-1 pl-8 text-xs leading-5 text-muted">
-                      {rule.message}
-                    </p>
+                  {(rule.status === 'conditional' || blocked) && (
+                    <MissionGovernanceUsageBadge
+                      key={`${rule.status}-${rule.message}`}
+                      blocked={blocked}
+                      message={rule.message}
+                      optionLabel={option.label}
+                    />
                   )}
                 </div>
               );
@@ -207,10 +201,6 @@ export default function MissionGovernanceDecision({
             placeholder="데이터 특성과 활용 목적을 근거로 민감도와 활용 범위를 판단한 이유를 작성하세요."
             className="block w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-sm leading-6 text-text placeholder:text-disabled focus:border-primary focus:outline-2 focus:outline-primary disabled:bg-background"
           />
-          <p className="mt-2 text-xs leading-5 break-keep text-muted">
-            학생의 판단은 교육용 실습 결과이며 실제 데이터 접근 및 반출 정책에는 영향을 미치지
-            않습니다.
-          </p>
         </div>
       </form>
     </ReviewPanel>

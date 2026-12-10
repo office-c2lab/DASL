@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import { X } from 'lucide-react';
+import { Info, X } from 'lucide-react';
 import ModalPortal from '../../../../components/dialogs/ModalPortal';
 import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
 
@@ -10,9 +10,8 @@ const categories = [
   ['일반정보', '위 분류에 해당하지 않는 정보', '제품 유형, 일반 측정값'],
 ];
 const decisions = [
-  ['민감도 분류', '데이터에 포함된 정보와 노출 위험을 고려하여 보호 수준을 결정합니다.'],
-  ['활용 가능 범위', '분석, 연계, 공유 및 반출 중 안전하게 수행할 수 있는 범위를 선택합니다.'],
-  ['판단 근거', '민감도와 활용 범위를 선택한 이유를 작성합니다.'],
+  ['민감도 분류', '데이터의 특성과 노출 위험에 따라 보호 수준을 결정합니다.'],
+  ['활용 가능 범위', '분석, 연계, 공유 및 반출이 가능한 범위를 선택합니다.'],
 ];
 
 export default function MissionGovernanceGuideDialog({ onClose }) {
@@ -43,7 +42,7 @@ export default function MissionGovernanceGuideDialog({ onClose }) {
           event.preventDefault();
           onClose();
         }}
-        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
+        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[44rem] overflow-hidden rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
       >
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-5 py-4">
           <h2 id={titleId} className="text-lg font-semibold">
@@ -58,23 +57,23 @@ export default function MissionGovernanceGuideDialog({ onClose }) {
             <X size={20} aria-hidden="true" />
           </button>
         </header>
-        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-5">
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-6">
           <p id={descriptionId} className="text-sm leading-6 text-muted">
-            데이터에 포함된 정보의 특성을 분류하고, 민감도와 안전하게 활용할 수 있는 범위를 판단하는
-            과정입니다.
+            데이터에 포함된 정보의 특성을 확인하고, 민감도와 안전하게 활용할 수 있는 범위를
+            판단합니다.
           </p>
           <section className="mt-4">
             <h3 className="mb-2 text-sm font-semibold">데이터 특성 분류</h3>
-            <div className="overflow-x-auto rounded-xl border border-border p-3">
+            <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full text-left text-xs leading-5">
                 <caption className="sr-only">데이터 특성별 판단 기준과 예시</caption>
-                <thead className="text-muted">
+                <thead className="bg-background text-muted">
                   <tr>
                     {['분류', '판단 기준', '예시'].map(label => (
                       <th
                         key={label}
                         scope="col"
-                        className="border-b border-border px-2 pb-2 font-medium whitespace-nowrap"
+                        className="border-b border-border px-3 py-2 font-medium whitespace-nowrap"
                       >
                         {label}
                       </th>
@@ -84,38 +83,38 @@ export default function MissionGovernanceGuideDialog({ onClose }) {
                 <tbody className="divide-y divide-border">
                   {categories.map(([label, criterion, example]) => (
                     <tr key={label}>
-                      <th scope="row" className="px-2 py-2 font-medium whitespace-nowrap">
+                      <th scope="row" className="px-3 py-5 font-medium whitespace-nowrap">
                         <span
-                          className={`block rounded px-2 py-1 ${label === '일반정보' ? 'bg-background text-muted' : 'bg-soft-blue text-primary'}`}
+                          className={`inline-block rounded px-2 py-1 ${label === '일반정보' ? 'bg-background text-muted' : 'bg-soft-blue text-primary'}`}
                         >
                           {label}
                         </span>
                       </th>
-                      <td className="min-w-40 px-2 py-2">{criterion}</td>
-                      <td className="min-w-28 px-2 py-2 text-muted">{example}</td>
+                      <td className="min-w-40 px-3 py-5">{criterion}</td>
+                      <td className="min-w-28 px-3 py-5 text-muted">{example}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </section>
-          <section className="mt-4 rounded-xl bg-background p-3">
-            <h3 className="mb-2 text-sm font-medium text-primary">보안 및 거버넌스 판단</h3>
-            <dl className="divide-y divide-border text-sm leading-6">
+          <section className="mt-4">
+            <h3 className="mb-2 text-sm font-semibold">데이터 보호 및 활용 기준</h3>
+            <dl className="space-y-1 rounded-xl bg-background p-3 text-xs leading-6">
               {decisions.map(([label, description]) => (
                 <div
                   key={label}
-                  className="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-3"
+                  className="grid gap-1 sm:grid-cols-[5.75rem_minmax(0,1fr)] sm:gap-3"
                 >
-                  <dt className="font-medium">{label}</dt>
+                  <dt className="font-medium text-primary">{label}</dt>
                   <dd className="text-muted">{description}</dd>
                 </div>
               ))}
             </dl>
           </section>
-          <p className="mt-3 text-sm leading-6 text-muted">
-            데이터의 내용과 활용 목적을 종합적으로 고려하여 판단합니다. 실습에서의 판단은 실제
-            시스템의 접근 및 반출 권한을 변경하지 않습니다.
+          <p className="mt-3 flex items-start gap-2 text-xs leading-6 text-muted">
+            <Info size={13} aria-hidden="true" className="mt-1.5 shrink-0" />
+            <span>실습에서의 판단은 실제 시스템의 접근 및 반출 권한을 변경하지 않습니다.</span>
           </p>
         </div>
         <footer className="flex shrink-0 justify-end border-t border-border px-5 py-4">

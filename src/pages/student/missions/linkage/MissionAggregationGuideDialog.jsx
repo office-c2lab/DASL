@@ -33,7 +33,7 @@ export default function MissionAggregationGuideDialog({ onClose }) {
           event.preventDefault();
           onClose();
         }}
-        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
+        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-pretty break-keep text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
       >
         <header className="flex shrink-0 items-center justify-between gap-4 px-5 pt-4">
           <h2 id={titleId} className="text-lg font-semibold">

@@ -1,6 +1,8 @@
 import MissionPreprocessingHistory from './MissionPreprocessingHistory';
 import MissionSourceData from '../shared/MissionSourceData';
 import { useState } from 'react';
+import { CircleHelp } from 'lucide-react';
+import MissionPreprocessingGuideDialog from './MissionPreprocessingGuideDialog';
 import { profilingText } from '../../../../services/profiling/profilingTypes';
 import { countMissingValues, roleOptions, typeOptions } from './missionPreprocessing';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
@@ -14,9 +16,7 @@ export default function MissionPreprocessingPreview({
   completed,
   disabled,
   onComplete,
-  onReset,
   onEdit,
-  hasOperations,
   editing,
   editingOperation,
   onCancelEdit,
@@ -25,6 +25,7 @@ export default function MissionPreprocessingPreview({
   restorationFailed,
 }) {
   const [showChanges, setShowChanges] = useState(true);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const rows = result.rows;
   const marked = new Set(result.markedCells);
@@ -43,7 +44,10 @@ export default function MissionPreprocessingPreview({
       aria-label="전처리 데이터 확인"
       className="flex min-h-[32rem] min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface p-4 sm:p-5 lg:min-h-0"
     >
-      <div aria-label="데이터 보기" className="flex shrink-0 gap-5 border-b border-border">
+      <div
+        aria-label="데이터 보기"
+        className="flex shrink-0 flex-wrap gap-x-5 gap-y-2 border-b border-border"
+      >
         {[
           ['source', '원본 데이터'],
           ['result', '전처리 결과'],
@@ -59,6 +63,14 @@ export default function MissionPreprocessingPreview({
             {label}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          aria-haspopup="dialog"
+          className="ml-auto inline-flex cursor-pointer items-center gap-1.5 self-start rounded-lg border-b-2 border-surface pb-3 text-sm font-medium text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          전처리 방법 안내 <CircleHelp size={16} aria-hidden="true" />
+        </button>
       </div>
       {tab === 'source' ? (
         <div className="mt-4 flex min-h-0 flex-1 flex-col">
@@ -112,38 +124,14 @@ export default function MissionPreprocessingPreview({
             </div>
           ) : (
             <>
-              <div className="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-3 text-xs text-muted">
-                {isCheck && (
-                  <p role="status" className="mr-auto text-primary">
-                    {checkLabel} 확인 {markedRows.size.toLocaleString()}행
-                    {lastOperation.kind === 'duplicate' && (
-                      <span className="ml-2 text-muted">첫 행 이후의 중복 행</span>
-                    )}
-                  </p>
-                )}
-                {markedRows.size > 0 && (
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={onlyFlagged}
-                      onChange={event => setOnlyFlagged(event.target.checked)}
-                      className="accent-primary"
-                    />
-                    확인 대상만 보기
-                  </label>
-                )}
-                {tab === 'result' && (
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={showChanges}
-                      onChange={event => setShowChanges(event.target.checked)}
-                      className="accent-primary"
-                    />
-                    변경된 값 표시
-                  </label>
-                )}
-              </div>
+              {isCheck && (
+                <p role="status" className="mb-3 shrink-0 text-xs text-primary">
+                  {checkLabel} 확인 {markedRows.size.toLocaleString()}행
+                  {lastOperation.kind === 'duplicate' && (
+                    <span className="ml-2 text-muted">첫 행 이후의 중복 행</span>
+                  )}
+                </p>
+              )}
               <div
                 tabIndex={0}
                 aria-label="전처리 데이터 표"
@@ -229,14 +217,32 @@ export default function MissionPreprocessingPreview({
         aria-label="전처리 결과 작업"
         className="mt-4 flex shrink-0 flex-wrap items-center gap-3 border-t border-border pt-4"
       >
-        <button
-          type="button"
-          onClick={onReset}
-          disabled={disabled || completed || editingOperation || !hasOperations}
-          className="mr-auto cursor-pointer text-xs text-muted hover:text-primary disabled:cursor-not-allowed disabled:text-disabled"
-        >
-          원본으로 초기화
-        </button>
+        {tab === 'result' && (
+          <div className="mr-auto flex flex-wrap items-center gap-3 text-xs text-muted">
+            {markedRows.size > 0 && (
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={onlyFlagged}
+                  onChange={event => setOnlyFlagged(event.target.checked)}
+                  className="accent-primary"
+                />
+                확인 대상만 보기
+              </label>
+            )}
+            {tab === 'result' && (
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={showChanges}
+                  onChange={event => setShowChanges(event.target.checked)}
+                  className="accent-primary"
+                />
+                변경된 값 표시
+              </label>
+            )}
+          </div>
+        )}
         <div className="ml-auto flex items-center gap-2">
           {editing && (
             <button
@@ -269,6 +275,7 @@ export default function MissionPreprocessingPreview({
           )}
         </div>
       </div>
+      {guideOpen && <MissionPreprocessingGuideDialog onClose={() => setGuideOpen(false)} />}
     </section>
   );
 }

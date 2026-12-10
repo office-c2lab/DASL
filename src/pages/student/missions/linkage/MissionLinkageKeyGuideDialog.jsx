@@ -87,7 +87,7 @@ export default function MissionLinkageKeyGuideDialog({ onClose }) {
           event.preventDefault();
           onClose();
         }}
-        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
+        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-pretty break-keep text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
       >
         <header className="flex shrink-0 items-center justify-between gap-4 px-5 pt-4">
           <h2 id={titleId} className="text-lg font-semibold">
@@ -158,8 +158,8 @@ export default function MissionLinkageKeyGuideDialog({ onClose }) {
               <p className="text-muted">서로 다른 의미</p>
             </div>
             <p className="text-xs leading-5 text-muted">
-              유형이 같아도 컬럼의 의미와 값의 단위가 같아야 합니다. 개인 식별 컬럼은 연결 기준으로
-              사용할 수 없습니다.
+              <span className="block">유형이 같아도 컬럼의 의미와 값의 단위가 같아야 합니다.</span>
+              <span className="block">개인 식별 컬럼은 연결 기준으로 사용할 수 없습니다.</span>
             </p>
           </section>
         </div>

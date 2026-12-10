@@ -17,6 +17,9 @@
   --color-success: #15803d;
   --color-error: #b91c1c;
   --color-warning: #b45309;
+  /* User-approved sensitive-information badge colors. */
+  --color-sensitive: #ea580c;
+  --color-sensitive-background: #fff3e5;
 }
 
 @layer base {

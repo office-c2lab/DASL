@@ -47,7 +47,7 @@ export default function MissionProfilingGuideDialog({ onClose }) {
           event.preventDefault();
           onClose();
         }}
-        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
+        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-pretty break-keep text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
       >
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-5 py-4">
           <h2 id={titleId} className="text-lg font-semibold">
@@ -144,8 +144,12 @@ export default function MissionProfilingGuideDialog({ onClose }) {
             </div>
           </section>
           <p className="mt-3 text-sm leading-6 text-muted">
-            전체 컬럼을 자동으로 분석하며, 원본 데이터는 변경하지 않습니다. 결측값과 중복값은
-            데이터의 특성과 분석 목적에 따라 판단해야 합니다.
+            <span className="block">
+              전체 컬럼을 자동으로 분석하며, 원본 데이터는 변경하지 않습니다.
+            </span>
+            <span className="block">
+              결측값과 중복값은 데이터의 특성과 분석 목적에 따라 판단해야 합니다.
+            </span>
           </p>
         </div>
         <footer className="flex shrink-0 justify-end border-t border-border px-5 py-4">

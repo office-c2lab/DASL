@@ -61,7 +61,7 @@ export default function MissionAnalysisTypeGuideDialog({ onClose, initialType = 
           event.preventDefault();
           onClose();
         }}
-        className="fixed inset-0 m-auto h-[90dvh] max-h-[52rem] w-[calc(100%-2rem)] max-w-4xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
+        className="fixed inset-0 m-auto h-[90dvh] max-h-[52rem] w-[calc(100%-2rem)] max-w-4xl overflow-hidden rounded-2xl border border-border bg-surface p-0 text-pretty break-keep text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
       >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-5">
           <div className="space-y-1">

@@ -22,7 +22,6 @@ import {
 import MissionSourceData from '../shared/MissionSourceData';
 import MissionPreprocessingSettings from './MissionPreprocessingSettings';
 import MissionPreprocessingPreview from './MissionPreprocessingPreview';
-import MissionPreprocessingConditions from './MissionPreprocessingConditions';
 
 const emptyOperations = [];
 function DatasetPreprocessing({ mission, dataset, studentId }) {
@@ -75,18 +74,6 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
   const completed = Boolean(session?.completed && !editing && !replay.error);
   const unavailable = readOnly || source.loading || Boolean(sourceError);
-  const previousConditions = [
-    ...(saved && !session ? [saved] : []),
-    ...(store.preprocessingConditionHistory[key] ?? []),
-  ].filter(
-    (item, index, items) =>
-      item.operations?.length &&
-      items.findIndex(
-        other =>
-          other.sourceId === item.sourceId &&
-          JSON.stringify(other.operations) === JSON.stringify(item.operations)
-      ) === index
-  );
   function save(nextOperations, complete = false, archivePrevious = false) {
     store.savePreprocessingSession(key, {
       sourceId,
@@ -120,30 +107,6 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
   // Keep absolutely positioned table captions inside the viewport-bound workspace.
   return (
     <div className="relative flex h-[calc(100dvh-6rem)] min-h-0 flex-col overflow-hidden sm:h-[calc(100dvh-7.25rem)]">
-      <div className="mb-3 shrink-0">
-        <MissionPreprocessingConditions
-          conditions={previousConditions}
-          disabled={unavailable || completed || editingOperation}
-          onLoad={selected => {
-            try {
-              replayPreprocessing(source.columns, source.rows, selected.operations);
-              store.savePreprocessingSession(key, {
-                sourceId,
-                operations: structuredClone(selected.operations),
-                completed: false,
-                archivePrevious: true,
-              });
-              setError('');
-              setTab('result');
-              toast.info(
-                '이전 작업 조건을 현재 데이터에 적용했습니다. 결과를 확인하고 저장해 주세요.'
-              );
-            } catch (cause) {
-              setError(`이전 조건을 적용할 수 없습니다. ${cause.message}`);
-            }
-          }}
-        />
-      </div>
       <div className="grid min-h-0 flex-1 items-stretch gap-5 overflow-y-auto overscroll-contain lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
         <MissionPreprocessingSettings
           columns={source.columns}
@@ -161,6 +124,10 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
             setError('');
           }}
           onApply={apply}
+          onReset={() => {
+            if (!unavailable && !completed && !editingOperation) setResetOpen(true);
+          }}
+          resetDisabled={unavailable || completed || editingOperation || !operations.length}
           disabled={unavailable || completed || Boolean(replay.error)}
           error={error || replay.error}
         />
@@ -207,7 +174,6 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
               }
             }}
             disabled={unavailable}
-            hasOperations={operations.length > 0}
             onComplete={() => {
               if (unavailable || replay.error || editingOperation || !replay.result.rows.length)
                 return;
@@ -215,9 +181,6 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
               toast.info('전처리 결과를 저장했습니다.');
             }}
             onEdit={() => store.beginPreprocessingEdit(key, sourceId)}
-            onReset={() => {
-              if (!unavailable && !completed && !editingOperation) setResetOpen(true);
-            }}
           />
         )}
       </div>

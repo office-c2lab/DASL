@@ -42,7 +42,7 @@ export default function MissionGovernanceGuideDialog({ onClose }) {
           event.preventDefault();
           onClose();
         }}
-        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[44rem] overflow-hidden rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
+        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[44rem] overflow-hidden rounded-2xl border border-border bg-surface p-0 text-pretty break-keep text-text shadow-xl shadow-navy/10 open:flex open:flex-col backdrop:bg-navy/40"
       >
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-5 py-4">
           <h2 id={titleId} className="text-lg font-semibold">
@@ -85,7 +85,7 @@ export default function MissionGovernanceGuideDialog({ onClose }) {
                     <tr key={label}>
                       <th scope="row" className="px-3 py-5 font-medium whitespace-nowrap">
                         <span
-                          className={`inline-block rounded px-2 py-1 ${label === '일반정보' ? 'bg-background text-muted' : 'bg-soft-blue text-primary'}`}
+                          className={`inline-block rounded px-2 py-1 ${label === '민감정보' ? 'bg-sensitive-background text-sensitive' : label === '일반정보' ? 'bg-background text-muted' : 'bg-soft-blue text-primary'}`}
                         >
                           {label}
                         </span>

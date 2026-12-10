@@ -7,6 +7,7 @@ import useStudentMissions from '../../../../hooks/useStudentMissions';
 import { getMissionOverview } from './studentMissionOverviewData';
 import MissionOverviewDatasets from './MissionOverviewDatasets';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
+import { getMissionLinkageReferences } from '../linkage/missionLinkageReferences';
 
 const cardClass = 'min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-7';
 const headingClass = 'text-base font-semibold text-text sm:text-lg';
@@ -52,6 +53,7 @@ function MissionBackground({ overview }) {
 export default function StudentMissionOverviewPage() {
   const { missionId } = useParams();
   const datasets = useMissionDatasets(missionId);
+  const references = getMissionLinkageReferences(missionId);
   const studentMissions = useStudentMissions();
   const mission = studentMissions.find(item => item.id === missionId);
 
@@ -157,7 +159,7 @@ export default function StudentMissionOverviewPage() {
             </ol>
           </section>
 
-          <MissionOverviewDatasets datasets={datasets} />
+          <MissionOverviewDatasets datasets={datasets} references={references} />
 
           <section aria-labelledby="mission-deliverables-title" className={cardClass}>
             <h2 id="mission-deliverables-title" className={headingClass}>
@@ -218,7 +220,7 @@ export default function StudentMissionOverviewPage() {
                   {mission.dueDate.replaceAll('-', '.')}
                 </time>,
               ],
-              ['활용 데이터셋', `${datasets.length}개`],
+              ['활용 데이터셋', `${datasets.length + references.length}개`],
               ['실습 단계', `총 ${mission.totalSteps}단계`],
             ]}
           />

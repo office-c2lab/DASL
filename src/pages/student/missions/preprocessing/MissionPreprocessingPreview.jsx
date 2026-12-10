@@ -1,7 +1,7 @@
 import MissionPreprocessingHistory from './MissionPreprocessingHistory';
 import MissionSourceData from '../shared/MissionSourceData';
 import { useState } from 'react';
-import { CircleHelp } from 'lucide-react';
+import { ArrowRight, CircleHelp } from 'lucide-react';
 import MissionPreprocessingGuideDialog from './MissionPreprocessingGuideDialog';
 import { profilingText } from '../../../../services/profiling/profilingTypes';
 import { countMissingValues, roleOptions, typeOptions } from './missionPreprocessing';
@@ -84,28 +84,6 @@ export default function MissionPreprocessingPreview({
               원본 또는 검토 결과가 변경되어 현재 데이터를 기준으로 전처리를 다시 진행합니다.
             </p>
           )}
-          {tab === 'result' && (
-            <dl
-              aria-label="전처리 전후 비교"
-              className="my-4 grid shrink-0 grid-cols-3 gap-2 sm:gap-3"
-            >
-              {[
-                ['데이터 행', originalRows.length, result.rows.length],
-                ['데이터 열', columns.length, columns.length],
-                ['결측값', missingBefore, missingAfter],
-              ].map(([label, before, after]) => (
-                <div key={label} className="min-w-0 rounded-lg bg-background p-3">
-                  <dt className="text-sm text-muted">{label}</dt>
-                  <dd className="mt-2 text-xl font-semibold text-text tabular-nums">
-                    {before.toLocaleString()} →{' '}
-                    <span className={before !== after ? 'text-primary' : undefined}>
-                      {after.toLocaleString()}
-                    </span>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
           {tab === 'history' ? (
             <div className="flex min-h-0 flex-1 flex-col">
               <div
@@ -125,7 +103,7 @@ export default function MissionPreprocessingPreview({
               <div
                 tabIndex={0}
                 aria-label="전처리 데이터 표"
-                className="min-h-0 flex-1 overflow-auto overscroll-contain"
+                className="mt-4 min-h-0 flex-1 overflow-auto overscroll-contain"
               >
                 <table className="w-max min-w-full text-left text-xs">
                   <caption className="sr-only">전처리 결과 미리보기</caption>
@@ -207,10 +185,48 @@ export default function MissionPreprocessingPreview({
         aria-label="전처리 결과 작업"
         className="mt-4 flex shrink-0 flex-wrap items-center gap-3 border-t border-border pt-4"
       >
+        {tab === 'source' && (
+          <p role="status" className="mr-auto text-xs text-muted tabular-nums">
+            전체 {originalRows.length.toLocaleString('ko-KR')}행 ·{' '}
+            {columns.length.toLocaleString('ko-KR')}열
+          </p>
+        )}
         {tab === 'result' && (
-          <div className="mr-auto flex flex-wrap items-center gap-3 text-xs text-muted">
+          <div className="mr-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
+            <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
+              <input
+                type="checkbox"
+                checked={showChanges}
+                onChange={event => setShowChanges(event.target.checked)}
+                className="accent-primary"
+              />
+              변경된 값 표시
+            </label>
+            <dl
+              aria-label="전처리 전후 비교"
+              aria-live="polite"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 border-l border-border pl-3 tabular-nums"
+            >
+              {[
+                ['행', originalRows.length, result.rows.length],
+                ['열', columns.length, columns.length],
+                ['결측값', missingBefore, missingAfter],
+              ].map(([label, before, after]) => (
+                <div key={label} className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <dt>{label}</dt>
+                  <dd className="inline-flex items-center gap-1">
+                    <span>{before.toLocaleString('ko-KR')}</span>
+                    <ArrowRight size={12} aria-hidden="true" />
+                    <span className="sr-only">에서</span>
+                    <span className={before !== after ? 'font-medium text-primary' : undefined}>
+                      {after.toLocaleString('ko-KR')}
+                    </span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
             {markedRows.size > 0 && (
-              <label className="flex cursor-pointer items-center gap-2">
+              <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
                 <input
                   type="checkbox"
                   checked={onlyFlagged}
@@ -218,17 +234,6 @@ export default function MissionPreprocessingPreview({
                   className="accent-primary"
                 />
                 확인 대상만 보기
-              </label>
-            )}
-            {tab === 'result' && (
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={showChanges}
-                  onChange={event => setShowChanges(event.target.checked)}
-                  className="accent-primary"
-                />
-                변경된 값 표시
               </label>
             )}
           </div>

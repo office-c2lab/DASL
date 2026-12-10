@@ -5,6 +5,7 @@ import { primaryButtonClass } from '../../../../components/buttons/buttonStyles'
 import { missionStatuses } from '../shared/studentMissionData';
 import { getMissionDeadline } from '../shared/missionDeadline';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
+import { getMissionLinkageReferences } from '../linkage/missionLinkageReferences';
 
 export default function StudentMissionCard({ mission, resultView = false }) {
   const navigate = useNavigate();
@@ -45,7 +46,9 @@ export default function StudentMissionCard({ mission, resultView = false }) {
         </div>
         <div className="flex justify-between gap-3">
           <dt className="text-muted">활용 데이터셋</dt>
-          <dd className="text-text">{datasets.length}개</dd>
+          <dd className="text-text">
+            {datasets.length + getMissionLinkageReferences(mission.id).length}개
+          </dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt className="shrink-0 text-muted">제출 기한</dt>

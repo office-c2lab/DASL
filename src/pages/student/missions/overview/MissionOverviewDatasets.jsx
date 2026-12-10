@@ -1,6 +1,7 @@
 import MissionDatasetOriginBadge from '../dataset/MissionDatasetOriginBadge';
 
-export default function MissionOverviewDatasets({ datasets }) {
+export default function MissionOverviewDatasets({ datasets, references = [] }) {
+  const allDatasets = [...datasets, ...references];
   return (
     <section
       aria-labelledby="mission-datasets-title"
@@ -8,11 +9,11 @@ export default function MissionOverviewDatasets({ datasets }) {
     >
       <h2 id="mission-datasets-title" className="text-base font-semibold text-text sm:text-lg">
         활용 데이터셋{' '}
-        <span className="ml-1 text-sm font-normal text-disabled">{datasets.length}</span>
+        <span className="ml-1 text-sm font-normal text-disabled">{allDatasets.length}</span>
       </h2>
-      {datasets.length ? (
+      {allDatasets.length ? (
         <ul className="mt-4 divide-y divide-border">
-          {datasets.map(dataset => (
+          {allDatasets.map(dataset => (
             <li
               key={dataset.id}
               className="flex flex-col justify-between gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:gap-6"
@@ -21,6 +22,11 @@ export default function MissionOverviewDatasets({ datasets }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-sm font-semibold text-text">{dataset.name}</h3>
                   <MissionDatasetOriginBadge dataset={dataset} />
+                  {dataset.origin === 'linkage-reference' && (
+                    <span className="inline-flex shrink-0 items-center rounded-md bg-soft-blue px-2 py-1 text-xs font-medium text-primary">
+                      연계용 데이터
+                    </span>
+                  )}
                 </div>
                 <p className="mt-1 text-sm leading-6 break-keep text-muted">
                   {dataset.description}

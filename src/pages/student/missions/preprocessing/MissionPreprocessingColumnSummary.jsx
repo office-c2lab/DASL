@@ -1,11 +1,27 @@
 import {
   getPreprocessingColumnSummary,
   getPreprocessingColumnType,
+  getPreprocessingDuplicateRows,
   isMissingValue,
 } from './missionPreprocessing';
 
 export default function MissionPreprocessingColumnSummary({ table, column, criterion, kind }) {
   const columnIndex = table.columns.indexOf(column);
+  if (kind === 'duplicate' && (column === '__all__' || columnIndex >= 0)) {
+    const count = getPreprocessingDuplicateRows(table, column).length;
+    return (
+      <section aria-label="중복 데이터 현황" className="rounded-lg bg-background p-3 text-xs">
+        <dl className="text-muted">
+          <div className="flex justify-between gap-2">
+            <dt>중복 확인</dt>
+            <dd className="font-semibold text-text tabular-nums">
+              {count.toLocaleString('ko-KR')}행
+            </dd>
+          </div>
+        </dl>
+      </section>
+    );
+  }
   if (columnIndex < 0 || !['missing', 'outlier'].includes(kind)) return null;
   if (
     kind === 'outlier' &&

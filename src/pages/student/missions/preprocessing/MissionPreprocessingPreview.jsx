@@ -32,8 +32,6 @@ export default function MissionPreprocessingPreview({
   const markedRows = new Set(result.markedCells.map(cell => Number(cell.split(':')[0])));
   const lastOperation = result.history.findLast(item => !item.reverted && !item.skippedByReset);
   const checkLabel = lastOperation?.kind === 'duplicate' ? '중복' : '이상값';
-  const isCheck =
-    lastOperation?.method === 'check' && ['duplicate', 'outlier'].includes(lastOperation.kind);
   const visibleRows = rows
     .map((row, index) => ({ row, rowId: result.rowIds[index] }))
     .filter(({ rowId }) => !onlyFlagged || !markedRows.size || markedRows.has(rowId));
@@ -124,14 +122,6 @@ export default function MissionPreprocessingPreview({
             </div>
           ) : (
             <>
-              {isCheck && (
-                <p role="status" className="mb-3 shrink-0 text-xs text-primary">
-                  {checkLabel} 확인 {markedRows.size.toLocaleString()}행
-                  {lastOperation.kind === 'duplicate' && (
-                    <span className="ml-2 text-muted">첫 행 이후의 중복 행</span>
-                  )}
-                </p>
-              )}
               <div
                 tabIndex={0}
                 aria-label="전처리 데이터 표"

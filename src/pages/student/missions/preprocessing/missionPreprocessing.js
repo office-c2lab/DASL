@@ -263,6 +263,20 @@ export function createPreprocessingTable(columns, rows) {
   };
 }
 
+export function getPreprocessingDuplicateRows(table, column) {
+  const indices =
+    column === '__all__' ? table.columns.map((_, index) => index) : [table.columns.indexOf(column)];
+  if (indices.includes(-1)) throw new Error('중복 판단 기준을 선택해 주세요.');
+  const seen = new Set();
+  const duplicates = [];
+  table.rows.forEach((row, index) => {
+    const signature = JSON.stringify(indices.map(i => [typeof row[i], row[i]]));
+    if (seen.has(signature)) duplicates.push(index);
+    else seen.add(signature);
+  });
+  return duplicates;
+}
+
 export function applyPreprocessingOperation(table, operation) {
   const { columns } = table;
   const { kind, column, method } = operation;
@@ -354,13 +368,7 @@ export function applyPreprocessingOperation(table, operation) {
   } else if (kind === 'duplicate') {
     const indices =
       operation.column === '__all__' ? columns.map((_, index) => index) : [columnIndex];
-    if (indices.includes(-1)) throw new Error('중복 판단 기준을 선택해 주세요.');
-    const seen = new Set();
-    table.rows.forEach((row, index) => {
-      const signature = JSON.stringify(indices.map(i => [typeof row[i], row[i]]));
-      if (seen.has(signature)) targets.add(index);
-      else seen.add(signature);
-    });
+    getPreprocessingDuplicateRows(table, operation.column).forEach(index => targets.add(index));
     if (!['check', 'remove'].includes(method)) throw new Error('처리 방법을 선택해 주세요.');
     if (method === 'check')
       next.markedCells = [...targets].flatMap(index =>

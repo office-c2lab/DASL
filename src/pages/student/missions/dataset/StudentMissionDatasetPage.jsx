@@ -15,6 +15,7 @@ import {
 import { studentMissions } from '../shared/studentMissionData';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
 import MissionDatasetPreviewDialog from './MissionDatasetPreviewDialog';
+import { getMissionLinkageReferences } from '../linkage/missionLinkageReferences';
 
 function DatasetSelection({ mission }) {
   const studentId = useAuthStore(
@@ -28,9 +29,10 @@ function DatasetSelection({ mission }) {
   const [previewId, setPreviewId] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
   const datasets = useMissionDatasets(mission.id);
+  const references = getMissionLinkageReferences(mission.id);
   const selectedIds = getSelectedDatasetIds(savedSelection);
   const selected = datasets.filter(dataset => selectedIds.includes(dataset.id));
-  const preview = datasets.find(dataset => dataset.id === previewId);
+  const preview = [...datasets, ...references].find(dataset => dataset.id === previewId);
   const deleteTarget = datasets.find(dataset => dataset.id === deleteId);
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
 
@@ -45,7 +47,7 @@ function DatasetSelection({ mission }) {
           return (
             <Fragment key={dataset.id}>
               {!isStudentGeneratedDataset(dataset) && index === 0 && (
-                <p className="text-xs text-muted">
+                <p className="text-base font-semibold text-text">
                   제공 데이터 · {datasets.filter(item => !isStudentGeneratedDataset(item)).length}개
                 </p>
               )}
@@ -81,6 +83,28 @@ function DatasetSelection({ mission }) {
           </div>
         )}
       </fieldset>
+      {references.length > 0 && (
+        <section
+          aria-labelledby="linkage-reference-title"
+          className="space-y-3 border-t border-border pt-4"
+        >
+          <h2 id="linkage-reference-title" className="text-base font-semibold text-primary">
+            연계용 데이터 · {references.length}개
+          </h2>
+          {references.map(dataset => (
+            <MissionDatasetSelectionCard
+              key={dataset.id}
+              dataset={dataset}
+              id={`dataset-${dataset.id}`}
+              showSelection={false}
+              selectable={false}
+              status="연계용 데이터"
+              statusClassName="rounded-md bg-soft-blue px-2 py-0.5 text-primary"
+              onPreview={() => setPreviewId(dataset.id)}
+            />
+          ))}
+        </section>
+      )}
       <StudentMissionActionBar
         missionId={mission.id}
         current="dataset"

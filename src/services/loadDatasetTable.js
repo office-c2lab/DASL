@@ -1,11 +1,18 @@
 import { readMockArtifact } from './mockBackupDatabase.js';
 import { parseDatasetFile } from '../pages/admin/datasets/datasetFile.js';
+import { getProvidedLinkageReference } from '../pages/student/missions/linkage/missionLinkageReferences.js';
 import {
   isStudentGeneratedDataset,
   getStudentGeneratedDatasetTable,
 } from '../pages/student/missions/dataset/studentGeneratedDatasets.js';
 
 export async function loadDatasetTable(dataset, { readFile = readMockArtifact } = {}) {
+  if (dataset.origin === 'linkage-reference') {
+    const reference = getProvidedLinkageReference(dataset);
+    if (!reference) throw new Error('연계용 샘플의 저장 내용을 확인할 수 없습니다.');
+    const version = reference.versions[0];
+    return structuredClone([version.columns, ...version.tableData]);
+  }
   if (isStudentGeneratedDataset(dataset)) return getStudentGeneratedDatasetTable(dataset);
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
   if (!version?.fileAssetId)

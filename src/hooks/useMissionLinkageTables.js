@@ -10,6 +10,7 @@ import {
 } from '../pages/student/missions/preprocessing/missionPreprocessing';
 import { getLinkageDatasetReadiness } from '../pages/student/missions/linkage/missionLinkage';
 import { getLinkageSourceSignature } from '../pages/student/missions/linkage/missionLinkageState';
+import { getProvidedLinkageReference } from '../pages/student/missions/linkage/missionLinkageReferences';
 
 export default function useMissionLinkageTables(datasets, studentId, missionId) {
   const state = useStudentMissionStore();
@@ -20,6 +21,8 @@ export default function useMissionLinkageTables(datasets, studentId, missionId) 
         name: dataset.name,
         dataUnit: dataset.dataUnit,
         origin: dataset.origin,
+        active: dataset.active,
+        missionId: dataset.missionId,
         ownerRole: dataset.ownerRole,
         ownerStudentId: dataset.ownerStudentId,
         provenance: dataset.provenance
@@ -51,16 +54,20 @@ export default function useMissionLinkageTables(datasets, studentId, missionId) 
           ),
       },
       classifications:
+        getProvidedLinkageReference(dataset, missionId)?.classifications ??
         getCurrentGovernanceReview(
           dataset,
           state.governanceReviews?.[getMissionDatasetKey(studentId, missionId, dataset.id)]
-        )?.classifications ?? {},
+        )?.classifications ??
+        {},
       fingerprint: getLinkageDatasetReadiness(dataset, studentId, missionId, state).fingerprint,
-      operations: getCurrentPreprocessingSession(
-        dataset,
-        getMissionDatasetKey(studentId, missionId, dataset.id),
-        state
-      )?.operations,
+      operations: getProvidedLinkageReference(dataset, missionId)
+        ? []
+        : getCurrentPreprocessingSession(
+            dataset,
+            getMissionDatasetKey(studentId, missionId, dataset.id),
+            state
+          )?.operations,
     }))
   );
   const [resource, setResource] = useState(null);

@@ -24,6 +24,12 @@ import {
 } from '../src/pages/student/missions/profiling/missionProfiling.js';
 import { getAnalysisReviewTarget } from '../src/pages/student/missions/profiling/missionReviewScope.js';
 import { getPreprocessingSourceId } from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
+import {
+  getMissionLinkageReferences,
+  getMissionLinkageDatasets,
+  getProvidedLinkageReference,
+} from '../src/pages/student/missions/linkage/missionLinkageReferences.js';
+import { loadDatasetTable } from '../src/services/loadDatasetTable.js';
 
 const storage = new Map();
 globalThis.sessionStorage = {
@@ -48,11 +54,11 @@ const makeDataset = id => ({
   versions: [{ id: 'v1', fileAssetId: `${id}-file`, columns, rowCount: rows.length }],
 });
 const datasets = ['population', 'facilities', 'districts'].map(makeDataset);
-function prepare(studentId, dataset, mission = missionId) {
+function prepare(studentId, dataset, mission = missionId, tableRows = rows) {
   const key = getMissionDatasetKey(studentId, mission, dataset.id);
   const source = { versionId: 'v1', fileAssetId: `${dataset.id}-file`, columns };
   const result = {
-    ...runMissionProfiling(dataset, columns, ['missing'], [columns, ...rows]),
+    ...runMissionProfiling(dataset, columns, ['missing'], [columns, ...tableRows]),
     id: `${studentId}-${dataset.id}-run`,
   };
   state().saveProfilingRun(key, result);
@@ -87,20 +93,20 @@ function prepare(studentId, dataset, mission = missionId) {
 }
 const selection = student => getMissionLinkageSelection(datasets, student, missionId, state());
 
-test('only currently completed datasets may be selected and one is sufficient for aggregate analysis', () => {
+test('linkage requires two distinct datasets with current completed preprocessing', () => {
   const student = 'linkage-eligibility';
   assert.equal(state().selectLinkageDataset(student, missionId, datasets[0], true), false);
   prepare(student, datasets[0]);
   assert.equal(state().selectLinkageDataset(student, missionId, datasets[0], true), true);
   assert.equal(selection(student).selected.length, 1);
-  assert.equal(selection(student).canConfigure, true);
+  assert.equal(selection(student).canConfigure, false);
   prepare(student, datasets[1]);
   assert.equal(state().selectLinkageDataset(student, missionId, datasets[1], true), true);
   assert.equal(selection(student).canConfigure, true);
   assert.equal(selection(student).entries[2].allowed, false);
   assert.equal(state().selectLinkageDataset(student, missionId, datasets[2], true), false);
   state().selectLinkageDataset(student, missionId, datasets[0], false);
-  assert.equal(selection(student).canConfigure, true);
+  assert.equal(selection(student).canConfigure, false);
 });
 
 test('linkage selection is independent of the primary practice dataset and isolated per student and mission', () => {
@@ -133,7 +139,7 @@ test('editing or changing a selected preprocessing result blocks linkage until a
     .slice(0, 2)
     .forEach(dataset => state().selectLinkageDataset(student, missionId, dataset, true));
   state().beginPreprocessingEdit(first.key, first.sourceId);
-  assert.equal(selection(student).canConfigure, true);
+  assert.equal(selection(student).canConfigure, false);
   assert.match(selection(student).entries[0].reason, /수정 중/);
   state().cancelPreprocessingEdit(first.key);
   assert.equal(selection(student).canConfigure, true);
@@ -145,7 +151,7 @@ test('editing or changing a selected preprocessing result blocks linkage until a
   });
   assert.equal(selection(student).entries[0].allowed, true);
   assert.equal(selection(student).entries[0].selected, false);
-  assert.equal(selection(student).canConfigure, true);
+  assert.equal(selection(student).canConfigure, false);
   state().selectLinkageDataset(student, missionId, datasets[0], true);
   assert.equal(selection(student).canConfigure, true);
 });
@@ -532,4 +538,112 @@ test('preview changes preserve linkage selection and conditions across reload', 
   assert.equal(state().linkageWorkspaces[key].previewDatasetId, 'districts');
   assert.deepEqual(state().linkageSelections[student][missionId], before);
   assert.deepEqual(state().linkageWorkspaces[key].config, config);
+});
+
+test('provided linkage samples load without student preprocessing and reject other missions or altered tables', async () => {
+  const [reference] = getMissionLinkageReferences(missionId);
+  assert.equal(getMissionLinkageReferences('unknown-mission').length, 0);
+  assert.equal(getProvidedLinkageReference(reference, 'traffic-safety'), null);
+  assert.equal(getLinkageDatasetReadiness(reference, 'sample-reader', missionId, {}).allowed, true);
+  const descriptor = {
+    id: reference.id,
+    origin: reference.origin,
+    active: reference.active,
+    missionId,
+    currentVersionId: reference.currentVersionId,
+    versions: structuredClone(reference.versions),
+  };
+  const table = await loadDatasetTable(descriptor, {
+    readFile: () => {
+      throw new Error('should use the provided table');
+    },
+  });
+  assert.deepEqual(table[0], ['지역', '기준연도', '생활인구', '생활편의시설수']);
+  assert.equal(table.length, 41);
+  assert.equal(new Set(table.slice(1).map(row => JSON.stringify(row.slice(0, 2)))).size, 40);
+  table[1][2] = -1;
+  assert.notEqual((await loadDatasetTable(descriptor))[1][2], -1);
+  descriptor.versions[0].tableData[0][2] = -1;
+  assert.equal(
+    getLinkageDatasetReadiness(descriptor, 'sample-reader', missionId, {}).allowed,
+    false
+  );
+  await assert.rejects(loadDatasetTable(descriptor), /연계용 샘플/);
+});
+
+test('one prepared practice dataset links to a provided sample and completes without repeating the first three stages', async () => {
+  const student = 'provided-sample-linkage';
+  const [reference] = getMissionLinkageReferences(missionId);
+  const choices = getMissionLinkageDatasets(datasets, missionId);
+  assert.equal(getMissionLinkageDatasets(choices, missionId).length, choices.length);
+  const selection = () => getMissionLinkageSelection(choices, student, missionId, state());
+  assert.equal(state().selectLinkageDataset(student, missionId, reference, true), true);
+  assert.equal(
+    selection().canConfigure,
+    false,
+    'a sample alone cannot replace a prepared practice dataset'
+  );
+  assert.equal(state().selectLinkageDataset(student, missionId, datasets[0], true), false);
+  const regions = ['신북읍', '동면', '동내면', '신동면'];
+  const practiceRows = rows.map(row => [regions['ABCD'.indexOf(row[0])], ...row.slice(1)]);
+  const prepared = prepare(student, datasets[0], missionId, practiceRows);
+  state().selectDataset(student, missionId, datasets[0].id);
+  state().selectLinkageDataset(student, missionId, datasets[0], true);
+  assert.equal(selection().canConfigure, true);
+  const sampleTable = await loadDatasetTable(reference);
+  const inputs = [
+    {
+      ...createPreprocessingTable(columns, practiceRows),
+      ...datasets[0],
+      name: '실습 데이터',
+      versionId: 'v1',
+    },
+    {
+      ...createPreprocessingTable(sampleTable[0], sampleTable.slice(1)),
+      id: reference.id,
+      name: reference.name,
+      versionId: reference.currentVersionId,
+      dataUnit: reference.dataUnit,
+      classifications: reference.classifications,
+    },
+  ].map(input => ({
+    ...input,
+    fingerprint: selection().entries.find(entry => entry.dataset.id === input.id).fingerprint,
+  }));
+  const config = createLinkageConfig(inputs);
+  config.aggregations[inputs[0].id] = [{ column: '인구', fn: 'avg', alias: '평균 인구' }];
+  config.aggregations[reference.id] = [{ column: '생활인구', fn: 'avg', alias: '평균 생활인구' }];
+  const result = runMissionLinkage(inputs, config);
+  assert.equal(result.rows.length, 4);
+  const key = getMissionLinkageKey(student, missionId);
+  const sourceId = getLinkageSourceSignature(inputs);
+  const run = {
+    id: 'provided-sample-run',
+    sourceId,
+    config,
+    result,
+    status: 'success',
+    sources: inputs.map(({ id, name }) => ({ id, name })),
+  };
+  state().saveLinkageDraft(key, sourceId, config);
+  state().saveLinkageRun(key, run);
+  assert.equal(state().completeLinkage(key, sourceId), true);
+  assert.equal(getMissionLinkageCompletion(datasets, student, missionId, state()).id, run.id);
+  assert.equal(
+    getMissionPracticeState({ id: missionId, status: 'inProgress' }, student, datasets, state())
+      .completedSteps,
+    4
+  );
+  assert.equal(state().datasetSelections[student][missionId], datasets[0].id);
+  const sampleKey = getMissionDatasetKey(student, missionId, reference.id);
+  assert.equal(state().profilingRuns[sampleKey], undefined);
+  assert.equal(state().governanceReviews[sampleKey], undefined);
+  assert.equal(state().preprocessingSessions[sampleKey], undefined);
+  assert.equal(
+    getLinkageDatasetReadiness(reference, student, 'traffic-safety', state()).allowed,
+    false
+  );
+  state().beginPreprocessingEdit(prepared.key, prepared.sourceId);
+  assert.equal(selection().canConfigure, false);
+  assert.equal(getMissionLinkageCompletion(datasets, student, missionId, state()), null);
 });

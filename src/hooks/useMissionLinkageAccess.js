@@ -2,6 +2,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useStudentMissionStore } from '../stores/useStudentMissionStore';
 import useMissionDatasets from './useMissionDatasets';
 import { getMissionLinkageSelection } from '../pages/student/missions/linkage/missionLinkage';
+import { getMissionLinkageDatasets } from '../pages/student/missions/linkage/missionLinkageReferences';
 
 export default function useMissionLinkageAccess(missionId) {
   const studentId = useAuthStore(
@@ -13,6 +14,11 @@ export default function useMissionLinkageAccess(missionId) {
     studentId,
     allowed: true,
     reason: '',
-    ...getMissionLinkageSelection(datasets, studentId, missionId, state),
+    ...getMissionLinkageSelection(
+      getMissionLinkageDatasets(datasets, missionId),
+      studentId,
+      missionId,
+      state
+    ),
   };
 }

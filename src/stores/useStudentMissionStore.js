@@ -13,6 +13,7 @@ import {
   replaceLinkageTargetConfig,
 } from '../pages/student/missions/linkage/missionLinkageState.js';
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData.js';
+import { getMissionLinkageDatasets } from '../pages/student/missions/linkage/missionLinkageReferences.js';
 import { studentMissions } from '../pages/student/missions/shared/studentMissionData.js';
 import { createStudentLinkageDataset } from '../pages/student/missions/dataset/studentGeneratedDatasets.js';
 import {
@@ -351,7 +352,10 @@ export const useStudentMissionStore = create(
         if (
           !mission ||
           !['notStarted', 'inProgress'].includes(mission.status) ||
-          !getMissionDatasets(missionId, [dataset], studentId, get().studentDatasets).some(
+          !getMissionLinkageDatasets(
+            getMissionDatasets(missionId, [dataset], studentId, get().studentDatasets),
+            missionId
+          ).some(
             item => item.id === dataset.id && item.currentVersionId === dataset.currentVersionId
           )
         )
@@ -400,7 +404,10 @@ export const useStudentMissionStore = create(
         if (
           !mission ||
           !['notStarted', 'inProgress'].includes(mission.status) ||
-          !getMissionDatasets(missionId, [dataset], studentId, get().studentDatasets).some(
+          !getMissionLinkageDatasets(
+            getMissionDatasets(missionId, [dataset], studentId, get().studentDatasets),
+            missionId
+          ).some(
             item => item.id === dataset.id && item.currentVersionId === dataset.currentVersionId
           )
         )

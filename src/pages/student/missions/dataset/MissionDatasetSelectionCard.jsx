@@ -9,6 +9,7 @@ export default function MissionDatasetSelectionCard({
   type = 'radio',
   selected,
   selectable,
+  showSelection = true,
   unavailable = false,
   status,
   statusClassName,
@@ -20,26 +21,28 @@ export default function MissionDatasetSelectionCard({
 }) {
   return (
     <article
-      className={`relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-xl border bg-surface p-4 transition-colors duration-150 motion-reduce:transition-none sm:p-5 ${selected ? 'border-primary' : 'border-border'} ${selectable ? 'hover:bg-background' : ''}`}
+      className={`relative grid ${showSelection ? 'grid-cols-[1.25rem_minmax(0,1fr)]' : 'grid-cols-1'} gap-x-3 gap-y-3 rounded-xl border bg-surface p-4 transition-colors duration-150 motion-reduce:transition-none sm:p-5 ${selected ? 'border-primary' : 'border-border'} ${selectable ? 'hover:bg-background' : ''}`}
     >
-      {selectable && (
+      {showSelection && selectable && (
         <label htmlFor={id} className="absolute inset-0 z-10 cursor-pointer rounded-xl">
           <span className="sr-only">{dataset.name} 선택</span>
         </label>
       )}
-      <SelectionCheckbox
-        type={type}
-        id={id}
-        name={name}
-        value={dataset.id}
-        aria-labelledby={`${id}-title`}
-        aria-describedby={`${id}-description${status ? ` ${id}-status` : ''}`}
-        checked={selected}
-        disabled={!selectable}
-        onChange={event => onSelect(event.target.checked)}
-        className="z-20 col-start-1 row-start-1"
-      />
-      <div className="col-start-2 row-start-1 min-w-0">
+      {showSelection && (
+        <SelectionCheckbox
+          type={type}
+          id={id}
+          name={name}
+          value={dataset.id}
+          aria-labelledby={`${id}-title`}
+          aria-describedby={`${id}-description${status ? ` ${id}-status` : ''}`}
+          checked={selected}
+          disabled={!selectable}
+          onChange={event => onSelect(event.target.checked)}
+          className="z-20 col-start-1 row-start-1"
+        />
+      )}
+      <div className={`${showSelection ? 'col-start-2' : 'col-start-1'} row-start-1 min-w-0`}>
         <span className="flex items-start justify-between gap-3 text-xs leading-5">
           <span className="flex flex-wrap items-center gap-2 text-muted">
             <span className={isStudentGeneratedDataset(dataset) ? 'text-primary' : 'text-muted'}>
@@ -73,7 +76,9 @@ export default function MissionDatasetSelectionCard({
           {dataset.description}
         </span>
       </div>
-      <div className="col-start-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div
+        className={`${showSelection ? 'col-start-2' : 'col-start-1'} flex flex-wrap items-center justify-between gap-x-4 gap-y-2`}
+      >
         <p className="text-xs leading-5 whitespace-nowrap text-muted tabular-nums">
           {dataset.rowCount.toLocaleString('ko-KR')}행 · {dataset.columnCount}열 · v
           {dataset.version}

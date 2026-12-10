@@ -10,6 +10,11 @@ import {
 import { getProfilingCompletion } from '../profiling/missionReviewState.js';
 import { getMissionDatasetKey } from '../profiling/missionProfiling.js';
 import { LINKAGE_PRIVACY_VERSION } from './missionLinkagePrivacy.js';
+import {
+  getMissionLinkageDatasets,
+  getProvidedLinkageReference,
+} from './missionLinkageReferences.js';
+import { getLinkageDatasetReadiness } from './missionLinkage.js';
 
 export const getMissionLinkageKey = (studentId, missionId) =>
   JSON.stringify([studentId, missionId]);
@@ -138,8 +143,12 @@ export function getLinkageSourceChanges(run, inputs) {
 
 export function getMissionLinkageCompletion(datasets, studentId, missionId, state) {
   const saved = state.linkageSelections?.[studentId]?.[missionId] ?? {};
-  const inputs = datasets.flatMap(dataset => {
+  const inputs = getMissionLinkageDatasets(datasets, missionId).flatMap(dataset => {
     if (!dataset.active || !saved[dataset.id]) return [];
+    if (getProvidedLinkageReference(dataset, missionId)) {
+      const { fingerprint } = getLinkageDatasetReadiness(dataset, studentId, missionId, state);
+      return saved[dataset.id] === fingerprint ? [{ id: dataset.id, fingerprint }] : [];
+    }
     const key = getMissionDatasetKey(studentId, missionId, dataset.id);
     const session = getCurrentPreprocessingSession(dataset, key, state);
     const profiling = getProfilingCompletion({
@@ -166,7 +175,13 @@ export function getMissionLinkageCompletion(datasets, studentId, missionId, stat
     ]);
     return saved[dataset.id] === fingerprint ? [{ id: dataset.id, fingerprint }] : [];
   });
-  if (!inputs.length) return null;
+  if (
+    !inputs.length ||
+    !inputs.some(input =>
+      datasets.some(dataset => dataset.id === input.id && dataset.origin !== 'linkage-reference')
+    )
+  )
+    return null;
   const key = getMissionLinkageKey(studentId, missionId);
   const sourceId = getLinkageSourceSignature(inputs);
   return (

@@ -4,8 +4,24 @@ import {
   getPreprocessingSourceId,
 } from '../preprocessing/missionPreprocessing.js';
 import { getMissionDatasetKey } from '../profiling/missionProfiling.js';
+import { getProvidedLinkageReference } from './missionLinkageReferences.js';
 
 export function getLinkageDatasetReadiness(dataset, studentId, missionId, state) {
+  if (dataset.origin === 'linkage-reference') {
+    const reference = getProvidedLinkageReference(dataset, missionId);
+    return {
+      allowed: Boolean(reference),
+      reason: reference ? '' : '현재 실습에 제공된 연계용 샘플이 아닙니다.',
+      fingerprint: reference
+        ? JSON.stringify([
+            'linkage-reference',
+            missionId,
+            reference.currentVersionId,
+            reference.versions[0].fileAssetId,
+          ])
+        : null,
+    };
+  }
   const key = getMissionDatasetKey(studentId, missionId, dataset.id);
   const progress = getDatasetProgress(dataset, studentId, missionId, state);
   const session = getCurrentPreprocessingSession(dataset, key, state);
@@ -34,5 +50,10 @@ export function getMissionLinkageSelection(datasets, studentId, missionId, state
     };
   });
   const selected = entries.filter(entry => entry.selected).map(entry => entry.dataset);
-  return { entries, selected, canConfigure: selected.length >= 1 };
+  return {
+    entries,
+    selected,
+    canConfigure:
+      selected.length >= 2 && selected.some(dataset => dataset.origin !== 'linkage-reference'),
+  };
 }

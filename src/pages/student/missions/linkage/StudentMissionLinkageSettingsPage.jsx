@@ -1,6 +1,6 @@
 import MissionLinkageTargetData from './MissionLinkageTargetData';
 import { LINKAGE_PRIVACY_VERSION } from './missionLinkagePrivacy';
-import { getLinkageResultReadiness, getSingleDatasetSkipReadiness } from './missionLinkageQuality';
+import { getLinkageResultReadiness } from './missionLinkageQuality';
 import { previewLinkageConditions } from './missionLinkagePreviewState';
 import { getCurrentLinkageSkip } from './missionLinkageState';
 import { useMemo, useState } from 'react';
@@ -56,13 +56,21 @@ function LoadedLinkageWorkspace({
   const editing = Boolean(workspace?.editing);
   const [pendingRun, setPendingRun] = useState(null);
   const tab = workspace?.tab ?? (inputs.length ? initialTab : 'source');
-  const canConfigure = inputs.length > 0 && !resource.loading && !resource.error;
+  const canConfigure =
+    inputs.length >= 2 &&
+    inputs.some(input =>
+      datasetChoices.some(
+        entry => entry.dataset.id === input.id && entry.dataset.origin !== 'linkage-reference'
+      )
+    ) &&
+    !resource.loading &&
+    !resource.error;
   const [error, setError] = useState('');
   const sourceDatasetId = workspace?.previewDatasetId ?? '';
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
   const preview = useMemo(() => previewLinkageConditions(inputs, config), [inputs, config]);
   const readiness = getLinkageResultReadiness(currentRun?.result, currentRun?.config);
-  const canSave = Boolean(currentRun && preview.valid && readiness.canComplete);
+  const canSave = Boolean(canConfigure && currentRun && preview.valid && readiness.canComplete);
   const displayedReadiness = run?.result ? getLinkageResultReadiness(run.result, run.config) : null;
   const footerError =
     !skipped &&
@@ -82,13 +90,6 @@ function LoadedLinkageWorkspace({
           : '현재 조건으로 연계를 실행한 후 수정 사항을 저장해 주세요.'
         : '');
 
-  const skipReadiness = useMemo(
-    () =>
-      inputs.length === 1
-        ? getSingleDatasetSkipReadiness(inputs[0])
-        : { allowed: false, reason: '' },
-    [inputs]
-  );
   function change(next) {
     if (readOnly || confirmed || skipped) return;
     state.saveLinkageDraft(key, sourceId, next);
@@ -206,7 +207,9 @@ function LoadedLinkageWorkspace({
               loading: resource.loading,
               error:
                 resource.error ||
-                (!inputs.length ? '연계 대상 데이터 탭에서 데이터셋을 선택해 주세요.' : ''),
+                (!canConfigure
+                  ? '연계 대상 데이터 탭에서 전처리 완료 데이터와 연계용 샘플 등 서로 다른 데이터셋 2개 이상을 선택해 주세요.'
+                  : ''),
               retry: resource.retry,
             }}
           />
@@ -217,12 +220,6 @@ function LoadedLinkageWorkspace({
             className="min-h-0 flex-1 overflow-auto overscroll-contain pr-1"
           >
             <div className="mx-auto w-full max-w-4xl">
-              {inputs.length === 1 && !skipped && (
-                <p className="mt-4 rounded-lg bg-background p-3 text-sm leading-6 text-muted">
-                  데이터셋이 1개입니다. 연계가 필요하지 않으면 하단의 ‘연계 생략’을 선택할 수
-                  있습니다.
-                </p>
-              )}
               <MissionLinkageSettings
                 missionId={mission.id}
                 inputs={inputs}
@@ -355,27 +352,6 @@ function LoadedLinkageWorkspace({
               </button>
             ) : (
               <>
-                {inputs.length === 1 && (
-                  <button
-                    type="button"
-                    disabled={readOnly || !skipReadiness.allowed}
-                    title={skipReadiness.reason || '집계 조건 입력 없이 연계 단계를 생략합니다.'}
-                    className={secondaryButtonClass}
-                    onClick={() => {
-                      if (readOnly || !skipReadiness.allowed) return;
-                      const dataset = datasetChoices.find(
-                        item => item.dataset.id === inputs[0].id
-                      )?.dataset;
-                      state.saveLinkageDraft(key, sourceId, config);
-                      if (dataset && state.skipLinkage(key, dataset, inputs[0])) {
-                        setError('');
-                        toast.info('단일 데이터셋의 연계를 생략했습니다.');
-                      }
-                    }}
-                  >
-                    연계 생략
-                  </button>
-                )}
                 {tab === 'settings' && (
                   <button
                     type="button"
@@ -441,7 +417,7 @@ function LoadedLinkageWorkspace({
         previous="preprocessing"
         next="analysis"
         nextDisabled={!confirmed && !skipped}
-        nextDisabledReason="연계 결과를 확정하거나 단일 데이터셋의 연계를 생략해 주세요."
+        nextDisabledReason="서로 다른 데이터셋을 연결한 후 연계 결과를 확정해 주세요."
         reserveClassName="h-0"
       />
     </section>

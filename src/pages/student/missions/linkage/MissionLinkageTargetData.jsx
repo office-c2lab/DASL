@@ -15,6 +15,9 @@ export default function MissionLinkageTargetData({
   retry,
 }) {
   const selectedCount = entries.filter(entry => entry.selected).length;
+  const hasPreparedDataset = entries.some(
+    entry => entry.allowed && entry.dataset.origin !== 'linkage-reference'
+  );
   const preview = inputs.find(input => input.id === previewId) ?? inputs[0];
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 pt-4">
@@ -24,8 +27,13 @@ export default function MissionLinkageTargetData({
           <span className="font-medium text-primary">{selectedCount}개</span> 데이터셋 선택
         </p>
       </div>
+      <p className="shrink-0 text-sm leading-6 text-pretty break-keep text-muted">
+        {hasPreparedDataset
+          ? '전처리를 완료한 실습 데이터와 연계용 샘플을 선택하세요. 샘플은 별도 전처리 없이 사용할 수 있습니다.'
+          : '실습 데이터 1개의 전처리를 먼저 완료해 주세요. 연계용 샘플은 별도로 전처리하지 않아도 됩니다.'}
+      </p>
       <fieldset className="min-w-0 shrink-0 overflow-x-auto overscroll-contain p-1">
-        <legend className="sr-only">전처리가 완료된 연계 대상 데이터셋 선택</legend>
+        <legend className="sr-only">전처리 완료 데이터와 제공 연계용 샘플 선택</legend>
         <div
           className="grid gap-2"
           style={{ gridTemplateColumns: `repeat(${entries.length || 1}, minmax(12rem,1fr))` }}
@@ -39,7 +47,7 @@ export default function MissionLinkageTargetData({
               <label
                 key={dataset.id}
                 title={!allowed ? reason : undefined}
-                className={`relative flex h-24 min-w-0 flex-col justify-between rounded-xl border p-3 focus-within:outline-2 focus-within:outline-primary ${locked ? 'cursor-not-allowed' : 'cursor-pointer'} ${selected ? 'border-primary bg-soft-blue' : 'border-border bg-surface'} ${!allowed ? 'text-disabled' : 'text-text'}`}
+                className={`relative flex h-24 min-w-0 flex-col justify-between rounded-xl border p-3 focus-within:outline-2 focus-within:outline-primary ${locked ? 'cursor-not-allowed' : 'cursor-pointer'} ${!allowed ? 'border-border bg-border text-disabled' : selected ? 'border-primary bg-soft-blue text-text' : 'border-border bg-surface text-text'}`}
               >
                 <input
                   type="checkbox"
@@ -65,9 +73,17 @@ export default function MissionLinkageTargetData({
                 </span>
                 <span className="flex items-center justify-between gap-2 text-xs">
                   <span
-                    className={isStudentGeneratedDataset(dataset) ? 'text-primary' : 'text-muted'}
+                    className={
+                      dataset.origin === 'linkage-reference' || isStudentGeneratedDataset(dataset)
+                        ? 'text-primary'
+                        : 'text-muted'
+                    }
                   >
-                    {isStudentGeneratedDataset(dataset) ? '연계 데이터' : '제공 데이터'}
+                    {dataset.origin === 'linkage-reference'
+                      ? '연계용 샘플'
+                      : isStudentGeneratedDataset(dataset)
+                        ? '연계 데이터'
+                        : '실습 데이터'}
                   </span>
                   {!allowed && <span className="text-disabled">전처리 미완료</span>}
                 </span>

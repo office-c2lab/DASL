@@ -31,7 +31,7 @@ export default function MissionDatasetPreviewDialog({
     getMissionDatasetKey(studentId, missionId, dataset.id),
     state
   );
-  const operations = readiness.allowed ? session.operations : null;
+  const operations = readiness.allowed ? session?.operations : null;
   const preview = useMemo(() => {
     if (!operations || source.loading || source.error) return source;
     try {

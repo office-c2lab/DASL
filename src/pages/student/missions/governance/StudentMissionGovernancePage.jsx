@@ -1,5 +1,7 @@
 import ReviewTriggerButton from '../../../../components/review/ReviewTriggerButton';
 import MissionGovernanceDecision from './MissionGovernanceDecision';
+import MissionGovernanceGuideDialog from './MissionGovernanceGuideDialog';
+import { CircleHelp } from 'lucide-react';
 import useMissionGovernanceAccess from '../../../../hooks/useMissionGovernanceAccess';
 import { useId, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -26,8 +28,9 @@ import MissionSourceData from '../shared/MissionSourceData';
 import { studentMissions } from '../shared/studentMissionData';
 
 function DatasetGovernance({ dataset, studentId, mission }) {
-  const [tab, setTab] = useState('classification');
+  const [tab, setTab] = useState('source');
   const [decisionOpen, setDecisionOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const decisionPanelId = useId();
   const source = useDatasetTable(dataset);
   const key = getMissionDatasetKey(studentId, mission.id, dataset.id);
@@ -79,7 +82,7 @@ function DatasetGovernance({ dataset, studentId, mission }) {
         >
           <div
             aria-label="보안 및 거버넌스 보기"
-            className="mb-4 flex shrink-0 gap-4 border-b border-border"
+            className="mb-4 flex shrink-0 flex-wrap gap-x-4 gap-y-2 border-b border-border"
           >
             {[
               ['source', '원본 데이터'],
@@ -95,6 +98,14 @@ function DatasetGovernance({ dataset, studentId, mission }) {
                 {label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              aria-haspopup="dialog"
+              className="ml-auto inline-flex cursor-pointer items-center gap-1.5 self-start rounded-lg border-b-2 border-surface pb-3 text-sm font-medium text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              분류 기준 안내 <CircleHelp size={16} aria-hidden="true" />
+            </button>
           </div>
           {tab === 'source' ? (
             <MissionSourceData datasetName={dataset.name} source={{ ...source, error }} />
@@ -178,20 +189,25 @@ function DatasetGovernance({ dataset, studentId, mission }) {
               )}
             </>
           )}
-          {!decisionOpen && (
-            <div className="mt-auto flex shrink-0 justify-end pt-5">
-              <ReviewTriggerButton
-                panelId={decisionPanelId}
-                completed={completed}
-                started={reviewStarted}
-                readOnly={readOnly}
-                initialLabel="보안 및 거버넌스 검토하기"
-                disabled={source.loading || Boolean(error)}
-                disabledReason={source.loading ? '원본 데이터를 불러오는 중입니다.' : error}
-                onClick={() => setDecisionOpen(true)}
-              />
-            </div>
-          )}
+          <div className="mt-auto flex shrink-0 items-center justify-end gap-4 pt-5">
+            {tab === 'source' && (
+              <p role="status" className="mr-auto min-w-0 text-xs text-muted tabular-nums">
+                전체 {version.rowCount.toLocaleString('ko-KR')}행 ·{' '}
+                {version.columns.length.toLocaleString('ko-KR')}개 컬럼
+              </p>
+            )}
+            <ReviewTriggerButton
+              panelId={decisionPanelId}
+              expanded={decisionOpen}
+              completed={completed}
+              started={reviewStarted}
+              readOnly={readOnly}
+              initialLabel="보안 및 거버넌스 검토하기"
+              disabled={source.loading || Boolean(error)}
+              disabledReason={source.loading ? '원본 데이터를 불러오는 중입니다.' : error}
+              onClick={() => setDecisionOpen(open => !open)}
+            />
+          </div>
         </section>
         {decisionOpen && (
           <MissionGovernanceDecision
@@ -206,6 +222,7 @@ function DatasetGovernance({ dataset, studentId, mission }) {
           />
         )}
       </div>
+      {guideOpen && <MissionGovernanceGuideDialog onClose={() => setGuideOpen(false)} />}
       <StudentMissionActionBar
         missionId={mission.id}
         current="governance"

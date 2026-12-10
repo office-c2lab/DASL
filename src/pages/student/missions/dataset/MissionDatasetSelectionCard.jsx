@@ -33,7 +33,7 @@ export default function MissionDatasetSelectionCard({
         name={name}
         value={dataset.id}
         aria-labelledby={`${id}-title`}
-        aria-describedby={`${id}-description ${id}-status`}
+        aria-describedby={`${id}-description${status ? ` ${id}-status` : ''}`}
         checked={selected}
         disabled={!selectable}
         onChange={event => onSelect(event.target.checked)}
@@ -49,14 +49,16 @@ export default function MissionDatasetSelectionCard({
               {dataset.category} · {dataset.fileFormat}
             </span>
           </span>
-          <span
-            id={`${id}-status`}
-            aria-label={statusLabel}
-            title={statusReason || undefined}
-            className={`shrink-0 font-semibold tabular-nums ${statusClassName}`}
-          >
-            {status}
-          </span>
+          {status && (
+            <span
+              id={`${id}-status`}
+              aria-label={statusLabel}
+              title={statusReason || undefined}
+              className={`shrink-0 font-semibold tabular-nums ${statusClassName}`}
+            >
+              {status}
+            </span>
+          )}
         </span>
         <span
           id={`${id}-title`}

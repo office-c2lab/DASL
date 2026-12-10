@@ -11,7 +11,7 @@ export default function MissionProfilingResults({ result, stale, selectedColumn,
       <div className="flex min-h-64 flex-1 flex-col items-center justify-center gap-2 px-3 py-10 text-center text-sm lg:min-h-0">
         <ChartNoAxesCombined size={28} className="mb-1 text-disabled" aria-hidden="true" />
         <p className="font-medium text-text">프로파일링을 실행해 주세요.</p>
-        <p className="text-xs text-muted">선택한 조건에 따라 품질 점검 결과가 표시됩니다.</p>
+        <p className="text-xs text-muted">전체 컬럼의 품질 점검 결과가 표시됩니다.</p>
       </div>
     );
   const metrics = [

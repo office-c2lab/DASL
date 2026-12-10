@@ -2,6 +2,7 @@ import { getReviewTriggerLabel } from './reviewUiState';
 
 export default function ReviewTriggerButton({
   panelId,
+  expanded = false,
   completed = false,
   started = false,
   readOnly = false,
@@ -15,7 +16,7 @@ export default function ReviewTriggerButton({
       id={`${panelId}-trigger`}
       type="button"
       aria-haspopup="dialog"
-      aria-expanded="false"
+      aria-expanded={expanded}
       disabled={disabled}
       title={disabledReason || undefined}
       onClick={onClick}

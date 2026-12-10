@@ -15,7 +15,6 @@ import {
 import { studentMissions } from '../shared/studentMissionData';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
 import MissionDatasetPreviewDialog from './MissionDatasetPreviewDialog';
-import { getDatasetProgress } from '../shared/missionProgress';
 
 function DatasetSelection({ mission }) {
   const studentId = useAuthStore(
@@ -26,14 +25,6 @@ function DatasetSelection({ mission }) {
   );
   const selectDataset = useStudentMissionStore(state => state.selectDataset);
   const deleteStudentDataset = useStudentMissionStore(state => state.deleteStudentDataset);
-  const profilingRuns = useStudentMissionStore(state => state.profilingRuns);
-  const profilingDrafts = useStudentMissionStore(state => state.profilingDrafts);
-  const qualityReviewDrafts = useStudentMissionStore(state => state.qualityReviewDrafts);
-  const qualityReviewDraftBank = useStudentMissionStore(state => state.qualityReviewDraftBank);
-  const profilingReviews = useStudentMissionStore(state => state.profilingReviews);
-  const qualityIssues = useStudentMissionStore(state => state.qualityIssues);
-  const preprocessingSessions = useStudentMissionStore(state => state.preprocessingSessions);
-  const governanceReviews = useStudentMissionStore(state => state.governanceReviews);
   const [previewId, setPreviewId] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
   const datasets = useMissionDatasets(mission.id);
@@ -51,16 +42,6 @@ function DatasetSelection({ mission }) {
       <fieldset className="min-w-0 space-y-3">
         <legend className="sr-only">실습에 사용할 데이터셋 선택</legend>
         {datasets.map((dataset, index) => {
-          const progress = getDatasetProgress(dataset, studentId, mission.id, {
-            profilingDrafts,
-            qualityReviewDrafts,
-            qualityReviewDraftBank,
-            profilingRuns,
-            profilingReviews,
-            qualityIssues,
-            governanceReviews,
-            preprocessingSessions,
-          });
           return (
             <Fragment key={dataset.id}>
               {!isStudentGeneratedDataset(dataset) && index === 0 && (
@@ -80,9 +61,6 @@ function DatasetSelection({ mission }) {
                 name={`mission-dataset-${mission.id}`}
                 selected={selectedIds.includes(dataset.id)}
                 selectable={canPractice}
-                status={`${progress.completedSteps}/${progress.totalSteps}`}
-                statusLabel={`${progress.totalSteps}단계 중 ${progress.completedSteps}단계 완료`}
-                statusClassName={progress.completedSteps > 0 ? 'text-primary' : 'text-muted'}
                 onSelect={() => selectDataset(studentId, mission.id, dataset.id)}
                 onPreview={() => setPreviewId(dataset.id)}
                 onDelete={

@@ -1,6 +1,5 @@
 import { hasReviewTarget } from './missionReviewEvidence';
 import { getAnalysisReviewTarget, isAnalysisReviewTarget } from './missionReviewScope';
-import MissionQualityScope from './MissionQualityScope';
 import {
   findDuplicateQualityReview,
   hasPendingQualityDraft,
@@ -115,7 +114,6 @@ export default function MissionQualityAssessment({
 
   return (
     <form id={formId} onSubmit={submit} noValidate className="space-y-4">
-      <MissionQualityScope columns={target.columns} checks={target.checks} />
       {draft?.basisChanged && (
         <p role="status" className="rounded-lg bg-background p-3 text-xs leading-5 text-text">
           분석 근거가 변경되었습니다. 작성 내용을 확인한 뒤 등록해 주세요.
@@ -144,7 +142,7 @@ export default function MissionQualityAssessment({
           현재 분석에서 검토할 수 없는 범위입니다. 분석 조건을 확인해 주세요.
         </p>
       )}
-      <div className="border-t border-border pt-4">
+      <div>
         <fieldset disabled={disabled || !available} className="space-y-2">
           <legend className="mb-2 text-sm font-medium text-text">품질 판단 결과</legend>
           {qualityJudgments.map(item => (

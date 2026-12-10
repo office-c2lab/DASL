@@ -13,7 +13,9 @@ export default function MissionLinkageDatasets({
   const base = inputs.find(input => input.id === config.baseDatasetId) ?? inputs[0];
   const targets = inputs.filter(input => input.id !== base.id);
   const ordered = [base, ...targets];
-  const choices = datasetChoices ?? inputs.map(dataset => ({ dataset, allowed: true }));
+  const choices = (datasetChoices ?? inputs.map(dataset => ({ dataset, allowed: true }))).filter(
+    ({ dataset }) => inputs.some(input => input.id === dataset.id)
+  );
   return (
     <section aria-label="연계 데이터셋" className="space-y-3 border-b border-border py-4">
       <div className="flex items-center justify-between gap-3">

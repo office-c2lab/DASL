@@ -31,7 +31,7 @@ export function getLinkageResultReadiness(result, config) {
       result.rows.some(row => row[index] === SUPPRESSED_LINKAGE_CELL)
     );
     return {
-      canComplete: false,
+      canComplete: true,
       title: '분석 가능한 집계값이 없습니다.',
       message: suppressed
         ? '집계값이 최소 집계 기준에 따라 표시 제한되었거나 비어 있습니다. 집계 범위를 넓히고 공개 가능한 지표를 선택해 다시 실행해 주세요.'

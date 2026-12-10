@@ -4,7 +4,7 @@ import { getLinkageResultReadiness } from './missionLinkageQuality';
 import { previewLinkageConditions } from './missionLinkagePreviewState';
 import { getCurrentLinkageSkip } from './missionLinkageState';
 import { useMemo, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import useMissionLinkageAccess from '../../../../hooks/useMissionLinkageAccess';
 import useMissionLinkageTables from '../../../../hooks/useMissionLinkageTables';
@@ -31,6 +31,7 @@ import {
   primaryButtonClass,
 } from '../../../../components/buttons/buttonStyles';
 import { getConfirmedLinkageRun, getLinkageSourceChanges } from './missionLinkageState';
+import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
 
 const emptyHistory = [];
 function LoadedLinkageWorkspace({
@@ -208,7 +209,7 @@ function LoadedLinkageWorkspace({
               error:
                 resource.error ||
                 (!canConfigure
-                  ? '연계 대상 데이터 탭에서 전처리 완료 데이터와 연계용 샘플 등 서로 다른 데이터셋 2개 이상을 선택해 주세요.'
+                  ? '연계 대상 데이터 탭에서 전처리 완료 데이터와 연계용 데이터셋 등 서로 다른 데이터셋 2개 이상을 선택해 주세요.'
                   : ''),
               retry: resource.retry,
             }}
@@ -459,6 +460,27 @@ export default function StudentMissionLinkageSettingsPage() {
   const access = useMissionLinkageAccess(missionId);
   const mission = studentMissions.find(item => item.id === missionId);
   if (!mission) return <p className="text-sm text-muted">해당 실습 미션을 찾을 수 없습니다.</p>;
+  if (!access.allowed)
+    return (
+      <>
+        <section
+          role="status"
+          className="rounded-2xl border border-border bg-surface px-5 py-16 text-center"
+        >
+          <p className="text-sm text-muted">{access.reason}</p>
+          <Link
+            to={
+              getStudentMissionDestination(missionId, access.dataset ? 'preprocessing' : 'dataset')
+                .to
+            }
+            className={`${secondaryButtonClass} mt-4`}
+          >
+            {access.dataset ? '데이터 전처리' : '데이터 선택'}
+          </Link>
+        </section>
+        <StudentMissionActionBar missionId={missionId} current="linkage" previous="preprocessing" />
+      </>
+    );
   return (
     <LinkageWorkspace
       key={`${access.studentId}-${missionId}`}

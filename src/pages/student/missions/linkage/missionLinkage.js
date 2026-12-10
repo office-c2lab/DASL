@@ -11,7 +11,7 @@ export function getLinkageDatasetReadiness(dataset, studentId, missionId, state)
     const reference = getProvidedLinkageReference(dataset, missionId);
     return {
       allowed: Boolean(reference),
-      reason: reference ? '' : '현재 실습에 제공된 연계용 샘플이 아닙니다.',
+      reason: reference ? '' : '현재 실습에 제공된 연계용 데이터셋이 아닙니다.',
       fingerprint: reference
         ? JSON.stringify([
             'linkage-reference',
@@ -56,4 +56,14 @@ export function getMissionLinkageSelection(datasets, studentId, missionId, state
     canConfigure:
       selected.length >= 2 && selected.some(dataset => dataset.origin !== 'linkage-reference'),
   };
+}
+
+export function getMissionLinkageEntryAccess(datasets, studentId, missionId, state) {
+  const selection = state.datasetSelections?.[studentId]?.[missionId];
+  const selectedId = Array.isArray(selection) ? selection[0] : selection;
+  const dataset = datasets.find(
+    item => item.id === selectedId && item.origin !== 'linkage-reference'
+  );
+  if (!dataset) return { allowed: false, reason: '실습에 사용할 데이터셋을 먼저 선택해 주세요.' };
+  return { dataset, ...getLinkageDatasetReadiness(dataset, studentId, missionId, state) };
 }

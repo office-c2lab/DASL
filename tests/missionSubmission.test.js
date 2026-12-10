@@ -4,6 +4,7 @@ import {
   emptyReport,
   getSubmissionError,
   getSubmissionTitle,
+  getSubmissionEntryAccess,
 } from '../src/pages/student/missions/submission/missionSubmission.js';
 import {
   buildMissionAssistantAnswer,
@@ -160,4 +161,31 @@ test('submission names use the dashboard heading, support older records and free
   assert.equal(state().submit(key, dashboard), true);
   assert.equal(state().submissions[key][0].title, '수정한 제목');
   assert.equal(state().submissions[key][1].title, '지역별 측정값 비교 분석');
+});
+
+test('submission entry requires current completed analysis and a valid saved dashboard, while submitted snapshots remain accessible', () => {
+  const access = changes =>
+    getSubmissionEntryAccess({
+      savedDashboard: saved,
+      completedRun: { id: saved.completedRunId },
+      ...changes,
+    });
+  assert.equal(access({ completedRun: null }).allowed, false);
+  assert.equal(access({ savedDashboard: null }).allowed, false);
+  assert.equal(access({ completedRun: { id: 'new-analysis-run' } }).allowed, false);
+  assert.equal(
+    access({ savedDashboard: { ...saved, dashboard: { ...saved.dashboard, widgets: [] } } })
+      .allowed,
+    false
+  );
+  assert.equal(access({ savedDashboard: { ...saved, runs: [] } }).allowed, false);
+  assert.equal(access({}).allowed, true);
+  assert.equal(
+    access({
+      completedRun: null,
+      savedDashboard: null,
+      submitted: { id: 'historical-submission', savedDashboard: saved },
+    }).allowed,
+    true
+  );
 });

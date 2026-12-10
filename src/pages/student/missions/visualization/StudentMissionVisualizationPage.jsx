@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import StudentMissionActionBar from '../../../../layout/StudentMissionActionBar';
 import useMissionVisualizationAccess from '../../../../hooks/useMissionVisualizationAccess';
+import useMissionSubmissionAccess from '../../../../hooks/useMissionSubmissionAccess';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import { useAuthStore } from '../../../../stores/useAuthStore';
@@ -11,6 +12,7 @@ import MissionDashboardEditor from './MissionDashboardEditor';
 export default function StudentMissionVisualizationPage() {
   const { missionId } = useParams();
   const access = useMissionVisualizationAccess(missionId);
+  const submissionAccess = useMissionSubmissionAccess(missionId);
   const studentId = useAuthStore(
     state => state.profile.userId || state.profile.username || state.name
   );
@@ -53,6 +55,8 @@ export default function StudentMissionVisualizationPage() {
         current="visualization"
         previous="analysis"
         next="submission"
+        nextDisabled={!submissionAccess.allowed}
+        nextDisabledReason={submissionAccess.reason}
         reserveClassName="h-0"
       />
     </section>

@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import {
   getLinkageDatasetReadiness,
   getMissionLinkageSelection,
+  getMissionLinkageEntryAccess,
 } from '../src/pages/student/missions/linkage/missionLinkage.js';
 import {
   getMissionDatasetKey,
@@ -460,7 +461,7 @@ test('a failed latest run blocks saving even with the same conditions, including
   assert.equal(state().completeLinkage(key, sourceId), true);
 });
 
-test('empty or fully suppressed latest results cannot complete the linkage stage', () => {
+test('empty latest results are blocked but fully suppressed results may complete', () => {
   const { key, run, sourceId } = completedLinkage('non-usable-results');
   state().beginLinkageEdit(key);
   state().saveLinkageRun(key, { ...run, id: 'zero-result', result: { ...run.result, rows: [] } });
@@ -475,9 +476,9 @@ test('empty or fully suppressed latest results cannot complete the linkage stage
       ),
     },
   });
-  assert.equal(state().completeLinkage(key, sourceId), false);
-  state().cancelLinkageEdit(key);
-  assert.equal(getCurrentLinkageRun(state(), key, sourceId).id, run.id);
+  assert.equal(state().completeLinkage(key, sourceId), true);
+  assert.equal(getCurrentLinkageRun(state(), key, sourceId).id, 'masked-result');
+  assert.equal(state().linkageWorkspaces[key].confirmedRunId, 'masked-result');
 });
 
 test('single prepared dataset can skip linkage without running aggregates and resume after reload', async () => {
@@ -568,7 +569,7 @@ test('provided linkage samples load without student preprocessing and reject oth
     getLinkageDatasetReadiness(descriptor, 'sample-reader', missionId, {}).allowed,
     false
   );
-  await assert.rejects(loadDatasetTable(descriptor), /연계용 샘플/);
+  await assert.rejects(loadDatasetTable(descriptor), /연계용 데이터셋/);
 });
 
 test('one prepared practice dataset links to a provided sample and completes without repeating the first three stages', async () => {
@@ -646,4 +647,31 @@ test('one prepared practice dataset links to a provided sample and completes wit
   state().beginPreprocessingEdit(prepared.key, prepared.sourceId);
   assert.equal(selection().canConfigure, false);
   assert.equal(getMissionLinkageCompletion(datasets, student, missionId, state()), null);
+});
+
+test('linkage entry requires the selected practice dataset to finish preprocessing, regardless of provided references', () => {
+  const student = 'linkage-entry-guard';
+  const choices = getMissionLinkageDatasets(datasets, missionId);
+  const access = () => getMissionLinkageEntryAccess(choices, student, missionId, state());
+  assert.equal(access().allowed, false);
+  state().selectDataset(student, missionId, datasets[0].id);
+  assert.equal(access().allowed, false);
+  prepare(student, datasets[1]);
+  assert.equal(
+    access().allowed,
+    false,
+    'another dataset completing preprocessing does not unlock the current selection'
+  );
+  const first = prepare(student, datasets[0]);
+  assert.equal(access().allowed, true);
+  state().beginPreprocessingEdit(first.key, first.sourceId);
+  assert.equal(access().allowed, false);
+  assert.match(access().reason, /수정 중/);
+  state().cancelPreprocessingEdit(first.key);
+  assert.equal(access().allowed, true);
+  const [reference] = getMissionLinkageReferences(missionId);
+  useStudentMissionStore.setState({
+    datasetSelections: { ...state().datasetSelections, [student]: { [missionId]: reference.id } },
+  });
+  assert.equal(access().allowed, false, 'a reference cannot serve as the practice selection');
 });

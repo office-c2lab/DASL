@@ -9,7 +9,7 @@ import {
 export async function loadDatasetTable(dataset, { readFile = readMockArtifact } = {}) {
   if (dataset.origin === 'linkage-reference') {
     const reference = getProvidedLinkageReference(dataset);
-    if (!reference) throw new Error('연계용 샘플의 저장 내용을 확인할 수 없습니다.');
+    if (!reference) throw new Error('연계용 데이터셋의 저장 내용을 확인할 수 없습니다.');
     const version = reference.versions[0];
     return structuredClone([version.columns, ...version.tableData]);
   }

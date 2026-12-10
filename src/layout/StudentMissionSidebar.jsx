@@ -1,4 +1,6 @@
 import useMissionVisualizationAccess from '../hooks/useMissionVisualizationAccess';
+import useMissionProfilingAccess from '../hooks/useMissionProfilingAccess';
+import useMissionSubmissionAccess from '../hooks/useMissionSubmissionAccess';
 import useMissionPreprocessingAccess from '../hooks/useMissionPreprocessingAccess';
 import useMissionLinkageAccess from '../hooks/useMissionLinkageAccess';
 import useMissionAnalysisAccess from '../hooks/useMissionAnalysisAccess';
@@ -15,10 +17,12 @@ export default function StudentMissionSidebar({ mission }) {
   const dataset = getStudentMissionDestination(mission.id, 'dataset');
   const list = getStudentMissionDestination(mission.id, 'list');
   const preprocessingAccess = useMissionPreprocessingAccess(mission.id);
+  const profilingAccess = useMissionProfilingAccess(mission.id);
   const linkageAccess = useMissionLinkageAccess(mission.id);
   const governanceAccess = useMissionGovernanceAccess(mission.id);
   const analysisAccess = useMissionAnalysisAccess(mission.id);
   const visualizationAccess = useMissionVisualizationAccess(mission.id);
+  const submissionAccess = useMissionSubmissionAccess(mission.id);
   return (
     <nav aria-label="현재 미션 실습 메뉴" className="sidebar-nav flex flex-col gap-3 px-4">
       <Link
@@ -74,11 +78,13 @@ export default function StudentMissionSidebar({ mission }) {
             const page = getStudentMissionDestination(mission.id, destination);
             const step = page.label;
             const access = {
+              profiling: profilingAccess,
               governance: governanceAccess,
               preprocessing: preprocessingAccess,
               linkage: linkageAccess,
               analysis: analysisAccess,
               visualization: visualizationAccess,
+              submission: submissionAccess,
             }[destination];
             const label = `${index + 1}단계 ${step}`;
             const content = (

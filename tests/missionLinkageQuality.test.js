@@ -44,12 +44,12 @@ test('zero matched rows and empty source data cannot be completed and explain th
   );
 });
 
-test('all suppressed or missing metrics cannot be completed, while finite zero is valid', () => {
+test('suppressed or missing metrics allow completion with guidance, while finite zero is valid', () => {
   const inputs = [input('a', 'A', 1), input('b', 'A', 1)];
   const config = configFor(inputs);
   const result = runMissionLinkage(inputs, config);
   const quality = getLinkageResultReadiness(result, config);
-  assert.equal(quality.canComplete, false);
+  assert.equal(quality.canComplete, true);
   assert.match(quality.message, /표시 제한/);
   const publicResult = { ...result, rows: [['A', 0, null]] };
   const partial = getLinkageResultReadiness(publicResult, config);
@@ -57,14 +57,14 @@ test('all suppressed or missing metrics cannot be completed, while finite zero i
   assert.match(partial.message, /일부 지표/);
   assert.equal(
     getLinkageResultReadiness({ ...result, rows: [['A', null, null]] }, config).canComplete,
-    false
+    true
   );
   assert.equal(
     getLinkageResultReadiness(
       { ...result, rows: [['A', SUPPRESSED_LINKAGE_CELL, SUPPRESSED_LINKAGE_CELL]] },
       config
     ).canComplete,
-    false
+    true
   );
 });
 

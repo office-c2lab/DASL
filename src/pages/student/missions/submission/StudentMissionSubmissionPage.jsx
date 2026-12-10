@@ -17,12 +17,8 @@ import { studentMissions } from '../shared/studentMissionData';
 import { emptyReport, getSubmissionError, getSubmissionTitle } from './missionSubmission';
 import MissionReportContent from './MissionReportContent';
 import MissionReportPrint from './MissionReportPrint';
-import MissionExportRestrictedDialog from './MissionExportRestrictedDialog';
-import { getReportExportRestriction } from './missionReportExport';
-import { useSecurityPolicyStore } from '../../../../stores/useSecurityPolicyStore';
-import { useDatasetsStore } from '../../../../stores/useDatasetsStore';
-import { useStudentMissionStore } from '../../../../stores/useStudentMissionStore';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
+import useMissionSubmissionAccess from '../../../../hooks/useMissionSubmissionAccess';
 
 const tabs = [
   ['write', '보고서 작성'],
@@ -51,18 +47,6 @@ function SubmissionWorkspace({ mission, studentId }) {
   const [viewedId, setViewedId] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const [printSubmission, setPrintSubmission] = useState(null);
-  const [exportRestriction, setExportRestriction] = useState('');
-  const policy = useSecurityPolicyStore(state => state.policy);
-  const datasets = useDatasetsStore(state => state.datasets);
-  const generated = useStudentMissionStore(state => state.studentDatasets[studentId]);
-  function printResult(item) {
-    const restriction = getReportExportRestriction(item, policy, [
-      ...datasets,
-      ...Object.values(generated ?? {}),
-    ]);
-    if (restriction) setExportRestriction(restriction);
-    else setPrintSubmission(item);
-  }
   const closePrint = useCallback(() => setPrintSubmission(null), []);
   const printError = useCallback(() => {
     setPrintSubmission(null);
@@ -197,7 +181,7 @@ function SubmissionWorkspace({ mission, studentId }) {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => printResult(item)}
+                                onClick={() => setPrintSubmission(item)}
                                 className="inline-flex cursor-pointer items-center gap-1.5 text-xs whitespace-nowrap text-muted hover:text-primary"
                               >
                                 <Download size={15} aria-hidden="true" />
@@ -321,12 +305,6 @@ function SubmissionWorkspace({ mission, studentId }) {
           onError={printError}
         />
       )}
-      {exportRestriction && (
-        <MissionExportRestrictedDialog
-          reason={exportRestriction}
-          onClose={() => setExportRestriction('')}
-        />
-      )}
       {confirmation && (
         <ConfirmDialog
           title="결과물을 제출할까요?"
@@ -348,10 +326,33 @@ function SubmissionWorkspace({ mission, studentId }) {
 
 export default function StudentMissionSubmissionPage() {
   const { missionId } = useParams();
+  const access = useMissionSubmissionAccess(missionId);
   const studentId = useAuthStore(
     state => state.profile.userId || state.profile.username || state.name
   );
   const mission = studentMissions.find(item => item.id === missionId);
+  if (mission && !access.allowed)
+    return (
+      <>
+        <section
+          role="status"
+          className="rounded-2xl border border-border bg-surface px-5 py-16 text-center"
+        >
+          <p className="text-sm text-muted">{access.reason}</p>
+          <Link
+            to={getStudentMissionDestination(missionId, 'visualization').to}
+            className={`${secondaryButtonClass} mt-4`}
+          >
+            시각화 및 대시보드
+          </Link>
+        </section>
+        <StudentMissionActionBar
+          missionId={missionId}
+          current="submission"
+          previous="visualization"
+        />
+      </>
+    );
   return mission ? (
     <SubmissionWorkspace
       key={JSON.stringify([studentId, missionId])}

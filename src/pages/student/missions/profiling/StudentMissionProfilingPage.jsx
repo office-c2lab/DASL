@@ -14,13 +14,9 @@ import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import StudentMissionActionBar from '../../../../layout/StudentMissionActionBar';
-import { useAuthStore } from '../../../../stores/useAuthStore';
-import {
-  getSelectedDatasetIds,
-  useStudentMissionStore,
-} from '../../../../stores/useStudentMissionStore';
+import { useStudentMissionStore } from '../../../../stores/useStudentMissionStore';
 import { studentMissions } from '../shared/studentMissionData';
-import useMissionDatasets from '../../../../hooks/useMissionDatasets';
+import useMissionProfilingAccess from '../../../../hooks/useMissionProfilingAccess';
 import { getMissionDatasetKey, profilingChecks, runMissionProfiling } from './missionProfiling';
 import MissionProfilingResults from './MissionProfilingResults';
 import MissionProfilingGuideDialog from './MissionProfilingGuideDialog';
@@ -280,17 +276,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
 }
 
 function MissionProfiling({ mission }) {
-  const studentId = useAuthStore(
-    state => state.profile.userId || state.profile.username || state.name
-  );
-  const savedSelection = useStudentMissionStore(
-    state => state.datasetSelections[studentId]?.[mission.id]
-  );
-  const selectedIds = getSelectedDatasetIds(savedSelection);
-  const datasets = useMissionDatasets(mission.id).filter(dataset =>
-    selectedIds.includes(dataset.id)
-  );
-  const selected = datasets[0];
+  const { studentId, dataset: selected, reason } = useMissionProfilingAccess(mission.id);
   const basePath = `/student/missions/${encodeURIComponent(mission.id)}`;
 
   return (
@@ -312,7 +298,7 @@ function MissionProfiling({ mission }) {
             className="mx-auto mb-3 text-disabled"
             aria-hidden="true"
           />
-          <p className="text-sm text-muted">실습에 사용할 데이터셋을 먼저 선택해 주세요.</p>
+          <p className="text-sm text-muted">{reason}</p>
           <Link to={`${basePath}/dataset`} className={`${secondaryButtonClass} mt-4`}>
             데이터 선택으로 이동
           </Link>

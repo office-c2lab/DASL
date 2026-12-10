@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import ConfirmDialog from '../../../../components/dialogs/ConfirmDialog';
 import { isStudentGeneratedDataset } from './studentGeneratedDatasets';
@@ -30,11 +30,33 @@ function DatasetSelection({ mission }) {
   const [deleteId, setDeleteId] = useState(null);
   const datasets = useMissionDatasets(mission.id);
   const references = getMissionLinkageReferences(mission.id);
+  const provided = datasets.filter(dataset => !isStudentGeneratedDataset(dataset));
+  const generated = datasets.filter(isStudentGeneratedDataset);
   const selectedIds = getSelectedDatasetIds(savedSelection);
   const selected = datasets.filter(dataset => selectedIds.includes(dataset.id));
   const preview = [...datasets, ...references].find(dataset => dataset.id === previewId);
   const deleteTarget = datasets.find(dataset => dataset.id === deleteId);
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
+
+  function renderPracticeDataset(dataset) {
+    return (
+      <MissionDatasetSelectionCard
+        key={dataset.id}
+        dataset={dataset}
+        id={`dataset-${dataset.id}`}
+        name={`mission-dataset-${mission.id}`}
+        selected={selectedIds.includes(dataset.id)}
+        selectable={canPractice}
+        onSelect={() => selectDataset(studentId, mission.id, dataset.id)}
+        onPreview={() => setPreviewId(dataset.id)}
+        onDelete={
+          canPractice && isStudentGeneratedDataset(dataset) && dataset.ownerStudentId === studentId
+            ? () => setDeleteId(dataset.id)
+            : undefined
+        }
+      />
+    );
+  }
 
   return (
     <section aria-labelledby="dataset-selection-title" className="space-y-5">
@@ -43,39 +65,10 @@ function DatasetSelection({ mission }) {
       </h1>
       <fieldset className="min-w-0 space-y-3">
         <legend className="sr-only">실습에 사용할 데이터셋 선택</legend>
-        {datasets.map((dataset, index) => {
-          return (
-            <Fragment key={dataset.id}>
-              {!isStudentGeneratedDataset(dataset) && index === 0 && (
-                <p className="text-base font-semibold text-text">
-                  제공 데이터 · {datasets.filter(item => !isStudentGeneratedDataset(item)).length}개
-                </p>
-              )}
-              {isStudentGeneratedDataset(dataset) &&
-                !isStudentGeneratedDataset(datasets[index - 1]) && (
-                  <p className="mt-5 border-t border-border pt-4 text-xs text-muted">
-                    나의 생성 데이터셋 · {datasets.filter(isStudentGeneratedDataset).length}개
-                  </p>
-                )}
-              <MissionDatasetSelectionCard
-                dataset={dataset}
-                id={`dataset-${dataset.id}`}
-                name={`mission-dataset-${mission.id}`}
-                selected={selectedIds.includes(dataset.id)}
-                selectable={canPractice}
-                onSelect={() => selectDataset(studentId, mission.id, dataset.id)}
-                onPreview={() => setPreviewId(dataset.id)}
-                onDelete={
-                  canPractice &&
-                  isStudentGeneratedDataset(dataset) &&
-                  dataset.ownerStudentId === studentId
-                    ? () => setDeleteId(dataset.id)
-                    : undefined
-                }
-              />
-            </Fragment>
-          );
-        })}
+        {provided.length > 0 && (
+          <h2 className="text-base font-semibold text-text">제공 데이터 · {provided.length}개</h2>
+        )}
+        {provided.map(renderPracticeDataset)}
         {!datasets.length && (
           <div className="rounded-2xl border border-border bg-surface py-16 text-center text-sm text-muted">
             <Database size={28} className="mx-auto mb-3 text-disabled" aria-hidden="true" />
@@ -104,6 +97,15 @@ function DatasetSelection({ mission }) {
             />
           ))}
         </section>
+      )}
+      {generated.length > 0 && (
+        <fieldset className="min-w-0 space-y-3 border-t border-border pt-4">
+          <legend className="sr-only">나의 생성 데이터셋 선택</legend>
+          <h2 className="text-base font-semibold text-text">
+            나의 생성 데이터셋 · {generated.length}개
+          </h2>
+          {generated.map(renderPracticeDataset)}
+        </fieldset>
       )}
       <StudentMissionActionBar
         missionId={mission.id}

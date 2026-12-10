@@ -44,7 +44,7 @@ const references = Object.fromEntries(
       {
         id,
         missionId,
-        name: `${name} (연계용 샘플)`,
+        name: `${name} (연계용 데이터셋)`,
         origin: 'linkage-reference',
         active: true,
         dataUnit: 'aggregate',

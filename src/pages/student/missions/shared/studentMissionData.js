@@ -10,7 +10,6 @@ export const missionSteps = [
 
 // Preview missions until student mission APIs are connected.
 export const studentMissions = [
-  
   {
     id: 'chuncheon-population',
     category: '인구·사회',
@@ -18,7 +17,6 @@ export const studentMissions = [
     description: '지역별 인구 데이터를 활용하여 인구 변화 추이와 지역 간 격차를 분석하세요.',
     professor: '김OO 교수',
     datasetCount: 4,
-    dueDate: '2026-12-18',
     completedSteps: 2,
     totalSteps: missionSteps.length,
     status: 'inProgress',
@@ -30,7 +28,6 @@ export const studentMissions = [
     description: '인구·교통량·공공시설 데이터셋 3개를 연계하여 지역별 생활환경을 비교하세요.',
     professor: '이OO 교수',
     datasetCount: 3,
-    dueDate: '2026-12-24',
     completedSteps: 0,
     totalSteps: missionSteps.length,
     status: 'notStarted',
@@ -42,7 +39,6 @@ export const studentMissions = [
     description: '공공시설 데이터를 활용하여 지역별 시설 분포와 접근성을 비교하세요.',
     professor: '이OO 교수',
     datasetCount: 3,
-    dueDate: '2026-12-24',
     completedSteps: 0,
     totalSteps: missionSteps.length,
     status: 'notStarted',
@@ -54,7 +50,6 @@ export const studentMissions = [
     description: '교통안전 데이터를 기반으로 지역별 위험 요인과 주요 특성을 분석하세요.',
     professor: '김OO 교수',
     datasetCount: 5,
-    dueDate: '2026-12-24',
     completedSteps: 0,
     totalSteps: missionSteps.length,
     status: 'notStarted',
@@ -66,7 +61,6 @@ export const studentMissions = [
     description: '인구 구조와 복지시설 데이터를 연계하여 지역별 복지 수요를 분석하세요.',
     professor: '박OO 교수',
     datasetCount: 3,
-    dueDate: '2026-12-01',
     completedSteps: missionSteps.length,
     totalSteps: missionSteps.length,
     status: 'submitted',
@@ -78,7 +72,6 @@ export const studentMissions = [
     description: '지역별 소비 데이터를 비교하여 상권의 특성과 소비 패턴을 분석하세요.',
     professor: '이OO 교수',
     datasetCount: 3,
-    dueDate: '2026-11-27',
     completedSteps: missionSteps.length,
     totalSteps: missionSteps.length,
     status: 'reviewed',
@@ -96,10 +89,9 @@ export const studentMissions = [
     description: '생활폐기물 데이터를 활용하여 발생 추이와 지역별 특성을 비교하세요.',
     professor: '박OO 교수',
     datasetCount: 2,
-    dueDate: '2026-11-30',
     completedSteps: 1,
     totalSteps: missionSteps.length,
-    status: 'expired',
+    status: 'inProgress',
   },
 ];
 
@@ -143,17 +135,5 @@ export const missionStatuses = {
       description: '교수자의 검토 의견을 확인해 주세요.',
     },
     preparationMessage: '교수자 피드백 상세 화면은 준비 중입니다.',
-  },
-  expired: {
-    label: '기간 종료',
-    description: '제출하지 않은 상태로 실습 기간 종료',
-    className: 'text-muted',
-    badgeClassName: 'bg-border text-muted',
-    action: '미션 상세 보기',
-    notice: {
-      title: '제출 기간 종료',
-      description: '기한 내 제출된 결과물이 없습니다.',
-    },
-    preparationMessage: '미션 상세 화면은 준비 중입니다.',
   },
 };

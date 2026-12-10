@@ -1,7 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import StudentMissionActionBar from '../../../../layout/StudentMissionActionBar';
-import { getMissionDeadline } from '../shared/missionDeadline';
 import { missionStatuses } from '../shared/studentMissionData';
 import useStudentMissions from '../../../../hooks/useStudentMissions';
 import { getMissionOverview } from './studentMissionOverviewData';
@@ -70,7 +69,6 @@ export default function StudentMissionOverviewPage() {
   const status = missionStatuses[mission.status];
   const overview = getMissionOverview(mission);
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
-  const deadline = canPractice ? getMissionDeadline(mission.dueDate) : null;
 
   return (
     <section aria-labelledby="mission-overview-title" className="space-y-7 sm:space-y-8">
@@ -185,22 +183,9 @@ export default function StudentMissionOverviewPage() {
         </div>
 
         <aside aria-label="미션 요약" className="min-w-0 space-y-4 xl:sticky xl:top-8">
-          <section
-            aria-label="제출 마감 및 진행 현황"
-            className="rounded-2xl bg-primary p-5 text-surface"
-          >
-            <p className="text-xs font-medium text-surface/80">
-              {canPractice ? '제출 마감까지' : '실습 상태'}
-            </p>
-            <p
-              aria-label={deadline?.description}
-              className="mt-3 text-4xl font-bold tracking-tight tabular-nums"
-            >
-              {deadline ? deadline.label.replaceAll(' ', '') : status.label}
-            </p>
-            <p className="mt-2 text-sm text-surface/80">
-              <time dateTime={mission.dueDate}>{mission.dueDate.replaceAll('-', '.')}</time> 마감
-            </p>
+          <section aria-label="실습 진행 현황" className="rounded-2xl bg-primary p-5 text-surface">
+            <p className="text-xs font-medium text-surface/80">실습 상태</p>
+            <p className="mt-3 text-4xl font-bold tracking-tight">{status.label}</p>
             <div className="mt-5 border-t border-surface/25 pt-4">
               <div className="flex items-center justify-between gap-3 text-sm font-medium">
                 <span>진행도</span>
@@ -214,12 +199,6 @@ export default function StudentMissionOverviewPage() {
             title="미션 정보"
             rows={[
               ['담당 교수자', mission.professor],
-              [
-                '제출 기한',
-                <time key="due-date" dateTime={mission.dueDate}>
-                  {mission.dueDate.replaceAll('-', '.')}
-                </time>,
-              ],
               ['활용 데이터셋', `${datasets.length + references.length}개`],
               ['실습 단계', `총 ${mission.totalSteps}단계`],
             ]}

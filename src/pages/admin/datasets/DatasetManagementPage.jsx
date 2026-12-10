@@ -9,10 +9,10 @@ import FixedPaginationBar from '../../../components/pagination/FixedPaginationBa
 import useAdaptiveRowsPerPage from '../../../hooks/useAdaptiveRowsPerPage';
 import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import { datasetCategories, datasetTypes, filterDatasets, formatDatasetDate } from './datasetData';
-import DatasetDialog from './DatasetDialog';
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
 import { canManageDataset, canViewDataset, ownsDataset } from './datasetAccess';
 import { getDatasetInstitutions } from './datasetInstitutions';
+import { datasetPurposes, getDatasetPurpose } from './datasetPurpose';
 
 export default function DatasetManagementPage() {
   const { actor, basePath, isProfessor } = useDatasetAccess();
@@ -21,7 +21,6 @@ export default function DatasetManagementPage() {
   const restored = location.state?.datasetListState;
   const { containerRef, rowsPerPage, reserveHeight } = useAdaptiveRowsPerPage();
   const datasets = useDatasetsStore(state => state.datasets);
-  const addDataset = useDatasetsStore(state => state.addDataset);
   const toggleDataset = useDatasetsStore(state => state.toggleDataset);
   const [filters, setFilters] = useState({
     category: '',
@@ -34,8 +33,8 @@ export default function DatasetManagementPage() {
   const [query, setQuery] = useState(restored?.query ?? '');
   const [page, setPage] = useState(restored?.page ?? 1);
   const [scope, setScope] = useState(restored?.scope ?? 'all');
-  const [registrationOpen, setRegistrationOpen] = useState(false);
-  const listState = { datasetListState: { filters, searchInput, query, page, scope } };
+  const [purpose, setPurpose] = useState(restored?.purpose ?? 'all');
+  const listState = { datasetListState: { filters, searchInput, query, page, scope, purpose } };
   function rememberList() {
     navigate(location.pathname, { replace: true, state: listState });
   }
@@ -51,7 +50,11 @@ export default function DatasetManagementPage() {
       scope === 'all' ||
       (scope === 'public' ? dataset.scope === 'public' : ownsDataset(dataset, actor))
   );
-  const filtered = filterDatasets(visibleDatasets, { ...filters, query });
+  const filtered = filterDatasets(visibleDatasets, {
+    ...filters,
+    query,
+    purpose: purpose === 'all' ? '' : purpose,
+  });
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
   const currentPage = Math.min(page, totalPages);
   const rows = filtered.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage);
@@ -63,6 +66,7 @@ export default function DatasetManagementPage() {
 
   function reset() {
     setScope('all');
+    setPurpose('all');
     setFilters({ category: '', source: '', type: '', status: '' });
     setSearchInput('');
     setQuery('');
@@ -72,18 +76,16 @@ export default function DatasetManagementPage() {
   return (
     <section aria-label="데이터셋 관리" className="space-y-6">
       <ListFilterBar
-        categories={
-          isProfessor
-            ? [
-                { key: 'all', label: '전체' },
-                { key: 'public', label: '공용 데이터셋' },
-                { key: 'mine', label: '내 데이터셋' },
-              ]
-            : []
-        }
-        activeCategory={scope}
+        categories={[
+          { key: 'all', label: `전체 ${visibleDatasets.length}` },
+          ...Object.entries(datasetPurposes).map(([key, label]) => ({
+            key,
+            label: `${label} ${visibleDatasets.filter(dataset => getDatasetPurpose(dataset) === key).length}`,
+          })),
+        ]}
+        activeCategory={purpose}
         onCategoryChange={value => {
-          setScope(value);
+          setPurpose(value);
           setPage(1);
         }}
         value={searchInput}
@@ -96,9 +98,25 @@ export default function DatasetManagementPage() {
         searchLabel="데이터셋 검색"
         showSearchLabel={false}
         placeholder="이름, 출처, 등록자 검색"
-        onAdd={() => setRegistrationOpen(true)}
+        onAdd={() => {
+          rememberList();
+          navigate(`${basePath}/new`, { state: listState });
+        }}
         addLabel="데이터셋 등록"
         filters={[
+          ...(isProfessor
+            ? [
+                {
+                  key: 'scope',
+                  label: '소유 범위',
+                  all: '전체 범위',
+                  options: [
+                    { value: 'public', label: '공용 데이터셋' },
+                    { value: 'mine', label: '내 데이터셋' },
+                  ],
+                },
+              ]
+            : []),
           {
             key: 'category',
             label: '분야',
@@ -130,8 +148,13 @@ export default function DatasetManagementPage() {
           <CustomDropdown
             key={filter.key}
             ariaLabel={filter.label}
-            value={filters[filter.key]}
-            onChange={value => changeFilter(filter.key, value)}
+            value={filter.key === 'scope' ? (scope === 'all' ? '' : scope) : filters[filter.key]}
+            onChange={value => {
+              if (filter.key === 'scope') {
+                setScope(value || 'all');
+                setPage(1);
+              } else changeFilter(filter.key, value);
+            }}
             options={[{ value: '', label: filter.all }, ...filter.options]}
             className={
               filter.key === 'source' ? 'w-full shrink-0 sm:w-40' : 'w-full shrink-0 sm:w-28'
@@ -158,10 +181,10 @@ export default function DatasetManagementPage() {
           <span className="text-xs text-muted">페이지당 {rowsPerPage}개</span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-250 table-fixed text-left text-sm">
+          <table className="w-full min-w-300 table-fixed text-left text-sm">
             <caption className="sr-only">데이터셋 목록</caption>
             <colgroup>
-              {['27%', '9%', '18%', '10%', '13%', '9%', '14%'].map((width, index) => (
+              {['24%', '12%', '8%', '16%', '9%', '11%', '7%', '13%'].map((width, index) => (
                 <col key={index} style={{ width }} />
               ))}
             </colgroup>
@@ -169,6 +192,7 @@ export default function DatasetManagementPage() {
               <tr>
                 {[
                   '데이터셋 이름',
+                  '용도',
                   '분야',
                   '데이터 유형',
                   '파일 형식',
@@ -216,6 +240,9 @@ export default function DatasetManagementPage() {
                       {dataset.name}
                     </Link>
                   </td>
+                  <td className="px-5 py-2.5 text-xs text-muted">
+                    {datasetPurposes[getDatasetPurpose(dataset)]}
+                  </td>
                   <td className="px-5 py-2.5">{dataset.category}</td>
                   <td className="px-5 py-2.5">{dataset.type}</td>
                   <td className="px-5 py-2.5">{dataset.fileFormat || '미등록'}</td>
@@ -243,7 +270,7 @@ export default function DatasetManagementPage() {
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-muted">
+                  <td colSpan={8} className="py-16 text-center text-muted">
                     <Database size={28} className="mx-auto mb-3 text-disabled" aria-hidden="true" />
                     검색 조건에 맞는 데이터셋이 없습니다.
                   </td>
@@ -259,16 +286,6 @@ export default function DatasetManagementPage() {
         onPageChange={setPage}
         reserveHeight={reserveHeight}
       />
-      {registrationOpen && (
-        <DatasetDialog
-          onClose={() => setRegistrationOpen(false)}
-          onSave={dataset => {
-            addDataset(dataset);
-            reset();
-            if (isProfessor) setScope('mine');
-          }}
-        />
-      )}
     </section>
   );
 }

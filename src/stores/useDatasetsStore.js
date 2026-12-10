@@ -8,6 +8,7 @@ import {
 } from '../services/mockDataRepository';
 import { resolveInstitutionName } from '../pages/admin/datasets/datasetInstitutions';
 import { normalizeDatasetSecurity } from '../pages/admin/datasets/datasetSecurity';
+import { assertDatasetPurpose, getDatasetPurpose } from '../pages/admin/datasets/datasetPurpose';
 import {
   getDatasetScope,
   makeVersion,
@@ -30,6 +31,7 @@ export const useDatasetsStore = create((_, get) => {
   return {
     datasets: getMockDomain().datasets,
     addDataset: dataset => {
+      assertDatasetPurpose(getDatasetPurpose(dataset));
       const actor = getDatasetActor(useAuthStore.getState());
       if (!['admin', 'professor'].includes(actor.role) || !actor.account)
         throw new Error('로그인 정보를 확인해 주세요.');
@@ -55,6 +57,7 @@ export const useDatasetsStore = create((_, get) => {
           'name',
           'category',
           'type',
+          'purpose',
           'source',
           'sourceUrl',
           'description',
@@ -66,6 +69,7 @@ export const useDatasetsStore = create((_, get) => {
           .filter(key => Object.hasOwn(changes, key))
           .map(key => [key, changes[key]])
       );
+      if (Object.hasOwn(editable, 'purpose')) assertDatasetPurpose(editable.purpose);
       if (
         ['rawDownloadPolicy', 'resultUsePolicy', 'usageRestrictions'].some(key =>
           Object.hasOwn(changes, key)

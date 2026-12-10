@@ -763,7 +763,7 @@ test('lobby state follows the current student selection and preserves read-only 
   assert.equal(resolve('other-student').status, 'notStarted');
   assert.equal(resolve('other-student').resumeDestination, 'dataset');
   assert.equal(resolve('student', []).status, 'notStarted');
-  for (const status of ['submitted', 'reviewed', 'expired']) {
+  for (const status of ['submitted', 'reviewed']) {
     assert.equal(resolve('student', [dataset], status).status, status);
   }
   state.datasetSelections.student[mission.id] = [dataset.id];

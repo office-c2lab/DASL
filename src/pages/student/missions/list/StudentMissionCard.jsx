@@ -3,7 +3,6 @@ import { toast } from 'sonner';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
 import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import { missionStatuses } from '../shared/studentMissionData';
-import { getMissionDeadline } from '../shared/missionDeadline';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
 import { getMissionLinkageReferences } from '../linkage/missionLinkageReferences';
 
@@ -13,7 +12,6 @@ export default function StudentMissionCard({ mission, resultView = false }) {
   const status = missionStatuses[mission.status];
   const inProgress = mission.status === 'inProgress';
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
-  const deadline = canPractice ? getMissionDeadline(mission.dueDate) : null;
   const resultPath = getStudentMissionDestination(mission.id, 'result').to;
   const action = resultView ? '실습 결과 확인' : status.action;
 
@@ -51,17 +49,9 @@ export default function StudentMissionCard({ mission, resultView = false }) {
           </dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="shrink-0 text-muted">제출 기한</dt>
-          <dd className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-text">
-            <time dateTime={mission.dueDate}>{mission.dueDate.replaceAll('-', '.')}</time>
-            {deadline && (
-              <span
-                aria-label={deadline.description}
-                className={`whitespace-nowrap font-semibold tabular-nums ${deadline.days >= 0 ? 'text-primary' : 'text-muted'}`}
-              >
-                {deadline.label}
-              </span>
-            )}
+          <dt className="text-muted">진행도</dt>
+          <dd className="font-semibold text-primary tabular-nums">
+            {mission.completedSteps} / {mission.totalSteps}단계
           </dd>
         </div>
       </dl>
@@ -80,7 +70,7 @@ export default function StudentMissionCard({ mission, resultView = false }) {
               navigate(resultPath);
             } else if (mission.status === 'submitted' && mission.hasSubmission) {
               navigate(getStudentMissionDestination(mission.id, 'submission').to);
-            } else if (canPractice || mission.status === 'expired') {
+            } else if (canPractice) {
               navigate(
                 getStudentMissionDestination(
                   mission.id,

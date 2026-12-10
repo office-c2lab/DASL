@@ -14,6 +14,7 @@ import DatasetPreview from './DatasetPreview';
 import DatasetVersions from './DatasetVersions';
 import DatasetMissions from './DatasetMissions';
 import { datasetSecurityLabel, normalizeDatasetSecurity } from './datasetSecurity';
+import { datasetPurposes, getDatasetPurpose } from './datasetPurpose';
 
 const tabs = [
   { key: 'info', label: '기본 정보' },
@@ -65,6 +66,7 @@ export default function DatasetDetailPage() {
   const security = normalizeDatasetSecurity(dataset);
   const information = [
     ['데이터셋 이름', dataset.name],
+    ['데이터셋 용도', datasetPurposes[getDatasetPurpose(dataset)]],
     ['분야', dataset.category],
     ['데이터 유형', dataset.type],
     ['출처', dataset.source || '미등록'],
@@ -107,9 +109,9 @@ export default function DatasetDetailPage() {
           >
             <ArrowLeft size={20} aria-hidden="true" />
           </Link>
-          <div className="min-w-0">
+          <div className="flex min-h-10 min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="break-words text-xl font-semibold text-text">{dataset.name}</h1>
-            <p className="mt-1 break-all text-sm text-muted">
+            <p className="break-all text-sm text-muted">
               {current?.fileName || '파일 미등록'} · {version}
             </p>
           </div>

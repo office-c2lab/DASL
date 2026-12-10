@@ -20,8 +20,12 @@ import StudentManagementPage from '../pages/admin/users/student/StudentManagemen
 import ProfessorManagementPage from '../pages/admin/users/professor/ProfessorManagementPage';
 import DatasetManagementPage from '../pages/admin/datasets/DatasetManagementPage';
 import DatasetDetailPage from '../pages/admin/datasets/DatasetDetailPage';
+import DatasetRegistrationPage from '../pages/admin/datasets/DatasetRegistrationPage';
 import ProfessorDatasetManagementPage from '../pages/professor/datasets/ProfessorDatasetManagementPage';
 import ProfessorDatasetDetailPage from '../pages/professor/datasets/ProfessorDatasetDetailPage';
+import MissionManagementPage from '../pages/professor/missions/MissionManagementPage';
+import MissionRegistrationPage from '../pages/professor/missions/MissionRegistrationPage';
+import MissionDetailPage from '../pages/professor/missions/MissionDetailPage';
 import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
 import DataSecurityPolicyPage from '../pages/admin/system/security-policy/DataSecurityPolicyPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
@@ -44,6 +48,7 @@ const managementPages = {
   '/admin/users/professors': <ProfessorManagementPage />,
   '/admin/datasets': <DatasetManagementPage />,
   '/professor/datasets': <ProfessorDatasetManagementPage />,
+  '/professor/missions': <MissionManagementPage />,
   '/admin/system/backup': <BackupManagementPage />,
   '/admin/system/data-security-policy': <DataSecurityPolicyPage />,
   '/admin/system/logs': <SystemLogPage />,
@@ -118,9 +123,17 @@ function createRoleRoutes(role, LoginPage) {
             : []),
           ...(['admin', 'professor'].includes(role)
             ? [
-                { path: 'datasets/new', element: <Navigate to={`/${role}/datasets`} replace /> },
+                { path: 'datasets/new', element: <DatasetRegistrationPage /> },
                 ...(role === 'professor'
                   ? [
+                      {
+                        path: 'missions/new',
+                        element: <MissionRegistrationPage />,
+                      },
+                      {
+                        path: 'missions/:missionId',
+                        element: <MissionDetailPage />,
+                      },
                       {
                         path: 'datasets/profiling',
                         element: <Navigate to="/professor/datasets" replace />,

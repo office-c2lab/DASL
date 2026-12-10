@@ -9,7 +9,6 @@ import { getMissionListSection } from '../shared/missionProgress';
 
 const sortOptions = [
   { value: 'default', label: '기본순' },
-  { value: 'deadline', label: '제출 기한순' },
   { value: 'title', label: '미션 이름순' },
 ];
 
@@ -44,7 +43,6 @@ export default function StudentMissionList({ completed = false }) {
     setSearchInput('');
     setQuery('');
   }
-  if (sort === 'deadline') missions.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   if (sort === 'title') missions.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
 
   return (

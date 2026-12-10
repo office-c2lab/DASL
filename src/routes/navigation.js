@@ -19,14 +19,7 @@ export const roleNavigation = {
   professor: [
     { to: '/professor/home', label: '홈 대시보드', icon: House },
     { to: '/professor/datasets', label: '데이터셋 관리', icon: Database, end: false },
-    {
-      label: '미션 관리',
-      icon: BookOpen,
-      children: [
-        { to: '/professor/missions', label: '미션 목록' },
-        { to: '/professor/missions/new', label: '미션 등록' },
-      ],
-    },
+    { to: '/professor/missions', label: '미션 관리', icon: BookOpen, end: false },
     { to: '/professor/students', label: '학생 실습 현황', icon: GraduationCap },
     { to: '/professor/feedback', label: '결과 검토 및 피드백', icon: MessageSquare },
     { to: '/professor/results', label: '실습 결과 관리', icon: ClipboardCheck },

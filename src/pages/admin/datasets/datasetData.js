@@ -1,6 +1,7 @@
 import { mockDatasets } from '../../../mocks/mockData';
 import { institutionKey } from './datasetInstitutions';
 import { normalizeDatasetSecurity } from './datasetSecurity';
+import { getDatasetPurpose } from './datasetPurpose';
 
 export const datasetCategories = ['인구', '교통', '보건', '환경', '경제', '기타'];
 export const datasetTypes = ['공공', '합성', '반출 승인 집계 데이터'];
@@ -17,11 +18,12 @@ export const initialDatasets = mockDatasets;
 
 export function filterDatasets(
   datasets,
-  { category = '', source = '', type = '', status = '', query = '' }
+  { category = '', source = '', type = '', status = '', purpose = '', query = '' }
 ) {
   const keyword = query.trim().toLocaleLowerCase('ko-KR');
   return datasets.filter(
     dataset =>
+      (!purpose || getDatasetPurpose(dataset) === purpose) &&
       (!category || dataset.category === category) &&
       (!source || institutionKey(dataset.source) === institutionKey(source)) &&
       (!type || dataset.type === type) &&
@@ -54,6 +56,7 @@ export function normalizeDataset(dataset) {
   return {
     ...dataset,
     ...normalizeDatasetSecurity(dataset),
+    purpose: getDatasetPurpose(dataset),
     type: dataset.type === '승인 집계' ? '반출 승인 집계 데이터' : dataset.type,
     sourceUrl: dataset.sourceUrl ?? '',
     description: dataset.description ?? '',

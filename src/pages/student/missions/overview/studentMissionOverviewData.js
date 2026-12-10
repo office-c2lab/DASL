@@ -1,4 +1,4 @@
-import { studentMissionInstructions } from './studentMissionInstructions';
+import { studentMissionInstructions } from './studentMissionInstructions.js';
 
 const missionContexts = {
   'regional-living-linkage': {

@@ -114,7 +114,7 @@ test('active missions and completed results form disjoint lists, including newly
   );
   assert.equal(
     active.some(mission => mission.status === 'expired'),
-    true
+    false
   );
   assert.equal(isCompletedMission({ status: 'notStarted' }), false);
   assert.equal(isCompletedMission({ status: 'inProgress' }), false);
@@ -140,4 +140,14 @@ test('reviewed missions appear only in professor feedback while submitted result
     getStudentMissionDestination(reviewed.id, 'result').to,
     `/student/missions/${reviewed.id}/submission?view=result`
   );
+});
+
+test('missions have no submission deadlines and formerly expired work remains available', () => {
+  assert.ok(studentMissions.every(mission => !Object.hasOwn(mission, 'dueDate')));
+  const mission = studentMissions.find(item => item.id === 'living-environment');
+  const available = getMissionPracticeState(mission, 'student', [], {});
+  assert.equal(available.status, 'notStarted');
+  assert.equal(available.resumeDestination, 'dataset');
+  assert.equal(getMissionListSection(available), 'missions');
+  assert.equal(isCompletedMission(available), false);
 });

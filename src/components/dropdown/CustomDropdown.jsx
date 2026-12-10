@@ -25,6 +25,7 @@ export default function CustomDropdown({
   className = '',
   menuClassName = '',
   floating = true,
+  multiple = false,
 }) {
   const dropdownId = useId();
   const rootRef = useRef(null);
@@ -33,9 +34,37 @@ export default function CustomDropdown({
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
-  const normalizedOptions = useMemo(() => options.map(normalizeOption), [options]);
-  const selectedIndex = normalizedOptions.findIndex(option => option.value === value);
+  const normalizedOptions = useMemo(() => {
+    const normalized = options.map(normalizeOption);
+    return multiple
+      ? [
+          {
+            value: '__select_all_action__',
+            label: '전체 선택',
+            selectAll: true,
+            disabled: !normalized.some(option => !option.disabled),
+          },
+          ...normalized,
+        ]
+      : normalized;
+  }, [options, multiple]);
+  const selectedValues = multiple && Array.isArray(value) ? value : [];
+  const selectableValues = normalizedOptions
+    .filter(option => !option.selectAll && !option.disabled)
+    .map(option => option.value);
+  const allSelected =
+    selectableValues.length > 0 && selectableValues.every(item => selectedValues.includes(item));
+  const selectedIndex = normalizedOptions.findIndex(
+    option =>
+      !option.selectAll &&
+      (multiple ? selectedValues.includes(option.value) : option.value === value)
+  );
   const selectedOption = normalizedOptions[selectedIndex];
+  const selectedOptions = multiple
+    ? selectedValues
+        .map(item => normalizedOptions.find(option => !option.selectAll && option.value === item))
+        .filter(Boolean)
+    : [];
 
   useLayoutEffect(() => {
     if (!isOpen || !floating) return undefined;
@@ -141,6 +170,26 @@ export default function CustomDropdown({
 
   const selectOption = option => {
     if (option.disabled) return;
+    if (multiple) {
+      if (option.selectAll) {
+        onChange(
+          allSelected
+            ? selectedValues.filter(item => !selectableValues.includes(item))
+            : [...new Set([...selectedValues, ...selectableValues])],
+          option
+        );
+        triggerRef.current?.focus();
+        return;
+      }
+      onChange(
+        selectedValues.includes(option.value)
+          ? selectedValues.filter(item => item !== option.value)
+          : [...selectedValues, option.value],
+        option
+      );
+      triggerRef.current?.focus();
+      return;
+    }
     onChange(option.value, option);
     closeDropdown();
   };
@@ -221,8 +270,14 @@ export default function CustomDropdown({
         aria-controls={isOpen ? `${dropdownId}-listbox` : undefined}
       >
         <span className="min-w-0 flex-1 truncate">
-          {selectedLabel ?? selectedOption?.label ?? placeholder}
+          {selectedLabel ??
+            (multiple
+              ? selectedOptions.map(option => option.label).join(', ') || placeholder
+              : (selectedOption?.label ?? placeholder))}
         </span>
+        {multiple && selectedOptions.length > 0 && (
+          <span className="shrink-0 text-xs text-primary">{selectedOptions.length}개</span>
+        )}
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-disabled transition-transform duration-200 ${
             isOpen ? 'rotate-180' : ''
@@ -238,15 +293,24 @@ export default function CustomDropdown({
           popover={floating ? 'manual' : undefined}
           id={`${dropdownId}-listbox`}
           role="listbox"
+          aria-multiselectable={multiple || undefined}
           aria-label={ariaLabel}
           className={`${floating ? 'fixed m-0' : 'absolute mt-1 w-max min-w-full max-w-[calc(100dvw-1rem)]'} z-50 max-h-60 overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface p-1 shadow-lg shadow-navy/10 ${menuClassName}`.trim()}
         >
           {normalizedOptions.map((option, index) => {
-            const isSelected = option.value === value;
+            const isSelected = option.selectAll
+              ? allSelected
+              : multiple
+                ? selectedValues.includes(option.value)
+                : option.value === value;
             const isHighlighted = index === highlightedIndex;
 
             return (
-              <li key={`${option.value}-${index}`} role="none">
+              <li
+                key={`${option.value}-${index}`}
+                role="none"
+                className={option.selectAll ? 'mb-1 border-b border-border pb-1' : undefined}
+              >
                 <button
                   type="button"
                   id={`${dropdownId}-option-${index}`}
@@ -255,6 +319,7 @@ export default function CustomDropdown({
                   aria-selected={isSelected}
                   disabled={option.disabled}
                   onMouseEnter={() => setHighlightedIndex(index)}
+                  onMouseDown={multiple ? event => event.preventDefault() : undefined}
                   onClick={() => selectOption(option)}
                   className={`flex min-h-9 cursor-pointer w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                     isSelected

@@ -8,6 +8,7 @@ import { useAuthStore } from '../../../../stores/useAuthStore';
 import { useStudentAnalysisStore } from '../../../../stores/useStudentAnalysisStore';
 import { studentMissions } from '../shared/studentMissionData';
 import MissionDashboardEditor from './MissionDashboardEditor';
+import { getCompletedAnalysisRuns } from '../analysis/missionAnalysisResultsList';
 
 export default function StudentMissionVisualizationPage() {
   const { missionId } = useParams();
@@ -18,6 +19,7 @@ export default function StudentMissionVisualizationPage() {
   );
   const key = JSON.stringify([studentId, missionId]);
   const history = useStudentAnalysisStore(state => state.runs[key]);
+  const completion = useStudentAnalysisStore(state => state.completions[key]);
   const mission = studentMissions.find(item => item.id === missionId);
   const readOnly = !['notStarted', 'inProgress'].includes(mission?.status);
   return (
@@ -32,7 +34,7 @@ export default function StudentMissionVisualizationPage() {
             studentId={studentId}
             mission={mission}
             run={access.run}
-            history={history ?? []}
+            history={getCompletedAnalysisRuns(history, completion)}
             readOnly={readOnly}
           />
         ) : (

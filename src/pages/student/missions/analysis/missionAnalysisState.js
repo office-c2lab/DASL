@@ -2,6 +2,7 @@ import { LINKAGE_PRIVACY_VERSION } from '../linkage/missionLinkagePrivacy.js';
 import { getLinkageDatasetReadiness } from '../linkage/missionLinkage.js';
 import { getAnalysisNumericColumns, getAnalysisResultTable } from './missionAnalysisResultData.js';
 import { getOutlierSettings } from './missionOutlierAnalysis.js';
+import { analysisGroupColumns } from './missionAnalysisConditions.js';
 
 export function analysisWorkspaceMatchesRun(workspace, run) {
   if (
@@ -18,7 +19,8 @@ export function analysisWorkspaceMatchesRun(workspace, run) {
   return (
     type === (run.analysisType ?? 'basic') &&
     (workspace.dimension ?? '') === (run.dimension ?? '') &&
-    (workspace.groupBy ?? '') === (run.groupBy ?? '') &&
+    JSON.stringify(analysisGroupColumns(workspace.groupBy)) ===
+      JSON.stringify(analysisGroupColumns(run.groupBy)) &&
     JSON.stringify(workspace.columns ?? []) === JSON.stringify(run.columns ?? []) &&
     JSON.stringify(workspace.aggregations ?? []) === JSON.stringify(run.aggregations ?? []) &&
     JSON.stringify(workspace.filters ?? []) === JSON.stringify(run.filters ?? []) &&

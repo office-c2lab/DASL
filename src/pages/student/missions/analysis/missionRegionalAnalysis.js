@@ -40,6 +40,43 @@ export const getRegionalColumnOptions = target =>
   });
 
 export function addRegionalGaps(result) {
+  const groupColumns = result.groupColumns ?? [result.columns[0]];
+  if (groupColumns.length > 1) {
+    const groups = new Map();
+    for (const row of result.rows) {
+      const values = row.slice(1, groupColumns.length);
+      const token = JSON.stringify(values);
+      if (!groups.has(token)) groups.set(token, { values, rows: [] });
+      groups.get(token).rows.push([row[0], ...row.slice(groupColumns.length)]);
+    }
+    const metricColumns = result.columns.slice(groupColumns.length);
+    const empty = addRegionalGaps({ columns: [groupColumns[0], ...metricColumns], rows: [] });
+    const compared = [...groups.values()].map(group => ({
+      ...group,
+      result: addRegionalGaps({ columns: [groupColumns[0], ...metricColumns], rows: group.rows }),
+    }));
+    return {
+      ...result,
+      columns: [...groupColumns, ...empty.columns.slice(1)],
+      rows: compared
+        .flatMap(group => group.result.rows.map(row => [row[0], ...group.values, ...row.slice(1)]))
+        .slice(0, 1000),
+      truncated: result.truncated || result.rows.length > 1000,
+      regionalGaps: {
+        basis: 'mean-of-regional-aggregates',
+        totalRegions: new Set(result.rows.map(row => JSON.stringify(row[0]))).size,
+        metrics: compared.flatMap(group =>
+          group.result.regionalGaps.metrics.map(metric => ({
+            ...metric,
+            column: `${metric.column} · ${groupColumns
+              .slice(1)
+              .map((column, index) => `${column}: ${profilingText(group.values[index]) || '빈 값'}`)
+              .join(' · ')}`,
+          }))
+        ),
+      },
+    };
+  }
   const names = new Set(result.columns);
   const unique = name => {
     let value = name,

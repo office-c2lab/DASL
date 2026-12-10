@@ -263,7 +263,7 @@ export default function MissionAnalysisHistory({
         </table>
         {!rows.length && (
           <p className="py-12 text-center text-sm text-muted">
-            {history.length ? '검색 결과가 없습니다.' : '저장된 분석 결과가 없습니다.'}
+            {history.length ? '검색 결과가 없습니다.' : '분석 완료한 결과가 없습니다.'}
           </p>
         )}
       </div>

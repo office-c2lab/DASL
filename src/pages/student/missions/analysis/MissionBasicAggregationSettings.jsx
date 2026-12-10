@@ -1,9 +1,11 @@
 import { Plus, X } from 'lucide-react';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
+import MissionAnalysisColumnPicker from './MissionAnalysisColumnPicker';
 import {
   analysisColumns,
   analysisMetricOptions,
   analysisMetricName,
+  analysisGroupColumns,
 } from './missionAnalysisConditions';
 
 const emptyMetric = { id: 'initial', column: '', fn: '', name: '' };
@@ -16,6 +18,8 @@ export default function MissionBasicAggregationSettings({
   disabled,
   basisLabel = '분석 기준',
   basisOptions,
+  additionalGroups,
+  onAdditionalGroups,
 }) {
   const metrics = aggregations.length ? aggregations : [emptyMetric];
   function patch(id, change) {
@@ -46,20 +50,41 @@ export default function MissionBasicAggregationSettings({
       </div>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-2">
-          <p className="text-sm text-muted">{basisLabel}</p>
-          <CustomDropdown
-            ariaLabel={basisLabel}
-            value={groupBy}
-            options={
-              basisOptions ?? [
-                { value: '', label: '전체 데이터' },
-                ...analysisColumns(target).map(column => ({ value: column, label: column })),
-              ]
-            }
-            placeholder="기준 컬럼 선택"
-            onChange={onGroupBy}
-            disabled={disabled}
-          />
+          {basisOptions && <p className="text-sm text-muted">{basisLabel}</p>}
+          {!basisOptions ? (
+            <MissionAnalysisColumnPicker
+              label={basisLabel}
+              options={analysisColumns(target)}
+              value={analysisGroupColumns(groupBy)}
+              onChange={onGroupBy}
+              disabled={disabled}
+              emptyHint="선택하지 않으면 전체 데이터를 집계합니다."
+            />
+          ) : (
+            <CustomDropdown
+              ariaLabel={basisLabel}
+              value={groupBy}
+              options={
+                basisOptions ?? [
+                  { value: '', label: '전체 데이터' },
+                  ...analysisColumns(target).map(column => ({ value: column, label: column })),
+                ]
+              }
+              placeholder="기준 컬럼 선택"
+              onChange={onGroupBy}
+              disabled={disabled}
+            />
+          )}
+          {basisOptions && (
+            <MissionAnalysisColumnPicker
+              label="추가 그룹 기준"
+              options={analysisColumns(target).filter(column => column !== groupBy)}
+              value={analysisGroupColumns(additionalGroups)}
+              onChange={onAdditionalGroups}
+              disabled={disabled}
+              emptyHint="필요한 경우 그룹 기준을 추가하세요."
+            />
+          )}
         </div>
         <div className="min-w-0 space-y-2">
           <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1rem] gap-3 text-sm text-muted sm:grid">

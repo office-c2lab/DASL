@@ -3,6 +3,7 @@ import {
   profilingText,
 } from '../../../../services/profiling/profilingTypes.js';
 import { SUPPRESSED_LINKAGE_CELL } from '../linkage/missionLinkagePrivacy.js';
+import { analysisGroupColumns } from './missionAnalysisConditions.js';
 
 export const MAX_ANALYSIS_CHART_POINTS = 200;
 export const analysisChartTypes = [
@@ -74,6 +75,7 @@ export function getAnalysisResultTable(run) {
 }
 export function getAnalysisNumericColumns(table) {
   return table.columns.flatMap((column, index) => {
+    if (table.groupColumns?.includes(column)) return [];
     const values = table.rows
       .map(row => row[index])
       .filter(value => value !== SUPPRESSED_LINKAGE_CELL && profilingText(value) !== '');
@@ -88,7 +90,7 @@ export function getAnalysisDefaultAxes(run) {
   const dimension =
     run.method !== 'sql' &&
     (['distribution', 'trend', 'regional', 'outlier'].includes(run.analysisType) ||
-      run.groupBy ||
+      analysisGroupColumns(run.groupBy).length ||
       Array.isArray(run.result));
   const x = dimension
     ? '0'
@@ -100,7 +102,13 @@ export function getAnalysisDefaultAxes(run) {
   const xColumn = x === '-1' ? 'row' : x;
   return {
     xColumn,
-    yColumn: numeric.find(option => option.value !== xColumn)?.value ?? numeric[0]?.value ?? '',
+    yColumn:
+      numeric.find(
+        option => option.value !== xColumn && !(table.groupColumns ?? []).includes(option.label)
+      )?.value ??
+      numeric.find(option => option.value !== xColumn)?.value ??
+      numeric[0]?.value ??
+      '',
   };
 }
 export function getAnalysisChartSeries(run, axes = getAnalysisDefaultAxes(run)) {
@@ -112,7 +120,12 @@ export function getAnalysisChartSeries(run, axes = getAnalysisDefaultAxes(run)) 
       label:
         axes.xColumn === 'row'
           ? String(index + 1)
-          : profilingText(row[Number(axes.xColumn)]) || '빈 값',
+          : table.groupColumns?.length > 1 &&
+              table.groupColumns.includes(table.columns[Number(axes.xColumn)])
+            ? table.groupColumns
+                .map(column => profilingText(row[table.columns.indexOf(column)]) || '빈 값')
+                .join(' · ')
+            : profilingText(row[Number(axes.xColumn)]) || '빈 값',
       value:
         row[Number(axes.yColumn)] === SUPPRESSED_LINKAGE_CELL
           ? null

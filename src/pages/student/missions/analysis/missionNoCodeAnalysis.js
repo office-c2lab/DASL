@@ -3,6 +3,7 @@ import { MAX_ANALYSIS_CHART_POINTS } from './missionAnalysisResultData.js';
 import { runOutlierAnalysis } from './missionOutlierAnalysis.js';
 import {
   applyAnalysisFilters,
+  analysisGrouping,
   runAnalysisAggregations,
   validateAnalysisMetricSettings,
 } from './missionAnalysisConditions.js';
@@ -23,7 +24,7 @@ export const noCodeAnalysisTypes = [
     id: 'query',
     label: '데이터 조회',
     description: '데이터 조회 및 조건별 추출',
-    help: '선택한 데이터셋의 분석 가능한 전체 컬럼과 행을 최대 1,000행까지 조회합니다.',
+    help: '조회할 컬럼을 여러 개 선택하여 최대 1,000행까지 조회합니다.',
   },
   {
     id: 'basic',
@@ -69,13 +70,22 @@ export const noCodeColumns = target =>
     column => !getLinkageColumnRestriction(target.source, column)
   );
 const isPresent = value => value !== SUPPRESSED_LINKAGE_CELL && profilingText(value) !== '';
-export function getNoCodeQueryColumns(target) {
+export function getNoCodeQueryColumns(target, selectedColumns) {
   if (!target?.source) throw new Error('분석 대상 데이터셋을 선택해 주세요.');
   if (target.kind === 'preprocessed' && isPersonalLinkageInput(target.source))
     throw new Error('개인 단위 데이터는 집계한 연계 데이터셋을 선택해 조회해 주세요.');
   const columns = noCodeColumns(target);
   if (!columns.length)
     throw new Error('조회할 수 있는 컬럼이 없습니다. 컬럼 역할과 보안 분류를 확인해 주세요.');
+  if (selectedColumns !== undefined) {
+    if (!selectedColumns.length) throw new Error('조회할 컬럼을 하나 이상 선택해 주세요.');
+    if (
+      new Set(selectedColumns).size !== selectedColumns.length ||
+      selectedColumns.some(column => !columns.includes(column))
+    )
+      throw new Error('조회할 수 있는 컬럼을 중복 없이 선택해 주세요.');
+    return selectedColumns;
+  }
   return columns;
 }
 function output(columns, rows) {
@@ -86,7 +96,7 @@ export function runMissionNoCodeAnalysis(
   target,
   {
     type = 'basic',
-    columns = [],
+    columns,
     dimension = '',
     groupBy = '',
     aggregations,
@@ -105,7 +115,7 @@ export function runMissionNoCodeAnalysis(
     filters
   );
   if (type === 'query') {
-    const selected = getNoCodeQueryColumns(target);
+    const selected = getNoCodeQueryColumns(target, columns);
     const indices = selected.map(column => target.source.columns.indexOf(column));
     return {
       columns: [...selected],
@@ -123,7 +133,7 @@ export function runMissionNoCodeAnalysis(
   if (!noCodeAnalysisTypes.some(item => item.id === type))
     throw new Error('분석 유형을 선택해 주세요.');
   if (type === 'basic')
-    return runMissionAnalysis(target, columns).map(stat => {
+    return runMissionAnalysis(target, columns ?? []).map(stat => {
       const index = target.source.columns.indexOf(stat.column);
       const values = target.source.rows
         .map(row => row[index])
@@ -144,19 +154,28 @@ export function runMissionNoCodeAnalysis(
     throw new Error('개인 단위 데이터는 집계한 연계 데이터셋을 선택해 분석해 주세요.');
   if (['trend', 'regional'].includes(type) && aggregations) {
     validateAnalysisMetricSettings(target, type, groupBy, dimension, aggregations);
-    const result = runAnalysisAggregations(target, dimension, aggregations, {
-      maxRows: type === 'regional' ? Infinity : 1000,
-    });
+    const result = runAnalysisAggregations(
+      target,
+      analysisGrouping(type, groupBy, dimension),
+      aggregations,
+      {
+        maxRows: type === 'regional' ? Infinity : 1000,
+      }
+    );
     if (type === 'trend')
       result.rows.sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'ko', { numeric: true }));
     else
       result.rows.sort((a, b) =>
-        typeof a[1] === 'number' && typeof b[1] === 'number' ? b[1] - a[1] : 0
+        typeof a[result.groupColumns?.length ?? 1] === 'number' &&
+        typeof b[result.groupColumns?.length ?? 1] === 'number'
+          ? b[result.groupColumns?.length ?? 1] - a[result.groupColumns?.length ?? 1]
+          : 0
       );
     return type === 'regional' ? addRegionalGaps(result) : result;
   }
   const count = type === 'correlation' ? 2 : 1;
   if (
+    !columns ||
     columns.length !== count ||
     new Set(columns).size !== count ||
     columns.some(column => !(type === 'distribution' ? allowed : numeric).includes(column))

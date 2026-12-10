@@ -106,10 +106,21 @@ export const useStudentAnalysisStore = create(
           !getAnalysisRunReadiness(run).allowed
         )
           return false;
+        const completedAt = run.completedAt || new Date().toISOString();
         set({
+          runs: {
+            ...state.runs,
+            [key]: state.runs[key].map(item =>
+              item.id === runId
+                ? { ...item, completedAt }
+                : item.id === state.completions[key]?.runId && !item.completedAt
+                  ? { ...item, completedAt: state.completions[key].completedAt || completedAt }
+                  : item
+            ),
+          },
           completions: {
             ...state.completions,
-            [key]: { runId, completedAt: new Date().toISOString() },
+            [key]: { runId, completedAt },
           },
         });
         return true;
@@ -118,9 +129,11 @@ export const useStudentAnalysisStore = create(
         set(state => ({
           workspaces: { ...state.workspaces, [key]: { ...state.workspaces[key], ...patch } },
         })),
-      saveRun: (key, run, { activate = true } = {}) =>
+      saveRun: (key, run, { activate = true } = {}) => {
+        const draftRun = structuredClone(run);
+        delete draftRun.completedAt;
         set(state => ({
-          runs: { ...state.runs, [key]: [...(state.runs[key] ?? []), structuredClone(run)] },
+          runs: { ...state.runs, [key]: [...(state.runs[key] ?? []), draftRun] },
           workspaces: activate
             ? {
                 ...state.workspaces,
@@ -132,7 +145,8 @@ export const useStudentAnalysisStore = create(
                 },
               }
             : state.workspaces,
-        })),
+        }));
+      },
     }),
     { name: 'dasl.studentMissionAnalysis', storage: createJSONStorage(() => sessionStorage) }
   )

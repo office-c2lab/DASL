@@ -24,6 +24,11 @@ export const analysisPeriodColumns = target =>
       /연도|년도|년월|날짜|일자|일시|year|date|month/i.test(column) ||
       analysisColumnType(target.source, column) === 'date'
   );
+export const analysisGroupColumns = groupBy =>
+  Array.isArray(groupBy) ? groupBy : groupBy ? [groupBy] : [];
+export const analysisGrouping = (type, groupBy, dimension) =>
+  type === 'basic' ? analysisGroupColumns(groupBy) : [dimension, ...analysisGroupColumns(groupBy)];
+
 export function validateAnalysisMetricSettings(target, type, groupBy, dimension, metrics) {
   if (type !== 'basic' && !analysisColumns(target).includes(dimension))
     throw new Error('분석 기준 컬럼을 선택해 주세요.');
@@ -33,7 +38,7 @@ export function validateAnalysisMetricSettings(target, type, groupBy, dimension,
     const reason = getRegionalColumnError(target.source, dimension);
     if (reason) throw new Error(reason);
   }
-  validateAnalysisAggregations(target, type === 'basic' ? groupBy : dimension, metrics);
+  validateAnalysisAggregations(target, analysisGrouping(type, groupBy, dimension), metrics);
 }
 export const analysisFilterOptions = (source, column) => [
   { value: 'eq', label: '같음 (=)' },
@@ -152,10 +157,14 @@ export function analysisMetricName(metric) {
 }
 export function validateAnalysisAggregations(target, groupBy, metrics) {
   const allowed = analysisColumns(target);
-  if (groupBy && !allowed.includes(groupBy)) throw new Error('그룹 기준 컬럼을 선택해 주세요.');
+  const groups = analysisGroupColumns(groupBy);
+  if (groups.some(column => !allowed.includes(column)))
+    throw new Error('그룹 기준 컬럼을 선택해 주세요.');
+  if (new Set(groups).size !== groups.length)
+    throw new Error('그룹 기준 컬럼은 중복해서 선택할 수 없습니다.');
   if (!metrics.length) throw new Error('집계 조건을 추가해 주세요.');
   const names = metrics.map(metric => metric.name?.trim() || analysisMetricName(metric));
-  if (new Set(names).size !== names.length || names.includes(groupBy))
+  if (new Set(names).size !== names.length || groups.some(column => names.includes(column)))
     throw new Error('결과 이름은 그룹 기준과 다른 고유한 이름으로 입력해 주세요.');
   metrics.forEach(metric => {
     if (metric.column !== '*' && !allowed.includes(metric.column))
@@ -171,22 +180,27 @@ export function validateAnalysisAggregations(target, groupBy, metrics) {
 export function runAnalysisAggregations(target, groupBy, metrics, { maxRows = 1000 } = {}) {
   validateAnalysisAggregations(target, groupBy, metrics);
   const { source } = target;
-  const groupIndex = source.columns.indexOf(groupBy);
-  const groups = new Map(groupBy ? [] : [['all', { key: null, rows: [] }]]);
+  const groupColumns = analysisGroupColumns(groupBy);
+  const groupIndices = groupColumns.map(column => source.columns.indexOf(column));
+  const groups = new Map(groupColumns.length ? [] : [['all', { keys: [], rows: [] }]]);
   for (const row of source.rows) {
-    const value = groupBy ? row[groupIndex] : null;
-    if (value === SUPPRESSED_LINKAGE_CELL) continue;
-    const key = groupBy
+    const values = groupIndices.map(index => row[index]);
+    if (values.includes(SUPPRESSED_LINKAGE_CELL)) continue;
+    const key = groupColumns.length
       ? JSON.stringify(
-          present(value) ? comparable(value, analysisColumnType(source, groupBy)) : null
+          values.map((value, index) =>
+            present(value)
+              ? comparable(value, analysisColumnType(source, groupColumns[index]))
+              : null
+          )
         )
       : 'all';
-    if (!groups.has(key)) groups.set(key, { key: value, rows: [] });
+    if (!groups.has(key)) groups.set(key, { keys: values, rows: [] });
     groups.get(key).rows.push(row);
   }
   const personal = target.kind === 'preprocessed' && isPersonalLinkageInput(source);
   const rows = [...groups.values()].map(group => [
-    ...(groupBy ? [group.key ?? ''] : []),
+    ...group.keys.map(value => value ?? ''),
     ...metrics.map(metric => {
       const index = source.columns.indexOf(metric.column);
       const raw =
@@ -220,9 +234,10 @@ export function runAnalysisAggregations(target, groupBy, metrics, { maxRows = 10
   ]);
   return {
     columns: [
-      ...(groupBy ? [groupBy] : []),
+      ...groupColumns,
       ...metrics.map(metric => metric.name?.trim() || analysisMetricName(metric)),
     ],
+    ...(groupColumns.length > 1 ? { groupColumns } : {}),
     rows: rows.slice(0, maxRows),
     truncated: rows.length > maxRows,
   };

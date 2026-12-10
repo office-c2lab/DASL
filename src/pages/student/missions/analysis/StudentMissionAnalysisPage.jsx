@@ -12,8 +12,13 @@ import {
 import {
   validateAnalysisFilters,
   validateAnalysisMetricSettings,
+  analysisGroupColumns,
 } from './missionAnalysisConditions';
-import { getNoCodeQueryColumns, runMissionNoCodeAnalysis } from './missionNoCodeAnalysis';
+import {
+  getNoCodeQueryColumns,
+  noCodeColumns,
+  runMissionNoCodeAnalysis,
+} from './missionNoCodeAnalysis';
 import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorkspace';
 import MissionAiAssistantButton from '../shared/MissionAiAssistantButton';
 import { useEffect, useRef, useState } from 'react';
@@ -43,7 +48,7 @@ import { DEFAULT_ANALYSIS_SQL } from './missionSqlAnalysis';
 import { runMissionSql } from './runMissionSql';
 import { isStudentGeneratedDataset } from '../dataset/studentGeneratedDatasets';
 import ConfirmDialog from '../../../../components/dialogs/ConfirmDialog';
-import { getAnalysisResultName } from './missionAnalysisResultsList';
+import { getAnalysisResultName, getCompletedAnalysisRuns } from './missionAnalysisResultsList';
 
 function AnalysisWorkspace({ mission }) {
   const studentId = useAuthStore(
@@ -92,14 +97,14 @@ function AnalysisWorkspace({ mission }) {
   const analysisType = matches ? (workspace.analysisType ?? 'basic') : 'basic';
   const dimension = matches ? (workspace.dimension ?? '') : '';
   const filters = matches ? (workspace.filters ?? []) : [];
-  const groupBy = matches ? (workspace.groupBy ?? '') : '';
+  const groupBy = analysisGroupColumns(matches ? workspace.groupBy : undefined);
   const aggregations = matches ? (workspace.aggregations ?? []) : [];
   const outlierSettings = getOutlierSettings(matches ? workspace.outlierSettings : undefined);
   let conditionsError = '';
   try {
     if (selected && method !== 'sql') {
       validateAnalysisFilters(selected, filters);
-      if (analysisType === 'query') getNoCodeQueryColumns(selected);
+      if (analysisType === 'query') getNoCodeQueryColumns(selected, columns);
       if (analysisType === 'outlier') validateOutlierSettings(outlierSettings);
       if (['basic', 'trend', 'regional'].includes(analysisType))
         validateAnalysisMetricSettings(selected, analysisType, groupBy, dimension, aggregations);
@@ -108,7 +113,7 @@ function AnalysisWorkspace({ mission }) {
     conditionsError = cause.message;
   }
   const noCodeReady =
-    analysisType === 'query' ||
+    (analysisType === 'query' && columns.length > 0) ||
     (['basic', 'trend', 'regional'].includes(analysisType)
       ? aggregations.length > 0 && (analysisType === 'basic' || Boolean(dimension))
       : analysisType === 'correlation'
@@ -170,7 +175,7 @@ function AnalysisWorkspace({ mission }) {
       analysisType: 'basic',
       dimension: '',
       filters: [],
-      groupBy: '',
+      groupBy: [],
       aggregations: [],
       outlierSettings: { ...DEFAULT_OUTLIER_SETTINGS },
       sql: DEFAULT_ANALYSIS_SQL,
@@ -192,12 +197,15 @@ function AnalysisWorkspace({ mission }) {
       );
     analysisState.updateWorkspace(key, {
       selection: { id: target.id, fingerprint: target.fingerprint },
-      columns: run.columns ?? [],
+      columns:
+        run.analysisType === 'query' && !run.columns?.length
+          ? noCodeColumns(target)
+          : (run.columns ?? []),
       analysisMethod: run.method ?? 'basic',
       analysisType: run.analysisType ?? 'basic',
       dimension: run.dimension ?? '',
       filters: run.method === 'sql' ? filters : structuredClone(run.filters ?? []),
-      groupBy: run.groupBy ?? '',
+      groupBy: analysisGroupColumns(run.groupBy),
       aggregations: structuredClone(run.aggregations ?? []),
       outlierSettings: getOutlierSettings(run.outlierSettings),
       sql: run.sql ?? DEFAULT_ANALYSIS_SQL,
@@ -398,9 +406,21 @@ function AnalysisWorkspace({ mission }) {
               onGroupBy={next => update({ groupBy: next, activeRunId: null })}
               onAggregations={next => update({ aggregations: next, activeRunId: null })}
               onType={type =>
-                update({ analysisType: type, columns: [], dimension: '', activeRunId: null })
+                update({
+                  analysisType: type,
+                  columns: type === 'query' ? noCodeColumns(selected) : [],
+                  dimension: '',
+                  groupBy: [],
+                  activeRunId: null,
+                })
               }
-              onDimension={next => update({ dimension: next, activeRunId: null })}
+              onDimension={next =>
+                update({
+                  dimension: next,
+                  groupBy: groupBy.filter(column => column !== next),
+                  activeRunId: null,
+                })
+              }
               onMethod={analysisMethod => update({ analysisMethod, activeRunId: null })}
               onSql={next => update({ sql: next, activeRunId: null })}
               onColumns={next => update({ columns: next, activeRunId: null })}
@@ -417,7 +437,7 @@ function AnalysisWorkspace({ mission }) {
             />
           ) : (
             <MissionAnalysisHistory
-              history={history}
+              history={getCompletedAnalysisRuns(history, analysisState.completions[key])}
               onView={run =>
                 analysisState.updateWorkspace(key, { viewedRunId: run.id, tab: 'result' })
               }

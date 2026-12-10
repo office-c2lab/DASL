@@ -1,29 +1,40 @@
-import { analysisMetricName } from './missionAnalysisConditions.js';
+import { analysisMetricName, analysisGroupColumns } from './missionAnalysisConditions.js';
 import { noCodeAnalysisLabel } from './missionNoCodeAnalysis.js';
 import { outlierConditionLabel } from './missionOutlierAnalysis.js';
+
+export function getCompletedAnalysisRuns(runs = [], completion) {
+  return runs.filter(
+    run =>
+      run.status === 'success' && run.result && (run.completedAt || completion?.runId === run.id)
+  );
+}
 
 export function getAnalysisResultName(run) {
   if (run.resultName) return run.resultName;
   if (run.method === 'sql') return 'SQL 분석 결과';
   const columns = run.columns?.filter(Boolean).join(' · ');
   const metric = run.aggregations?.map(analysisMetricName).join(' · ') || columns;
+  const grouping = analysisGroupColumns(run.groupBy).join(' · ');
   if (run.analysisType === 'query') return '데이터 조회 결과';
   if (run.analysisType === 'distribution') return `${columns || '데이터'} 분포`;
   if (run.analysisType === 'outlier') return `${columns || '데이터'} 이상값 탐색`;
   if (run.analysisType === 'correlation') return `${columns || '지표'} 교차분석`;
-  if (run.analysisType === 'trend') return `${run.dimension || '기간'}별 ${metric || '지표'} 변화`;
+  if (run.analysisType === 'trend')
+    return `${[run.dimension || '기간', grouping].filter(Boolean).join(' · ')}별 ${metric || '지표'} 변화`;
   if (run.analysisType === 'regional')
-    return `${run.dimension || '지역'}별 ${metric || '지표'} 비교`;
-  return `${run.groupBy ? `${run.groupBy}별 ` : ''}${metric || '데이터'} 집계`;
+    return `${[run.dimension || '지역', grouping].filter(Boolean).join(' · ')}별 ${metric || '지표'} 비교`;
+  return `${grouping ? `${grouping}별 ` : ''}${metric || '데이터'} 집계`;
 }
 export function getAnalysisConditionSummary(run) {
   let text;
   if (run.method === 'sql') text = 'SQL 조회·집계';
-  else if (run.analysisType === 'query') text = '전체 행 조회';
+  else if (run.analysisType === 'query')
+    text = run.columns?.length ? `${run.columns.join(' · ')} 조회` : '전체 행 조회';
   else if (run.analysisType === 'outlier') text = outlierConditionLabel(run.outlierSettings);
   else if (run.aggregations?.length && ['basic', 'trend', 'regional'].includes(run.analysisType))
     text = [
-      run.analysisType === 'basic' ? run.groupBy : run.dimension,
+      ...(run.analysisType === 'basic' ? [] : [run.dimension]),
+      ...analysisGroupColumns(run.groupBy),
       run.aggregations.map(analysisMetricName).join(' · '),
     ]
       .filter(Boolean)

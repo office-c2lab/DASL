@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { getCompletedAnalysisRuns } from '../src/pages/student/missions/analysis/missionAnalysisResultsList.js';
 import {
   createDashboard,
   createDashboardWidget,
@@ -219,4 +220,75 @@ test('analysis result search matches names, source datasets, types and concise c
   assert.ok(getAnalysisConditionSummary(outlier).includes('사용자 지정 범위'));
   assert.deepEqual(filterAnalysisResults([named, outlier], '없는 결과'), []);
   assert.deepEqual(filterAnalysisResults([named, outlier], '   '), [named, outlier]);
+});
+
+test('executed results enter the list only after explicit completion and earlier completed results remain after reruns and reload', async () => {
+  const resultKey = JSON.stringify(['student-results', 'mission-results']);
+  const executed = { ...run, id: 'executed-first', targetId: 'target', columns: [], filters: [] };
+  state().updateWorkspace(resultKey, {
+    selection: { id: 'target', fingerprint: executed.fingerprint },
+    analysisType: 'query',
+    columns: [],
+    filters: [],
+  });
+  state().saveRun(resultKey, executed);
+  const results = () =>
+    getCompletedAnalysisRuns(state().runs[resultKey], state().completions[resultKey]);
+  assert.equal(results().length, 0);
+  state().saveRun(
+    resultKey,
+    { ...executed, id: 'failed-execution', status: 'error', result: null },
+    { activate: false }
+  );
+  assert.equal(state().completeRun(resultKey, 'failed-execution'), false);
+  assert.equal(results().length, 0);
+  assert.equal(state().completeRun(resultKey, executed.id), true);
+  assert.deepEqual(
+    results().map(item => item.id),
+    [executed.id]
+  );
+  const completed = state().runs[resultKey].find(item => item.id === executed.id);
+  assert.ok(completed.completedAt);
+  state().saveRun(resultKey, { ...completed, id: 'executed-second' });
+  assert.equal(state().runs[resultKey].at(-1).completedAt, undefined);
+  assert.deepEqual(
+    results().map(item => item.id),
+    [executed.id]
+  );
+  assert.equal(state().completeRun(resultKey, 'executed-second'), true);
+  assert.deepEqual(
+    results().map(item => item.id),
+    [executed.id, 'executed-second']
+  );
+  await useStudentAnalysisStore.persist.rehydrate();
+  assert.deepEqual(
+    results().map(item => item.id),
+    [executed.id, 'executed-second']
+  );
+  assert.equal(state().deleteRun(resultKey, executed.id), true);
+  assert.deepEqual(
+    results().map(item => item.id),
+    ['executed-second']
+  );
+});
+
+test('legacy current completions remain visible and retain completion when another result is completed', () => {
+  seed();
+  assert.deepEqual(
+    getCompletedAnalysisRuns(state().runs[key], state().completions[key]).map(item => item.id),
+    [run.id]
+  );
+  const next = { ...run, id: 'next-completed', targetId: 'target', filters: [] };
+  state().updateWorkspace(key, {
+    selection: { id: 'target', fingerprint: next.fingerprint },
+    filters: [],
+    viewedRunId: null,
+  });
+  state().saveRun(key, next);
+  assert.equal(state().completeRun(key, next.id), true);
+  assert.equal(state().runs[key].find(item => item.id === run.id).completedAt, '2026-12-09');
+  assert.deepEqual(
+    getCompletedAnalysisRuns(state().runs[key], state().completions[key]).map(item => item.id),
+    [run.id, next.id]
+  );
 });

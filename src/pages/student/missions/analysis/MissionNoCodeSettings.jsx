@@ -3,6 +3,7 @@ import { useState } from 'react';
 import MissionAnalysisTypeGuideDialog from './MissionAnalysisTypeGuideDialog';
 import MissionOutlierSettings from './MissionOutlierSettings';
 import MissionBasicAggregationSettings from './MissionBasicAggregationSettings';
+import MissionAnalysisColumnPicker from './MissionAnalysisColumnPicker';
 import {
   ChartColumn,
   ChartNoAxesColumn,
@@ -113,16 +114,30 @@ export default function MissionNoCodeSettings({
       <section className="space-y-4 border-t border-border pt-6" aria-label="노코드 분석 설정">
         <h2 className="text-sm font-semibold text-text">분석 설정</h2>
         {type === 'query' ? (
-          <p className="text-sm leading-6 text-muted">
-            분석 가능한 전체 컬럼과 행을 집계 없이 조회합니다. 최대 1,000행까지 표시하며, 필터
-            조건으로 조회 범위를 좁힐 수 있습니다.
-          </p>
+          <div className="space-y-3">
+            <div className="">
+              <MissionAnalysisColumnPicker
+                label="조회할 컬럼"
+                options={all}
+                value={columns}
+                onChange={onColumns}
+                disabled={disabled}
+                emptyHint="조회할 컬럼을 하나 이상 선택해 주세요."
+              />
+            </div>
+            <p className="text-sm leading-6 text-muted">
+              선택한 컬럼을 집계 없이 조회합니다. 최대 1,000행까지 표시하며, 필터 조건으로 조회
+              범위를 좁힐 수 있습니다.
+            </p>
+          </div>
         ) : ['basic', 'trend', 'regional'].includes(type) ? (
           <MissionBasicAggregationSettings
             target={target}
             groupBy={type === 'basic' ? groupBy : dimension}
             aggregations={aggregations}
             onGroupBy={type === 'basic' ? onGroupBy : onDimension}
+            additionalGroups={type === 'basic' ? undefined : groupBy}
+            onAdditionalGroups={onGroupBy}
             onAggregations={onAggregations}
             basisLabel={
               type === 'trend' ? '기간 기준' : type === 'regional' ? '지역 기준' : '분석 기준'

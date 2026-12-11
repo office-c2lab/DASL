@@ -10,9 +10,14 @@ import {
 } from '../routes/studentMissionNavigation';
 import useMissionGovernanceAccess from '../hooks/useMissionGovernanceAccess';
 import { ArrowLeft, ClipboardList, Database } from 'lucide-react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { savePracticeBeforeNavigation } from '../services/studentPracticeCheckpoint';
 
 export default function StudentMissionSidebar({ mission }) {
+  const { pathname } = useLocation();
+  const stagePath = pathname.split('/').slice(4).join('/');
+  const current = stagePath === 'linkage/settings' ? 'linkageSettings' : stagePath || 'overview';
+  const saveBeforeMove = event => savePracticeBeforeNavigation(event, mission.id, current);
   const overview = getStudentMissionDestination(mission.id, 'overview');
   const dataset = getStudentMissionDestination(mission.id, 'dataset');
   const list = getStudentMissionDestination(mission.id, 'list');
@@ -27,6 +32,7 @@ export default function StudentMissionSidebar({ mission }) {
     <nav aria-label="현재 미션 실습 메뉴" className="sidebar-nav flex flex-col gap-3 px-4">
       <Link
         to={list.to}
+        onClick={saveBeforeMove}
         title={list.label}
         aria-label="실습 미션 목록으로 돌아가기"
         className="sidebar-item flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm text-muted hover:bg-background hover:text-primary"
@@ -47,6 +53,7 @@ export default function StudentMissionSidebar({ mission }) {
 
       <NavLink
         to={overview.to}
+        onClick={saveBeforeMove}
         end
         title={overview.label}
         aria-label={overview.label}
@@ -62,6 +69,7 @@ export default function StudentMissionSidebar({ mission }) {
         <p className="sidebar-label mb-2 px-1 text-xs text-muted">실습 단계</p>
         <NavLink
           to={dataset.to}
+          onClick={saveBeforeMove}
           end
           title={dataset.label}
           aria-label={dataset.label}
@@ -115,6 +123,7 @@ export default function StudentMissionSidebar({ mission }) {
                 ) : (
                   <NavLink
                     to={page.to}
+                    onClick={saveBeforeMove}
                     end={destination !== 'linkage'}
                     title={label}
                     aria-label={label}

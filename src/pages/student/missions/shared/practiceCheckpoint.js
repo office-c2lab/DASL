@@ -1,0 +1,124 @@
+import { studentMissionNavigation } from '../../../../routes/studentMissionNavigation.js';
+import { managementMissions } from '../../../professor/missions/missionManagementData.js';
+
+export const missionWorkFields = [
+  'profilingRuns',
+  'profilingDrafts',
+  'profilingReviews',
+  'qualityIssues',
+  'qualityReviewSessions',
+  'qualityReviewDrafts',
+  'qualityReviewDraftBank',
+  'qualityReviewSummaries',
+  'governanceReviews',
+  'governanceDecisionHistory',
+  'preprocessingSessions',
+  'preprocessingConditionHistory',
+  'linkageRuns',
+  'linkageWorkspaces',
+];
+const workFields = {
+  analysisState: ['workspaces', 'runs', 'completions'],
+  dashboardState: ['drafts', 'saved'],
+  submissionState: ['drafts', 'submissions', 'edits', 'revisions'],
+};
+
+function belongsToMission(key, studentId, missionId) {
+  try {
+    const parts = JSON.parse(key);
+    return Array.isArray(parts) && parts[0] === studentId && parts[1] === missionId;
+  } catch {
+    return false;
+  }
+}
+
+export function sliceStudentMissionWork(work, studentId, missionId) {
+  const state = work.missionState ?? {};
+  const missionState = Object.fromEntries(
+    missionWorkFields.map(field => [
+      field,
+      Object.fromEntries(
+        Object.entries(state[field] ?? {}).filter(([key]) =>
+          belongsToMission(key, studentId, missionId)
+        )
+      ),
+    ])
+  );
+  for (const field of ['datasetSelections', 'linkageSelections']) {
+    const value = state[field]?.[studentId]?.[missionId];
+    missionState[field] = value === undefined ? {} : { [studentId]: { [missionId]: value } };
+  }
+  const generated = Object.values(state.studentDatasets?.[studentId] ?? {}).filter(
+    dataset => dataset.ownerStudentId === studentId && dataset.missionId === missionId
+  );
+  missionState.studentDatasets = generated.length
+    ? { [studentId]: Object.fromEntries(generated.map(dataset => [dataset.id, dataset])) }
+    : {};
+  const key = JSON.stringify([studentId, missionId]);
+  return structuredClone({
+    missionState,
+    ...Object.fromEntries(
+      Object.entries(workFields).map(([store, fields]) => [
+        store,
+        Object.fromEntries(
+          fields.map(field => [
+            field,
+            work[store]?.[field]?.[key] === undefined ? {} : { [key]: work[store][field][key] },
+          ])
+        ),
+      ])
+    ),
+  });
+}
+
+export function hasStudentMissionWork(work, studentId, missionId) {
+  const selected = sliceStudentMissionWork(work, studentId, missionId);
+  return Object.values(selected).some(store =>
+    Object.values(store).some(value => Object.keys(value).length > 0)
+  );
+}
+
+export function saveStudentCheckpoint(data, actor, missionId, step, work, progress, savedAt) {
+  const student = data.users.find(
+    user => user.role === 'student' && user.username === actor.account && user.status === 'active'
+  );
+  if (actor.role !== 'student' || !student) throw new Error('학생 로그인 정보를 확인해 주세요.');
+  if (!(data.professorMissions ?? managementMissions).some(mission => mission.id === missionId))
+    throw new Error('저장할 미션을 찾을 수 없습니다.');
+  if (!Object.hasOwn(studentMissionNavigation, step))
+    throw new Error('저장할 실습 단계를 확인해 주세요.');
+  const key = JSON.stringify([student.id, missionId]);
+  return {
+    ...data,
+    studentPracticeSnapshots: {
+      ...data.studentPracticeSnapshots,
+      [key]: {
+        studentId: student.id,
+        missionId,
+        step,
+        savedAt,
+        progress: {
+          status: progress.status,
+          completedSteps: progress.completedSteps,
+          hasSubmission: progress.hasSubmission,
+          submittedAt: progress.submittedAt,
+        },
+        work: sliceStudentMissionWork(work, student.id, missionId),
+      },
+    },
+  };
+}
+
+export function mergeRestoredMissionWork(current, saved) {
+  const result = {};
+  for (const [field, values] of Object.entries(saved)) {
+    result[field] = ['datasetSelections', 'linkageSelections', 'studentDatasets'].includes(field)
+      ? Object.fromEntries(
+          [...new Set([...Object.keys(current[field] ?? {}), ...Object.keys(values)])].map(
+            studentId => [studentId, { ...current[field]?.[studentId], ...values[studentId] }]
+          )
+        )
+      : { ...current[field], ...values };
+  }
+  return structuredClone(result);
+}

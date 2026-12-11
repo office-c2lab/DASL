@@ -29,6 +29,8 @@ import MissionRegistrationPage from '../pages/professor/missions/MissionRegistra
 import MissionDetailPage from '../pages/professor/missions/MissionDetailPage';
 import MissionEditPage from '../pages/professor/missions/MissionEditPage';
 import MissionAssignmentPage from '../pages/professor/students/assignments/MissionAssignmentPage';
+import PracticeProgressPage from '../pages/professor/students/progress/PracticeProgressPage';
+import PracticeInspectionPage from '../pages/professor/students/progress/PracticeInspectionPage';
 import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
 import DataSecurityPolicyPage from '../pages/admin/system/security-policy/DataSecurityPolicyPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
@@ -63,6 +65,8 @@ const managementPages = {
   ),
   '/professor/missions': <MissionManagementPage key="management" />,
   '/professor/students/assignments': <MissionManagementPage key="assignments" assignmentMode />,
+  '/professor/students/progress': <PracticeProgressPage />,
+  '/admin/students/progress': <PracticeProgressPage />,
   '/admin/system/backup': <BackupManagementPage />,
   '/admin/system/data-security-policy': <DataSecurityPolicyPage />,
   '/admin/system/logs': <SystemLogPage />,
@@ -137,6 +141,10 @@ function createRoleRoutes(role, LoginPage) {
             : []),
           ...(['admin', 'professor'].includes(role)
             ? [
+                {
+                  path: 'students/progress/:studentId/:missionId',
+                  element: <PracticeInspectionPage />,
+                },
                 { path: 'datasets', element: <DatasetListRedirect role={role} /> },
                 { path: 'datasets/new', element: <DatasetRegistrationPage /> },
                 ...datasetPurposeKeys.flatMap(purpose => [

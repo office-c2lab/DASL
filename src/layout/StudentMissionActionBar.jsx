@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { secondaryButtonClass } from '../components/buttons/buttonStyles';
 import { getStudentMissionDestination } from '../routes/studentMissionNavigation';
 import PageActionBar from './PageActionBar';
+import { savePracticeBeforeNavigation } from '../services/studentPracticeCheckpoint';
 
 export default function StudentMissionActionBar({
   missionId,
@@ -25,7 +26,11 @@ export default function StudentMissionActionBar({
       {summary ? (
         <div className="mr-auto flex flex-wrap items-center gap-4">
           {back && (
-            <Link to={back.to} className={secondaryButtonClass}>
+            <Link
+              to={back.to}
+              className={secondaryButtonClass}
+              onClick={event => savePracticeBeforeNavigation(event, missionId, current)}
+            >
               {back.label}
             </Link>
           )}
@@ -35,7 +40,11 @@ export default function StudentMissionActionBar({
         </div>
       ) : (
         back && (
-          <Link to={back.to} className={`${secondaryButtonClass} mr-auto`}>
+          <Link
+            to={back.to}
+            className={`${secondaryButtonClass} mr-auto`}
+            onClick={event => savePracticeBeforeNavigation(event, missionId, current)}
+          >
             {back.label}
           </Link>
         )
@@ -46,7 +55,11 @@ export default function StudentMissionActionBar({
             {forward.label}
           </button>
         ) : (
-          <Link to={forward.to} className={primaryClass}>
+          <Link
+            to={forward.to}
+            className={primaryClass}
+            onClick={event => savePracticeBeforeNavigation(event, missionId, current)}
+          >
             {forward.label}
           </Link>
         ))}

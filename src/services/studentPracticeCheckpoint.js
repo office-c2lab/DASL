@@ -1,0 +1,87 @@
+import { toast } from 'sonner';
+import { useAuthStore } from '../stores/useAuthStore';
+import { useStudentMissionStore } from '../stores/useStudentMissionStore';
+import { useStudentAnalysisStore } from '../stores/useStudentAnalysisStore';
+import { useStudentDashboardStore } from '../stores/useStudentDashboardStore';
+import { useStudentSubmissionStore } from '../stores/useStudentSubmissionStore';
+import { getMockDomain, mutateMockDomain } from './mockDataRepository';
+import { managementMissions } from '../pages/professor/missions/missionManagementData';
+import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
+import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
+import {
+  saveStudentCheckpoint,
+  hasStudentMissionWork,
+  mergeRestoredMissionWork,
+} from '../pages/student/missions/shared/practiceCheckpoint';
+
+const stores = {
+  missionState: useStudentMissionStore,
+  analysisState: useStudentAnalysisStore,
+  dashboardState: useStudentDashboardStore,
+  submissionState: useStudentSubmissionStore,
+};
+const getWork = () =>
+  Object.fromEntries(Object.entries(stores).map(([name, store]) => [name, store.getState()]));
+
+export function saveStudentPracticeCheckpoint(missionId, step) {
+  const auth = useAuthStore.getState();
+  if (!auth.isLoggedIn || auth.role !== 'student')
+    throw new Error('학생 로그인 정보를 확인해 주세요.');
+  const actor = { role: auth.role, account: auth.profile?.username ?? '' };
+  const work = getWork();
+  mutateMockDomain(data => {
+    const student = data.users.find(
+      user => user.role === 'student' && user.username === actor.account && user.status === 'active'
+    );
+    const mission = (data.professorMissions ?? managementMissions).find(
+      item => item.id === missionId
+    );
+    if (!student || !mission) throw new Error('저장할 학생 또는 미션을 찾을 수 없습니다.');
+    const datasets = Array.isArray(mission.datasetIds)
+      ? data.datasets.filter(dataset => dataset.active && mission.datasetIds.includes(dataset.id))
+      : getMissionDatasets(missionId, data.datasets, student.id, work.missionState.studentDatasets);
+    const progress = getMissionPracticeState(
+      { ...mission, status: 'notStarted' },
+      student.id,
+      datasets,
+      work.missionState,
+      work.analysisState,
+      work.submissionState
+    );
+    return saveStudentCheckpoint(
+      data,
+      actor,
+      missionId,
+      step,
+      work,
+      progress,
+      new Date().toISOString()
+    );
+  });
+}
+
+export function savePracticeBeforeNavigation(event, missionId, step) {
+  try {
+    saveStudentPracticeCheckpoint(missionId, step);
+  } catch (error) {
+    event.preventDefault();
+    toast.error(error.message || '실습을 저장하지 못했습니다. 다시 시도해 주세요.');
+  }
+}
+
+export function restoreStudentPracticeCheckpoint(missionId) {
+  const auth = useAuthStore.getState();
+  if (!auth.isLoggedIn || auth.role !== 'student') return;
+  const data = getMockDomain();
+  const student = data.users.find(
+    user =>
+      user.role === 'student' &&
+      user.status === 'active' &&
+      user.username === auth.profile?.username
+  );
+  if (!student || hasStudentMissionWork(getWork(), student.id, missionId)) return;
+  const saved = data.studentPracticeSnapshots?.[JSON.stringify([student.id, missionId])];
+  if (!saved) return;
+  for (const [name, store] of Object.entries(stores))
+    store.setState(mergeRestoredMissionWork(store.getState(), saved.work[name] ?? {}));
+}

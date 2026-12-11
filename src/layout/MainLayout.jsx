@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import StudentPracticeResume from './StudentPracticeResume';
 import { isWideMissionPage } from '../routes/pageLayout';
 
 export default function MainLayout() {
@@ -12,6 +13,7 @@ export default function MainLayout() {
     <div
       className={`dasl-layout flex min-h-dvh items-start bg-background${collapsed ? ' is-collapsed' : ''}`}
     >
+      <StudentPracticeResume />
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(value => !value)} />
       <div className="min-w-0 flex-1">
         <main

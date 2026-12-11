@@ -19,6 +19,10 @@ import MissionReportContent from './MissionReportContent';
 import MissionReportPrint from './MissionReportPrint';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
 import useMissionSubmissionAccess from '../../../../hooks/useMissionSubmissionAccess';
+import {
+  saveStudentPracticeCheckpoint,
+  savePracticeBeforeNavigation,
+} from '../../../../services/studentPracticeCheckpoint';
 
 const tabs = [
   ['write', '보고서 작성'],
@@ -291,6 +295,7 @@ function SubmissionWorkspace({ mission, studentId }) {
         {submitted && !edit && !revision && (
           <Link
             to={getStudentMissionDestination(mission.id, 'list').to}
+            onClick={event => savePracticeBeforeNavigation(event, mission.id, 'submission')}
             className={primaryButtonClass}
           >
             실습 종료
@@ -314,7 +319,14 @@ function SubmissionWorkspace({ mission, studentId }) {
           onConfirm={() => {
             if (canSubmit && submissionState.submit(key, activeDashboard)) {
               setTab('history');
-              toast.info('결과물을 제출했습니다.');
+              try {
+                saveStudentPracticeCheckpoint(mission.id, 'submission');
+                toast.info('결과물을 제출했습니다.');
+              } catch {
+                toast.error(
+                  '공용 저장소에 제출 결과를 저장하지 못했습니다. 실습 종료 시 다시 저장합니다.'
+                );
+              }
             }
             setConfirmation(null);
           }}

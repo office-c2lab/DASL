@@ -9,6 +9,8 @@ import { linkageCatalogSeed, mergeLinkageMockCatalog } from '../mocks/linkageMoc
 import {
   mergeProfessorStudentMocks,
   professorStudentsSeed,
+  professorPracticeSeed,
+  mergeProfessorPracticeMocks,
 } from '../mocks/professorStudentsMockData';
 import { managementMissions } from '../pages/professor/missions/missionManagementData';
 import { normalizeDataset } from '../pages/admin/datasets/datasetData';
@@ -220,7 +222,7 @@ function seedDomain() {
   return {
     version: 1,
     revision: crypto.randomUUID(),
-    seededCatalogs: [linkageCatalogSeed, professorStudentsSeed],
+    seededCatalogs: [linkageCatalogSeed, professorStudentsSeed, professorPracticeSeed],
     data: result,
   };
 }
@@ -233,8 +235,11 @@ export function getMockDomain() {
     localStorage.setItem(mockDomainKey, JSON.stringify(cached));
   }
   if (!isRestoreMaintenance(useRestoreSystemStore.getState().operation)) {
-    const upgraded = mergeProfessorStudentMocks(
-      mergeLinkageMockCatalog(cached, mockLinkageDatasets),
+    const upgraded = mergeProfessorPracticeMocks(
+      mergeProfessorStudentMocks(
+        mergeLinkageMockCatalog(cached, mockLinkageDatasets),
+        managementMissions
+      ),
       managementMissions
     );
     if (upgraded !== cached) {
@@ -259,7 +264,7 @@ export function replaceMockDomain(data, { internal = false } = {}) {
   const envelope = {
     version: 1,
     revision: crypto.randomUUID(),
-    seededCatalogs: [linkageCatalogSeed, professorStudentsSeed],
+    seededCatalogs: [linkageCatalogSeed, professorStudentsSeed, professorPracticeSeed],
     data: structuredClone(data),
   };
   localStorage.setItem(mockDomainKey, JSON.stringify(envelope));

@@ -9,12 +9,16 @@ export default function MissionFormField({
   placeholder,
   required = true,
   disabled = false,
+  hideLabel = false,
 }) {
   const id = useId();
   const Control = multiline ? 'textarea' : 'input';
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-2 block text-sm font-medium text-text">
+      <label
+        htmlFor={id}
+        className={hideLabel ? 'sr-only' : 'mb-2 block text-sm font-medium text-text'}
+      >
         {label}{' '}
         {required && (
           <span aria-hidden="true" className="text-primary">

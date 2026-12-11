@@ -1,6 +1,7 @@
 import { canViewDataset } from '../../admin/datasets/datasetAccess.js';
 import { getDatasetPurpose } from '../../admin/datasets/datasetPurpose.js';
 import { managementMissions } from './missionManagementData.js';
+import { getProfessorMissionDetail } from './missionDetailData.js';
 
 export const missionCategories = [
   ...new Set(managementMissions.map(mission => mission.category)),
@@ -36,6 +37,9 @@ export function normalizeMissionRegistration(draft) {
       instructions: (draft.instructions ?? []).map(row => ({
         title: text(row.title),
         description: text(row.description),
+        ...(Array.isArray(row.analysisScope)
+          ? { analysisScope: structuredClone(row.analysisScope) }
+          : {}),
       })),
       deliverables: (draft.deliverables ?? []).map(row => ({
         title: text(row.title),
@@ -45,7 +49,7 @@ export function normalizeMissionRegistration(draft) {
   };
 }
 
-export function validateMissionRegistration(draft, datasets, actor) {
+export function validateMissionRegistration(draft, datasets, actor, retained = []) {
   const mission = normalizeMissionRegistration(draft);
   const errors = [];
   for (const [key, label] of [
@@ -57,14 +61,7 @@ export function validateMissionRegistration(draft, datasets, actor) {
   }
   if (mission.category && !missionCategories.includes(mission.category))
     errors.push('분야를 다시 선택해 주세요.');
-  for (const [key, label] of [
-    ['background', '실습 배경'],
-    ['institution', '소속 기관'],
-    ['department', '담당 부서'],
-    ['role', '수행 역할'],
-  ]) {
-    if (!mission.overview[key]) errors.push(`${label}을 입력해 주세요.`);
-  }
+  if (!mission.overview.background) errors.push('실습 배경을 입력해 주세요.');
   if (!['public', 'private'].includes(mission.visibility))
     errors.push('공개 상태를 선택해 주세요.');
   if (!mission.overview.goals.length || mission.overview.goals.some(goal => !goal))
@@ -79,26 +76,89 @@ export function validateMissionRegistration(draft, datasets, actor) {
     )
       errors.push(`${label}의 제목과 설명을 한 개 이상 작성하고 빈 항목을 채워 주세요.`);
   }
-  const available = new Set(
-    getMissionRegistrationDatasets(datasets, actor).map(dataset => dataset.id)
-  );
+  const available = new Set([
+    ...getMissionRegistrationDatasets(datasets, actor).map(dataset => dataset.id),
+    ...retained.map(item => item.id),
+  ]);
   if (!mission.datasetIds.length) errors.push('실습용 데이터셋을 한 개 이상 선택해 주세요.');
   if (mission.datasetIds.some(id => mission.linkageDatasetIds.includes(id)))
     errors.push('같은 데이터셋을 실습용과 연계용으로 중복 지정할 수 없습니다.');
   if ([...mission.datasetIds, ...mission.linkageDatasetIds].some(id => !available.has(id)))
     errors.push('선택한 데이터셋의 활성 상태와 접근 권한을 다시 확인해 주세요.');
-  const practiceIds = new Set(
-    getMissionRegistrationDatasets(datasets, actor, 'practice').map(dataset => dataset.id)
-  );
-  const linkageIds = new Set(
-    getMissionRegistrationDatasets(datasets, actor, 'linkage').map(dataset => dataset.id)
-  );
+  const practiceIds = new Set([
+    ...getMissionRegistrationDatasets(datasets, actor, 'practice').map(dataset => dataset.id),
+    ...retained.filter(item => item.purpose === 'practice').map(item => item.id),
+  ]);
+  const linkageIds = new Set([
+    ...getMissionRegistrationDatasets(datasets, actor, 'linkage').map(dataset => dataset.id),
+    ...retained.filter(item => item.purpose === 'linkage').map(item => item.id),
+  ]);
   if (
     mission.datasetIds.some(id => available.has(id) && !practiceIds.has(id)) ||
     mission.linkageDatasetIds.some(id => available.has(id) && !linkageIds.has(id))
   )
     errors.push('데이터셋 관리에서 지정한 실습용·연계용 용도에 맞게 선택해 주세요.');
   return errors;
+}
+
+export function updateProfessorMission(data, id, draft, actor, updatedAt) {
+  const missions = data.professorMissions ?? managementMissions;
+  const detail = getProfessorMissionDetail(missions, id, data.datasets, actor);
+  if (!detail) throw new Error('본인 미션만 수정할 수 있습니다.');
+  const errors = validateMissionRegistration(draft, data.datasets, actor, detail.datasets);
+  if (errors.length) throw new Error(errors[0]);
+  const content = normalizeMissionRegistration(draft);
+  const selectedIds = [...content.datasetIds, ...content.linkageDatasetIds];
+  const datasetVersions = Object.fromEntries(
+    selectedIds.map(datasetId => {
+      const purpose = content.linkageDatasetIds.includes(datasetId) ? 'linkage' : 'practice';
+      const retained = detail.datasets.find(
+        item => item.id === datasetId && item.purpose === purpose
+      );
+      return [
+        datasetId,
+        retained
+          ? (detail.mission.datasetVersions?.[datasetId] ?? retained.version?.id ?? null)
+          : data.datasets.find(dataset => dataset.id === datasetId).currentVersionId,
+      ];
+    })
+  );
+  const updated = {
+    ...detail.mission,
+    ...content,
+    overview: { ...detail.overview, ...content.overview },
+    datasetVersions,
+    datasetCount: selectedIds.length,
+    professor: actor.name || detail.mission.professor || actor.account,
+    updatedAt,
+  };
+  return {
+    ...data,
+    professorMissions: missions.map(mission => (mission.id === id ? updated : mission)),
+    datasets: data.datasets.map(dataset => {
+      const previous = dataset.missions?.find(mission => mission.id === id);
+      const remaining = (dataset.missions ?? []).filter(mission => mission.id !== id);
+      if (!selectedIds.includes(dataset.id))
+        return previous ? { ...dataset, missions: remaining } : dataset;
+      const version = dataset.versions.find(item => item.id === datasetVersions[dataset.id]);
+      return {
+        ...dataset,
+        missions: [
+          ...remaining,
+          {
+            ...previous,
+            id,
+            name: updated.title,
+            professor: updated.professor,
+            professorAccount: updated.ownerAccount,
+            purpose: content.linkageDatasetIds.includes(dataset.id) ? 'linkage' : 'practice',
+            versionNumber: version?.version ?? previous?.versionNumber ?? null,
+            status: previous?.status ?? 'active',
+          },
+        ],
+      };
+    }),
+  };
 }
 
 export function registerProfessorMission(data, draft, actor, { id, createdAt }) {

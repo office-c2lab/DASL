@@ -27,6 +27,7 @@ import ProfessorDatasetDetailPage from '../pages/professor/datasets/ProfessorDat
 import MissionManagementPage from '../pages/professor/missions/MissionManagementPage';
 import MissionRegistrationPage from '../pages/professor/missions/MissionRegistrationPage';
 import MissionDetailPage from '../pages/professor/missions/MissionDetailPage';
+import MissionEditPage from '../pages/professor/missions/MissionEditPage';
 import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
 import DataSecurityPolicyPage from '../pages/admin/system/security-policy/DataSecurityPolicyPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
@@ -163,6 +164,10 @@ function createRoleRoutes(role, LoginPage) {
                       {
                         path: 'missions/:missionId',
                         element: <MissionDetailPage />,
+                      },
+                      {
+                        path: 'missions/:missionId/edit',
+                        element: <MissionEditPage />,
                       },
                       {
                         path: 'datasets/profiling',

@@ -9,6 +9,7 @@ import { managementMissions } from '../pages/professor/missions/missionManagemen
 import {
   registerProfessorMission,
   setProfessorMissionVisibility,
+  updateProfessorMission,
 } from '../pages/professor/missions/missionRegistration';
 
 function getActor() {
@@ -38,6 +39,12 @@ export const useProfessorMissionsStore = create(() => ({
         actor
       ),
     }));
+  },
+  updateMission: (id, draft) => {
+    const actor = getActor();
+    mutateMockDomain(data =>
+      updateProfessorMission(data, id, draft, actor, new Date().toISOString())
+    );
   },
 }));
 

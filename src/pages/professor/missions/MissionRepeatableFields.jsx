@@ -13,9 +13,15 @@ export default function MissionRepeatableFields({
     onChange(rows.map(row => (row.id === id ? { ...row, [key]: value } : row)));
   }
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {rows.map((row, index) => (
         <div key={row.id} className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="mt-3 flex size-6 shrink-0 items-center justify-center rounded-full bg-soft-blue text-xs font-medium text-primary"
+          >
+            {index + 1}
+          </span>
           <div
             className={`min-w-0 flex-1 ${single ? '' : 'grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'}`}
           >
@@ -25,6 +31,7 @@ export default function MissionRepeatableFields({
               onChange={value => update(row.id, single ? 'value' : 'title', value)}
               placeholder={single ? '학생이 달성할 목표를 입력해 주세요.' : '제목을 입력해 주세요.'}
               disabled={disabled}
+              hideLabel
             />
             {!single && (
               <MissionFormField
@@ -35,6 +42,7 @@ export default function MissionRepeatableFields({
                 rows={2}
                 placeholder="세부 내용을 입력해 주세요."
                 disabled={disabled}
+                hideLabel
               />
             )}
           </div>
@@ -43,7 +51,7 @@ export default function MissionRepeatableFields({
             aria-label={`${label} ${index + 1} 삭제`}
             disabled={disabled || rows.length === 1}
             onClick={() => onChange(rows.filter(item => item.id !== row.id))}
-            className="mt-7 flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-muted hover:bg-soft-blue hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-1 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Trash2 size={18} aria-hidden="true" />
           </button>

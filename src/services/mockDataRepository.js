@@ -1,4 +1,11 @@
-import { createMockDomain, mockCredential, mockDatasets, mockUsers } from '../mocks/mockData';
+import {
+  createMockDomain,
+  mockCredential,
+  mockDatasets,
+  mockLinkageDatasets,
+  mockUsers,
+} from '../mocks/mockData';
+import { linkageCatalogSeed, mergeLinkageMockCatalog } from '../mocks/linkageMockData';
 import { normalizeDataset } from '../pages/admin/datasets/datasetData';
 import { normalizeDatasetInstitutions } from '../pages/admin/datasets/datasetInstitutions';
 import { isRestoreMaintenance, useRestoreSystemStore } from '../stores/useRestoreSystemStore';
@@ -206,7 +213,12 @@ function seedDomain() {
   if (settings) data.backupSettings = { ...data.backupSettings, ...settings };
   const result = reconcileRelations(data);
   validateMockDomain(result);
-  return { version: 1, revision: crypto.randomUUID(), data: result };
+  return {
+    version: 1,
+    revision: crypto.randomUUID(),
+    seededCatalogs: [linkageCatalogSeed],
+    data: result,
+  };
 }
 
 export function getMockDomain() {
@@ -215,6 +227,15 @@ export function getMockDomain() {
   if (!cached) {
     cached = seedDomain();
     localStorage.setItem(mockDomainKey, JSON.stringify(cached));
+  }
+  if (!isRestoreMaintenance(useRestoreSystemStore.getState().operation)) {
+    const upgraded = mergeLinkageMockCatalog(cached, mockLinkageDatasets);
+    if (upgraded !== cached) {
+      validateMockDomain(upgraded.data);
+      upgraded.revision = crypto.randomUUID();
+      localStorage.setItem(mockDomainKey, JSON.stringify(upgraded));
+      cached = upgraded;
+    }
   }
   return cached.data;
 }
@@ -228,7 +249,12 @@ export function assertMockWritable() {
 export function replaceMockDomain(data, { internal = false } = {}) {
   if (!internal) assertMockWritable();
   validateMockDomain(data);
-  const envelope = { version: 1, revision: crypto.randomUUID(), data: structuredClone(data) };
+  const envelope = {
+    version: 1,
+    revision: crypto.randomUUID(),
+    seededCatalogs: [linkageCatalogSeed],
+    data: structuredClone(data),
+  };
   localStorage.setItem(mockDomainKey, JSON.stringify(envelope));
   cached = envelope;
   for (const listener of listeners) listener(envelope.data);

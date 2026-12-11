@@ -2,6 +2,7 @@ import { profileTable } from '../pages/admin/datasets/datasetFile';
 import { getMockDatasetMissions } from '../pages/admin/datasets/datasetMockMissions';
 import { defaultBackupSettings } from '../pages/admin/system/backup/backupData';
 import { defaultSecurityPolicy } from '../pages/admin/system/security-policy/securityPolicyData';
+import { createLinkageMockDatasets } from './linkageMockData';
 
 export const mockCredential = {
   algorithm: 'PBKDF2',
@@ -218,7 +219,7 @@ function makeTable(category, seed, version) {
   return [columns, ...rows];
 }
 
-export const mockDatasets = specs.map(([id, name, category, type, source, account], index) => {
+const practiceMockDatasets = specs.map(([id, name, category, type, source, account], index) => {
   const owner = mockUsers.find(user => user.username === account);
   const versions = [1, 2, 3].map(number => {
     const table = makeTable(category, index, number);
@@ -292,6 +293,14 @@ export const mockDatasets = specs.map(([id, name, category, type, source, accoun
     missions,
   };
 });
+
+export const mockLinkageDatasets = createLinkageMockDatasets(
+  mockUsers,
+  mockFileContents,
+  tableToCsv,
+  regions
+);
+export const mockDatasets = [...practiceMockDatasets, ...mockLinkageDatasets];
 
 export function createMockDomain() {
   const missions = mockDatasets.flatMap(dataset =>

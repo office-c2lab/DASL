@@ -21,6 +21,7 @@ import ProfessorManagementPage from '../pages/admin/users/professor/ProfessorMan
 import DatasetManagementPage from '../pages/admin/datasets/DatasetManagementPage';
 import DatasetDetailPage from '../pages/admin/datasets/DatasetDetailPage';
 import DatasetRegistrationPage from '../pages/admin/datasets/DatasetRegistrationPage';
+import DatasetEditPage from '../pages/admin/datasets/DatasetEditPage';
 import ProfessorDatasetManagementPage from '../pages/professor/datasets/ProfessorDatasetManagementPage';
 import ProfessorDatasetDetailPage from '../pages/professor/datasets/ProfessorDatasetDetailPage';
 import MissionManagementPage from '../pages/professor/missions/MissionManagementPage';
@@ -140,6 +141,10 @@ function createRoleRoutes(role, LoginPage) {
                     element: <DatasetRegistrationPage key={purpose} purpose={purpose} />,
                   },
                   {
+                    path: `datasets/${purpose}/:datasetId/edit`,
+                    element: <DatasetEditPage key={purpose} purpose={purpose} />,
+                  },
+                  {
                     path: `datasets/${purpose}/:datasetId`,
                     element:
                       role === 'professor' ? (
@@ -165,6 +170,10 @@ function createRoleRoutes(role, LoginPage) {
                       },
                     ]
                   : []),
+                {
+                  path: 'datasets/:datasetId/edit',
+                  element: <DatasetEditPage />,
+                },
                 {
                   path: 'datasets/:datasetId',
                   element:

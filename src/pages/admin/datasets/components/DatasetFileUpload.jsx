@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { FileCheck2, Table2, X } from 'lucide-react';
+import { CloudUpload, FileCheck2, LoaderCircle, Table2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { readDatasetFile } from '../datasetFile';
 import { formatFileSize } from '../datasetData';
@@ -10,6 +10,7 @@ export default function DatasetFileUpload({
   onBusyChange,
   disabled = false,
   label = '데이터 파일',
+  spacious = false,
 }) {
   const id = useId();
   const inputRef = useRef(null);
@@ -52,9 +53,9 @@ export default function DatasetFileUpload({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium">
+      <label htmlFor={id} className={spacious ? 'sr-only' : 'mb-2 block text-sm font-medium'}>
         {label}{' '}
-        <span className="text-error" aria-hidden="true">
+        <span className="text-primary" aria-hidden="true">
           *
         </span>
       </label>
@@ -80,7 +81,7 @@ export default function DatasetFileUpload({
           inputRef.current.files = transfer.files;
           selectFile(file);
         }}
-        className={`relative flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed px-4 py-5 text-center transition-colors ${dragging ? 'border-primary bg-soft-blue' : 'border-disabled bg-surface'} ${disabled ? 'opacity-60' : ''}`}
+        className={`relative flex flex-col items-center justify-center rounded-xl border border-dashed px-4 text-center transition-colors focus-within:border-primary ${spacious ? 'min-h-56 py-8' : 'min-h-40 py-5'} ${dragging || (spacious && value) ? 'border-primary bg-soft-blue' : 'border-disabled bg-surface'} ${disabled ? 'opacity-60' : ''}`}
       >
         <input
           ref={inputRef}
@@ -93,7 +94,21 @@ export default function DatasetFileUpload({
           onChange={event => selectFile(event.target.files[0])}
           className="sr-only"
         />
-        {value ? (
+        {spacious ? (
+          <span className="mb-4 flex size-12 items-center justify-center rounded-xl bg-soft-blue text-primary">
+            {reading ? (
+              <LoaderCircle
+                size={24}
+                className="animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            ) : value ? (
+              <FileCheck2 size={24} aria-hidden="true" />
+            ) : (
+              <CloudUpload size={24} aria-hidden="true" />
+            )}
+          </span>
+        ) : value ? (
           <FileCheck2 size={26} className="mb-3 text-primary" aria-hidden="true" />
         ) : (
           <Table2 size={26} className="mb-3 text-primary" aria-hidden="true" />
@@ -103,19 +118,23 @@ export default function DatasetFileUpload({
             ? '파일을 검증하고 있습니다.'
             : value
               ? value.fileName
-              : '파일을 선택하거나 끌어다 놓으세요.'}
+              : spacious
+                ? '데이터 파일을 여기에 놓아주세요.'
+                : '파일을 선택하거나 끌어다 놓으세요.'}
         </p>
         <p className="mt-2 text-xs text-muted">
-          {value
-            ? `${formatFileSize(value.fileSize)} · ${value.fileFormat} · ${value.rowCount.toLocaleString('ko-KR')}행 · ${value.columnCount}열`
-            : 'CSV, XLSX, XLS · 최대 20MB'}
+          {spacious && value
+            ? '파일 검증이 완료되었습니다.'
+            : value
+              ? `${formatFileSize(value.fileSize)} · ${value.fileFormat} · ${value.rowCount.toLocaleString('ko-KR')}행 · ${value.columnCount}열`
+              : 'CSV, XLSX, XLS · 최대 20MB'}
         </p>
         <div className="mt-3 flex gap-2">
           <button
             type="button"
             disabled={disabled || reading}
             onClick={() => inputRef.current.click()}
-            className="h-9 cursor-pointer rounded-lg border border-border bg-surface px-3 text-sm text-text hover:bg-background disabled:cursor-not-allowed"
+            className={`h-9 cursor-pointer rounded-lg px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 ${spacious ? 'bg-primary text-surface hover:bg-deep-blue' : 'border border-border bg-surface text-text hover:bg-background'}`}
           >
             {value ? '파일 변경' : '파일 선택'}
           </button>
@@ -135,6 +154,21 @@ export default function DatasetFileUpload({
           )}
         </div>
       </div>
+      {spacious && value && (
+        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            ['파일 형식', value.fileFormat],
+            ['파일 크기', formatFileSize(value.fileSize)],
+            ['전체 행', `${value.rowCount.toLocaleString('ko-KR')}행`],
+            ['전체 컬럼', `${value.columnCount}개`],
+          ].map(([title, detail]) => (
+            <div key={title} className="min-w-0 border-l border-border pl-4">
+              <dt className="text-xs text-muted">{title}</dt>
+              <dd className="mt-1.5 break-words text-sm font-semibold text-text">{detail}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 }

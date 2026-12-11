@@ -15,13 +15,12 @@ import useDatasetAccess from '../../../hooks/useDatasetAccess';
 import { canManageDataset, canViewDataset } from './datasetAccess';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
-import { formatDatasetDate, formatFileSize, formatVersion } from './datasetData';
-import DatasetDialog from './DatasetDialog';
+import { formatFileSize, formatVersion } from './datasetData';
+import DatasetBasicInfo from './DatasetBasicInfo';
 import DatasetPreview from './DatasetPreview';
 import DatasetVersions from './DatasetVersions';
 import DatasetMissions from './DatasetMissions';
-import { datasetSecurityLabel, normalizeDatasetSecurity } from './datasetSecurity';
-import { datasetPurposes, getDatasetPurpose } from './datasetPurpose';
+import { getDatasetPurpose } from './datasetPurpose';
 import { getDatasetListPath } from '../../../routes/datasetNavigation';
 
 const tabs = [
@@ -39,11 +38,9 @@ export default function DatasetDetailPage({ purpose }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const dataset = useDatasetsStore(state => state.datasets.find(item => item.id === datasetId));
-  const updateDataset = useDatasetsStore(state => state.updateDataset);
   const deleteDataset = useDatasetsStore(state => state.deleteDataset);
   const addVersion = useDatasetsStore(state => state.addVersion);
   const restoreVersion = useDatasetsStore(state => state.restoreVersion);
-  const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const tab = tabs.some(item => item.key === params.get('tab')) ? params.get('tab') : 'info';
   const listState = { datasetListState: location.state?.datasetListState };
@@ -82,40 +79,6 @@ export default function DatasetDetailPage({ purpose }) {
     ['전체 컬럼', columns ?? '미등록'],
     ['파일 크기', formatFileSize(dataset.fileSize ?? current?.fileSize)],
     ['사용 미션', `${dataset.missions.length}개`],
-  ];
-  const security = normalizeDatasetSecurity(dataset);
-  const information = [
-    ['데이터셋 이름', dataset.name],
-    ['데이터셋 용도', datasetPurposes[getDatasetPurpose(dataset)]],
-    ['분야', dataset.category],
-    ['데이터 유형', dataset.type],
-    ['출처', dataset.source || '미등록'],
-    [
-      '출처 URL',
-      dataset.sourceUrl ? (
-        <a
-          href={dataset.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="break-all underline"
-        >
-          {dataset.sourceUrl}
-        </a>
-      ) : (
-        '미등록'
-      ),
-    ],
-    ['파일 형식', dataset.fileFormat || '미등록'],
-    ['버전', version],
-    ['등록자', dataset.registeredBy],
-    ['등록일', formatDatasetDate(dataset.createdAt)],
-    ['상태', dataset.active ? '활성' : '비활성'],
-    ['소유 범위', dataset.scope === 'public' ? '공용' : '교수자 소유'],
-    ['설명', dataset.description || '등록된 설명이 없습니다.'],
-    ['학생 원본 다운로드', datasetSecurityLabel(security.rawDownloadPolicy)],
-    ['분석 결과 공유', datasetSecurityLabel(security.resultUsePolicy)],
-    ['분석 결과 파일 출력', datasetSecurityLabel(security.resultUsePolicy)],
-    ['활용 및 반출 제한 조건', dataset.usageRestrictions || '추가 조건 없음'],
   ];
   return (
     <section aria-label="데이터셋 상세" className="space-y-5">
@@ -165,25 +128,13 @@ export default function DatasetDetailPage({ purpose }) {
       )}
       <div
         className={
-          tab === 'profile'
+          ['info', 'profile'].includes(tab)
             ? 'min-w-0'
             : 'min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-5'
         }
       >
         {tab === 'info' && (
-          <dl className="divide-y divide-border">
-            {information.map(([label, value]) => (
-              <div
-                key={label}
-                className="flex flex-col gap-2 py-4 text-sm first:pt-0 last:pb-0 sm:flex-row sm:gap-5"
-              >
-                <dt className="shrink-0 whitespace-nowrap text-muted sm:w-44">{label}</dt>
-                <dd className="min-w-0 flex-1 whitespace-pre-wrap break-words text-text">
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <DatasetBasicInfo dataset={dataset} current={current} version={version} />
         )}
         {tab === 'preview' && <DatasetPreview dataset={dataset} />}
         {tab === 'profile' && <DatasetPreview dataset={dataset} profiling />}
@@ -208,15 +159,14 @@ export default function DatasetDetailPage({ purpose }) {
           </button>
           <button
             type="button"
-            onClick={() => setEditing(true)}
+            onClick={() =>
+              navigate(`${canonicalPath}/edit${location.search}`, { state: listState })
+            }
             className="h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue"
           >
             수정
           </button>
         </PageActionBar>
-      )}
-      {editing && canManage && (
-        <DatasetDialog dataset={dataset} onClose={() => setEditing(false)} onSave={updateDataset} />
       )}
       {deleting && canManage && (
         <DeleteConfirmDialog

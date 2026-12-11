@@ -18,7 +18,7 @@ export default function DatasetInstitutionField({ initialValue = '', institution
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium" aria-hidden="true">
-        출처 기관 <span className="text-error">*</span>
+        출처 기관 <span className="text-primary">*</span>
       </p>
       <CustomDropdown
         ariaLabel="출처 기관"
@@ -43,7 +43,7 @@ export default function DatasetInstitutionField({ initialValue = '', institution
           onChange={event => setNewName(event.target.value)}
           onBlur={() => setNewName(resolved || cleanInstitutionName(newName))}
           placeholder="기관의 공식 명칭을 입력해 주세요."
-          className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary"
+          className="h-12 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary"
         />
       ) : (
         <input type="hidden" name="source" value={source} />

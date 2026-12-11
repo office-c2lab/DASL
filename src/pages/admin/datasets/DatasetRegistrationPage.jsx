@@ -15,8 +15,8 @@ export default function DatasetRegistrationPage({ purpose }) {
   const listState = { datasetListState: location.state?.datasetListState };
 
   return (
-    <section aria-labelledby="dataset-registration-title" className="space-y-5">
-      <header className="flex items-center gap-3">
+    <section aria-labelledby="dataset-registration-title" className="space-y-8">
+      <header className="flex items-start gap-3 border-b border-border pb-6">
         <Link
           to={listPath}
           state={listState}
@@ -25,9 +25,22 @@ export default function DatasetRegistrationPage({ purpose }) {
         >
           <ArrowLeft size={20} aria-hidden="true" />
         </Link>
-        <h1 id="dataset-registration-title" className="text-xl font-semibold text-text">
-          {datasetPurposes[selectedPurpose === 'linkage' ? 'linkage' : 'practice']} 등록
-        </h1>
+        <div className="min-w-0 flex-1">
+          <h1 id="dataset-registration-title" className="pt-1 text-xl font-semibold text-text">
+            {datasetPurposes[selectedPurpose === 'linkage' ? 'linkage' : 'practice']} 등록
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            {isProfessor
+              ? '새로운 자료를 내 데이터셋에 등록합니다.'
+              : '새로운 자료를 공용 데이터셋에 등록합니다.'}
+          </p>
+        </div>
+        <p className="mt-2 shrink-0 text-xs text-muted">
+          <span aria-hidden="true" className="font-semibold text-primary">
+            *
+          </span>{' '}
+          필수 입력
+        </p>
       </header>
       <DatasetForm
         initialPurpose={selectedPurpose === 'linkage' ? 'linkage' : 'practice'}

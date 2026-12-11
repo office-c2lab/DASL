@@ -4,7 +4,9 @@ import {
   mockDatasets,
   mockLinkageDatasets,
   mockUsers,
+  mockFileContents,
 } from '../mocks/mockData';
+import { mergePracticeWorkMocks, practiceWorkSeed } from '../mocks/practiceWorkMockData';
 import { linkageCatalogSeed, mergeLinkageMockCatalog } from '../mocks/linkageMockData';
 import {
   mergeProfessorStudentMocks,
@@ -235,12 +237,15 @@ export function getMockDomain() {
     localStorage.setItem(mockDomainKey, JSON.stringify(cached));
   }
   if (!isRestoreMaintenance(useRestoreSystemStore.getState().operation)) {
-    const upgraded = mergeProfessorPracticeMocks(
-      mergeProfessorStudentMocks(
-        mergeLinkageMockCatalog(cached, mockLinkageDatasets),
+    const upgraded = mergePracticeWorkMocks(
+      mergeProfessorPracticeMocks(
+        mergeProfessorStudentMocks(
+          mergeLinkageMockCatalog(cached, mockLinkageDatasets),
+          managementMissions
+        ),
         managementMissions
       ),
-      managementMissions
+      mockFileContents
     );
     if (upgraded !== cached) {
       validateMockDomain(upgraded.data);
@@ -264,7 +269,12 @@ export function replaceMockDomain(data, { internal = false } = {}) {
   const envelope = {
     version: 1,
     revision: crypto.randomUUID(),
-    seededCatalogs: [linkageCatalogSeed, professorStudentsSeed, professorPracticeSeed],
+    seededCatalogs: [
+      linkageCatalogSeed,
+      professorStudentsSeed,
+      professorPracticeSeed,
+      practiceWorkSeed,
+    ],
     data: structuredClone(data),
   };
   localStorage.setItem(mockDomainKey, JSON.stringify(envelope));

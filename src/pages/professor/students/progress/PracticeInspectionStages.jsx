@@ -424,6 +424,14 @@ function ReportInspection({ inspection }) {
         report={selected.report ?? {}}
         readOnly
       />
+      {inspection.row.feedback && (
+        <section className="space-y-2 border-t border-border pt-5">
+          <h3 className="text-sm font-semibold">교수자 검토 의견</h3>
+          <p className="whitespace-pre-wrap text-sm leading-6 text-muted">
+            {inspection.row.feedback}
+          </p>
+        </section>
+      )}
     </div>
   );
 }

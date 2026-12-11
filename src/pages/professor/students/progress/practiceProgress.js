@@ -79,7 +79,7 @@ export function getProfessorPracticeRows(data, actor, getLiveProgress = () => nu
         totalSteps: missionSteps.length,
         percent: Math.round((completedSteps / missionSteps.length) * 100),
         submittedAt: live?.submittedAt ?? currentResult?.submittedAt,
-        feedback: feedback?.content,
+        feedback: checkpoint?.review?.content ?? feedback?.content,
       },
     ];
   });

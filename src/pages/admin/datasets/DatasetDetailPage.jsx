@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Navigate,
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import PageActionBar from '../../../layout/PageActionBar';
 import { toast } from 'sonner';
@@ -15,6 +22,7 @@ import DatasetVersions from './DatasetVersions';
 import DatasetMissions from './DatasetMissions';
 import { datasetSecurityLabel, normalizeDatasetSecurity } from './datasetSecurity';
 import { datasetPurposes, getDatasetPurpose } from './datasetPurpose';
+import { getDatasetListPath } from '../../../routes/datasetNavigation';
 
 const tabs = [
   { key: 'info', label: '기본 정보' },
@@ -24,8 +32,8 @@ const tabs = [
   { key: 'missions', label: '사용 미션' },
 ];
 
-export default function DatasetDetailPage() {
-  const { actor, basePath } = useDatasetAccess();
+export default function DatasetDetailPage({ purpose }) {
+  const { actor, listPath } = useDatasetAccess(purpose);
   const { datasetId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -44,10 +52,22 @@ export default function DatasetDetailPage() {
     return (
       <section className="rounded-2xl border border-border bg-surface p-8 text-center">
         <p className="mb-4 text-muted">데이터셋을 찾을 수 없습니다.</p>
-        <Link to={basePath} state={listState} className={secondaryButtonClass}>
+        <Link to={listPath} state={listState} className={secondaryButtonClass}>
           목록으로 돌아가기
         </Link>
       </section>
+    );
+  const actualPurpose = getDatasetPurpose(dataset);
+  const canonicalPath = `${getDatasetListPath(actor.role, actualPurpose)}/${encodeURIComponent(dataset.id)}`;
+  if (location.pathname !== canonicalPath)
+    return (
+      <Navigate
+        to={`${canonicalPath}${location.search}`}
+        replace
+        state={{
+          datasetListState: { ...location.state?.datasetListState, purpose: actualPurpose },
+        }}
+      />
     );
   const current = dataset.versions.find(version => version.id === dataset.currentVersionId);
   const rows = dataset.rowCount ?? current?.rowCount;
@@ -102,7 +122,7 @@ export default function DatasetDetailPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <Link
-            to={basePath}
+            to={listPath}
             state={listState}
             aria-label="데이터셋 목록으로 돌아가기"
             className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary"
@@ -207,7 +227,7 @@ export default function DatasetDetailPage() {
             try {
               deleteDataset(dataset.id);
               toast.success('데이터셋이 삭제되었습니다.');
-              navigate(basePath, { state: listState, replace: true });
+              navigate(listPath, { state: listState, replace: true });
             } catch (error) {
               toast.error(error.message);
             }

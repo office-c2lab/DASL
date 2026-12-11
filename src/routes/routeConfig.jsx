@@ -39,6 +39,8 @@ import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
 import { getRoleHomePath, rolePages } from './navigation';
+import { datasetPurposeKeys } from './datasetNavigation';
+import DatasetListRedirect from './DatasetListRedirect';
 
 const managementPages = {
   '/student/missions': <StudentMissionsPage />,
@@ -46,8 +48,15 @@ const managementPages = {
   '/student/feedback': <StudentFeedbackPage />,
   '/admin/users/students': <StudentManagementPage />,
   '/admin/users/professors': <ProfessorManagementPage />,
-  '/admin/datasets': <DatasetManagementPage />,
-  '/professor/datasets': <ProfessorDatasetManagementPage />,
+  ...Object.fromEntries(
+    datasetPurposeKeys.flatMap(purpose => [
+      [`/admin/datasets/${purpose}`, <DatasetManagementPage key={purpose} purpose={purpose} />],
+      [
+        `/professor/datasets/${purpose}`,
+        <ProfessorDatasetManagementPage key={purpose} purpose={purpose} />,
+      ],
+    ])
+  ),
   '/professor/missions': <MissionManagementPage />,
   '/admin/system/backup': <BackupManagementPage />,
   '/admin/system/data-security-policy': <DataSecurityPolicyPage />,
@@ -123,7 +132,23 @@ function createRoleRoutes(role, LoginPage) {
             : []),
           ...(['admin', 'professor'].includes(role)
             ? [
+                { path: 'datasets', element: <DatasetListRedirect role={role} /> },
                 { path: 'datasets/new', element: <DatasetRegistrationPage /> },
+                ...datasetPurposeKeys.flatMap(purpose => [
+                  {
+                    path: `datasets/${purpose}/new`,
+                    element: <DatasetRegistrationPage key={purpose} purpose={purpose} />,
+                  },
+                  {
+                    path: `datasets/${purpose}/:datasetId`,
+                    element:
+                      role === 'professor' ? (
+                        <ProfessorDatasetDetailPage key={purpose} purpose={purpose} />
+                      ) : (
+                        <DatasetDetailPage key={purpose} purpose={purpose} />
+                      ),
+                  },
+                ]),
                 ...(role === 'professor'
                   ? [
                       {

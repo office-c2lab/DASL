@@ -161,7 +161,10 @@ export default function SidebarMenu({ items, label, collapsed = false }) {
     <nav aria-label={label} className="sidebar-nav flex flex-col gap-1 px-4">
       {items.map(item => {
         if (!item.children) return <MenuLink key={item.to} item={item} />;
-        const active = item.children.some(child => child.to === pathname);
+        const active = item.children.some(
+          child =>
+            child.to === pathname || (child.end === false && pathname.startsWith(`${child.to}/`))
+        );
         if (narrow) return <FlyoutMenu key={`${item.label}-flyout`} item={item} active={active} />;
         const Icon = item.icon;
         return (

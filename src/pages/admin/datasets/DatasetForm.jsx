@@ -38,7 +38,8 @@ export default function DatasetForm({
   const account = useAuthStore(state => state.profile.username || state.name);
   const [category, setCategory] = useState(dataset?.category ?? '');
   const [type, setType] = useState(dataset?.type ?? '');
-  const [purpose, setPurpose] = useState(dataset ? getDatasetPurpose(dataset) : initialPurpose);
+  const [editablePurpose, setPurpose] = useState(getDatasetPurpose(dataset));
+  const purpose = dataset ? editablePurpose : initialPurpose;
   const [active, setActive] = useState(dataset?.active ?? true);
   const [security, setSecurity] = useState(() => normalizeDatasetSecurity(dataset));
   const [busy, setBusy] = useState(false);
@@ -139,19 +140,28 @@ export default function DatasetForm({
           <fieldset disabled={busy} className="space-y-4">
             <div>
               <p className="mb-2 text-sm font-medium" aria-hidden="true">
-                데이터셋 용도 <span className="text-primary">*</span>
+                데이터셋 용도 {dataset && <span className="text-primary">*</span>}
               </p>
-              <CustomDropdown
-                ariaLabel="데이터셋 용도"
-                required
-                value={purpose}
-                onChange={setPurpose}
-                options={Object.entries(datasetPurposes).map(([value, label]) => ({
-                  value,
-                  label,
-                }))}
-                disabled={isBusy}
-              />
+              {dataset ? (
+                <CustomDropdown
+                  ariaLabel="데이터셋 용도"
+                  required
+                  value={purpose}
+                  onChange={setPurpose}
+                  options={Object.entries(datasetPurposes).map(([value, label]) => ({
+                    value,
+                    label,
+                  }))}
+                  disabled={isBusy}
+                />
+              ) : (
+                <input
+                  aria-label="데이터셋 용도"
+                  readOnly
+                  value={datasetPurposes[purpose]}
+                  className={`${inputClass} text-muted`}
+                />
+              )}
               <p className="mt-2 text-xs leading-5 text-muted">
                 {purpose === 'linkage'
                   ? '실습 결과와 결합할 연계 단계의 데이터입니다.'

@@ -9,6 +9,7 @@ import {
   Settings,
   Users,
 } from 'lucide-react';
+import { getDatasetNavigation } from './datasetNavigation';
 
 export const roleNavigation = {
   student: [
@@ -18,7 +19,7 @@ export const roleNavigation = {
   ],
   professor: [
     { to: '/professor/home', label: '홈 대시보드', icon: House },
-    { to: '/professor/datasets', label: '데이터셋 관리', icon: Database, end: false },
+    { label: '데이터셋 관리', icon: Database, children: getDatasetNavigation('professor') },
     { to: '/professor/missions', label: '미션 관리', icon: BookOpen, end: false },
     { to: '/professor/students', label: '학생 실습 현황', icon: GraduationCap },
     { to: '/professor/feedback', label: '결과 검토 및 피드백', icon: MessageSquare },
@@ -34,7 +35,7 @@ export const roleNavigation = {
         { to: '/admin/users/professors', label: '교수자 관리' },
       ],
     },
-    { to: '/admin/datasets', label: '데이터셋 관리', icon: Database, end: false },
+    { label: '데이터셋 관리', icon: Database, children: getDatasetNavigation('admin') },
     {
       label: '시스템 관리',
       icon: Settings,

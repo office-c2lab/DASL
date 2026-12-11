@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAuthStore } from './useAuthStore';
+import { useStudentSubmissionStore } from './useStudentSubmissionStore';
 import {
   getMockDomain,
   mutateMockDomain,
@@ -10,6 +11,7 @@ import {
   registerProfessorMission,
   setProfessorMissionVisibility,
   updateProfessorMission,
+  deleteProfessorMission,
 } from '../pages/professor/missions/missionRegistration';
 
 function getActor() {
@@ -20,11 +22,15 @@ function getActor() {
 
 export const useProfessorMissionsStore = create(() => ({
   missions: getMockDomain().professorMissions ?? managementMissions,
-  addMission: draft => {
+  addMission: (draft, { copyFrom } = {}) => {
     const actor = getActor();
     const id = crypto.randomUUID();
     mutateMockDomain(data =>
-      registerProfessorMission(data, draft, actor, { id, createdAt: new Date().toISOString() })
+      registerProfessorMission(data, draft, actor, {
+        id,
+        createdAt: new Date().toISOString(),
+        copyFrom,
+      })
     );
     return id;
   },
@@ -44,6 +50,12 @@ export const useProfessorMissionsStore = create(() => ({
     const actor = getActor();
     mutateMockDomain(data =>
       updateProfessorMission(data, id, draft, actor, new Date().toISOString())
+    );
+  },
+  deleteMission: id => {
+    const actor = getActor();
+    mutateMockDomain(data =>
+      deleteProfessorMission(data, id, actor, useStudentSubmissionStore.getState().submissions)
     );
   },
 }));

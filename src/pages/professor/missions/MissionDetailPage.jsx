@@ -9,6 +9,8 @@ import { missionVisibility } from './missionManagementData';
 import { getProfessorMissionDetail } from './missionDetailData';
 import MissionDetailDatasets from './MissionDetailDatasets';
 import MissionFormSection from './MissionFormSection';
+import MissionDeliverables from '../../../components/missions/MissionDeliverables';
+import MissionActionsMenu from './MissionActionsMenu';
 
 export default function MissionDetailPage() {
   const { missionId } = useParams();
@@ -37,7 +39,7 @@ export default function MissionDetailPage() {
   const roleRows = [
     ['소속 기관', overview.institution],
     ['담당 부서', overview.department],
-    ['수행 역할', overview.role],
+    ['수행 역할', overview.role || '미등록'],
   ].filter(([, value]) => value?.trim());
   return (
     <section aria-labelledby="mission-detail-title" className="space-y-8">
@@ -56,6 +58,7 @@ export default function MissionDetailPage() {
         >
           {mission.title}
         </h1>
+        <MissionActionsMenu key={mission.id} mission={mission} listState={listState} />
       </header>
       <div className="space-y-8">
         <MissionFormSection title="기본 정보">
@@ -143,8 +146,8 @@ export default function MissionDetailPage() {
             </div>
           )}
           {roleRows.length > 0 && (
-            <details className="border-t border-border pt-4">
-              <summary className="cursor-pointer text-sm font-medium text-muted">수행 역할</summary>
+            <div className="border-t border-border pt-4">
+              <h3 className="text-sm font-medium text-text">수행 역할</h3>
               <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
                 {roleRows.map(([label, value]) => (
                   <div key={label}>
@@ -153,7 +156,7 @@ export default function MissionDetailPage() {
                   </div>
                 ))}
               </dl>
-            </details>
+            </div>
           )}
         </MissionFormSection>
         <MissionFormSection title="데이터셋">
@@ -172,27 +175,9 @@ export default function MissionDetailPage() {
             </div>
           )}
         </MissionFormSection>
-        {overview.deliverables?.length > 0 && (
-          <MissionFormSection title="제출 결과물">
-            <details>
-              <summary className="cursor-pointer text-sm font-medium text-text">
-                제출 항목 {overview.deliverables.length}개
-              </summary>
-              <ul className="mt-4 divide-y divide-border">
-                {overview.deliverables.map((deliverable, index) => (
-                  <li key={index} className="space-y-1 py-3 first:pt-0 last:pb-0">
-                    <h3 className="whitespace-pre-wrap text-sm font-medium text-text">
-                      {deliverable.title}
-                    </h3>
-                    <p className="whitespace-pre-wrap text-sm leading-6 text-muted">
-                      {deliverable.description}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </MissionFormSection>
-        )}
+        <MissionFormSection title="제출 결과물">
+          <MissionDeliverables />
+        </MissionFormSection>
       </div>
       <PageActionBar label="미션 상세 작업">
         <div className="flex w-full items-center justify-between gap-2">

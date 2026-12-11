@@ -31,9 +31,6 @@ export function createMissionDraft(detail) {
     instructions: overview.instructions?.length
       ? overview.instructions.map(item => row(structuredClone(item)))
       : [row({ title: '', description: '' })],
-    deliverables: overview.deliverables?.length
-      ? overview.deliverables.map(item => row(item))
-      : [row({ title: '', description: '' })],
   };
 }
 
@@ -46,4 +43,12 @@ export function getMissionFormDatasets(datasets, actor, purpose, detail) {
       .filter(item => item.purpose === purpose && item.dataset && !ids.has(item.id))
       .map(item => item.dataset),
   ];
+}
+
+export function createMissionCopyDraft(detail) {
+  return {
+    ...createMissionDraft(detail),
+    title: `${detail.mission.title} (복사본)`,
+    visibility: 'private',
+  };
 }

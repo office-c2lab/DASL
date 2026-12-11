@@ -4,13 +4,20 @@ import { getMissionOverview } from '../../student/missions/overview/studentMissi
 import { getMissionDatasets } from '../../student/missions/dataset/studentMissionDatasetData.js';
 import { getMissionLinkageReferences } from '../../student/missions/linkage/missionLinkageReferences.js';
 import { getOwnedManagementMissions } from './missionManagementData.js';
+import { missionDeliverables } from '../../student/missions/shared/missionDeliverables.js';
 
 export function getProfessorMissionDetail(missions, missionId, datasets, actor) {
   const mission = getOwnedManagementMissions(missions, actor).find(item => item.id === missionId);
   if (!mission) return null;
   const example = studentMissions.find(item => item.id === mission.id);
-  const overview = mission.overview ?? (example ? getMissionOverview(example) : {});
-  const references = getMissionLinkageReferences(mission.id);
+  const overview = {
+    ...(mission.overview ?? (example ? getMissionOverview(example) : {})),
+    deliverables: missionDeliverables,
+  };
+  const references = [
+    ...getMissionLinkageReferences(mission.id),
+    ...(mission.providedLinkageReferences ?? []),
+  ];
   const assigned = Array.isArray(mission.datasetIds)
     ? [
         ...mission.datasetIds.map(id => ({ id, purpose: 'practice' })),

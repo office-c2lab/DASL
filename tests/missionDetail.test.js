@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getProfessorMissionDetail } from '../src/pages/professor/missions/missionDetailData.js';
+import { missionDeliverables } from '../src/pages/student/missions/shared/missionDeliverables.js';
 import { managementMissions } from '../src/pages/professor/missions/missionManagementData.js';
 
 const actor = { role: 'professor', account: 'professor01' };
@@ -38,7 +39,7 @@ const mission = {
 test('mission detail displays registered content and the assigned version without changing it', () => {
   const original = structuredClone(mission);
   const detail = getProfessorMissionDetail([mission], mission.id, [dataset], actor);
-  assert.equal(detail.overview, overview);
+  assert.deepEqual(detail.overview, { ...overview, deliverables: missionDeliverables });
   assert.equal(detail.description, mission.description);
   assert.equal(detail.datasets.length, 1);
   assert.equal(detail.datasets[0].version.id, 'v1');

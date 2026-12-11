@@ -10,6 +10,7 @@ export default function MissionFormField({
   required = true,
   disabled = false,
   hideLabel = false,
+  showRequiredIndicator = true,
 }) {
   const id = useId();
   const Control = multiline ? 'textarea' : 'input';
@@ -20,7 +21,7 @@ export default function MissionFormField({
         className={hideLabel ? 'sr-only' : 'mb-2 block text-sm font-medium text-text'}
       >
         {label}{' '}
-        {required && (
+        {required && showRequiredIndicator && (
           <span aria-hidden="true" className="text-primary">
             *
           </span>

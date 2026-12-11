@@ -1,0 +1,142 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Copy, MoreHorizontal, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
+import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
+
+export default function MissionActionsMenu({ mission, listState }) {
+  const navigate = useNavigate();
+  const deleteMission = useProfessorMissionsStore(state => state.deleteMission);
+  const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const firstIndex = useRef(0);
+  const id = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const items = menuRef.current?.querySelectorAll('[role="menuitem"]');
+    items?.[firstIndex.current]?.focus();
+    function dismiss(event) {
+      if (!menuRef.current?.contains(event.target) && !triggerRef.current?.contains(event.target))
+        setOpen(false);
+    }
+    function escape(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
+  function moveFocus(event) {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const items = [...menuRef.current.querySelectorAll('[role="menuitem"]')];
+    const index = items.indexOf(document.activeElement);
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? items.length - 1
+          : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    items[next]?.focus();
+  }
+  const itemClass =
+    'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm text-text hover:bg-soft-blue hover:text-primary focus-visible:bg-soft-blue';
+  return (
+    <>
+      <div className="relative shrink-0">
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-label="미션 더보기"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          onClick={() => {
+            firstIndex.current = 0;
+            setOpen(previous => !previous);
+          }}
+          onKeyDown={event => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              firstIndex.current = event.key === 'ArrowUp' ? 1 : 0;
+              setOpen(true);
+            }
+          }}
+          className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary"
+        >
+          <MoreHorizontal size={20} aria-hidden="true" />
+        </button>
+        {open && (
+          <div
+            ref={menuRef}
+            id={id}
+            role="menu"
+            aria-label="미션 관리 메뉴"
+            onKeyDown={moveFocus}
+            className="absolute right-0 top-full z-30 mt-2 w-48 rounded-xl border border-border bg-surface p-2 shadow-lg shadow-navy/10"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              className={itemClass}
+              onClick={() => {
+                setOpen(false);
+                navigate(
+                  `/professor/missions/new?${new URLSearchParams({ copyFrom: mission.id })}`,
+                  { state: listState }
+                );
+              }}
+            >
+              <Copy size={16} className="shrink-0 text-muted" aria-hidden="true" />
+              미션 복제
+            </button>
+            <div role="separator" className="my-2 border-t border-border" />
+            <button
+              type="button"
+              role="menuitem"
+              className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm text-error hover:bg-error/10 focus-visible:bg-error/10"
+              onClick={() => {
+                setOpen(false);
+                triggerRef.current?.focus();
+                setDeleting(true);
+              }}
+            >
+              <Trash2 size={16} className="shrink-0" aria-hidden="true" />
+              미션 삭제
+            </button>
+          </div>
+        )}
+      </div>
+      {deleting && (
+        <DeleteConfirmDialog
+          name={mission.title}
+          entityLabel="미션"
+          onCancel={() => setDeleting(false)}
+          onConfirm={() => {
+            try {
+              deleteMission(mission.id);
+              toast.success('미션이 삭제되었습니다.');
+              navigate('/professor/missions', { replace: true, state: listState });
+            } catch (error) {
+              toast.error(error.message || '미션을 삭제할 수 없습니다.');
+            }
+          }}
+        />
+      )}
+    </>
+  );
+}

@@ -65,9 +65,9 @@ function data() {
       category: '인구·사회',
       description: '미션 소개',
       background: '실습 배경',
-      institution: '',
-      department: '',
-      role: '',
+      institution: '소속 기관',
+      department: '담당 부서',
+      role: '데이터 분석 담당자',
       visibility: 'private',
       datasetIds: ['practice'],
       linkageDatasetIds: ['linkage'],
@@ -89,7 +89,31 @@ function detail(source) {
   return getProfessorMissionDetail(source.professorMissions, 'mission', source.datasets, actor);
 }
 
-test('optional role fields do not block registration and editing drafts cannot mutate saved data', () => {
+test('registration and editing require institution, department and role, including non-whitespace values', () => {
+  const source = data();
+  const original = structuredClone(source);
+  for (const [key, label] of [
+    ['institution', '소속 기관'],
+    ['department', '담당 부서'],
+    ['role', '수행 역할'],
+  ]) {
+    for (const value of ['', '   ']) {
+      const draft = { ...createMissionDraft(detail(source)), [key]: value };
+      const error = new RegExp(label);
+      assert.throws(
+        () => registerProfessorMission(source, draft, actor, { id: 'new', createdAt: 'created' }),
+        error
+      );
+      assert.throws(
+        () => updateProfessorMission(source, 'mission', draft, actor, 'updated'),
+        error
+      );
+    }
+  }
+  assert.deepEqual(source, original);
+});
+
+test('editing drafts keep required role fields and cannot mutate saved data', () => {
   const source = data();
   const original = structuredClone(source);
   const draft = createMissionDraft(detail(source));

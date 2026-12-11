@@ -23,7 +23,7 @@ import { canViewDataset } from './datasetAccess';
 import { getDatasetInstitutions } from './datasetInstitutions';
 import DatasetSecurityFields from './components/DatasetSecurityFields';
 import { normalizeDatasetSecurity } from './datasetSecurity';
-import { datasetPurposes, getDatasetPurpose } from './datasetPurpose';
+import { getDatasetPurpose } from './datasetPurpose';
 
 const inputClass =
   'h-12 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary';
@@ -45,8 +45,7 @@ export default function DatasetForm({
   const account = useAuthStore(state => state.profile.username || state.name);
   const [category, setCategory] = useState(dataset?.category ?? '');
   const [type, setType] = useState(dataset?.type ?? '');
-  const [editablePurpose, setPurpose] = useState(getDatasetPurpose(dataset));
-  const purpose = dataset ? editablePurpose : initialPurpose;
+  const purpose = dataset ? getDatasetPurpose(dataset) : initialPurpose;
   const [active, setActive] = useState(dataset?.active ?? true);
   const [security, setSecurity] = useState(() => normalizeDatasetSecurity(dataset));
   const [busy, setBusy] = useState(false);
@@ -146,29 +145,6 @@ export default function DatasetForm({
               title="기본 정보"
               description="데이터셋을 식별할 이름과 분류, 출처를 입력해 주세요."
             >
-              {dataset && (
-                <div>
-                  <p className="mb-2 text-sm font-medium" aria-hidden="true">
-                    데이터셋 용도 <span className="text-primary">*</span>
-                  </p>
-                  <CustomDropdown
-                    ariaLabel="데이터셋 용도"
-                    required
-                    value={purpose}
-                    onChange={setPurpose}
-                    options={Object.entries(datasetPurposes).map(([value, label]) => ({
-                      value,
-                      label,
-                    }))}
-                    disabled={isBusy}
-                  />
-                  <p className="mt-2 text-xs leading-5 text-muted">
-                    {purpose === 'linkage'
-                      ? '실습 결과와 결합할 연계 단계의 데이터입니다.'
-                      : '프로파일링·보안 검토·전처리를 직접 수행할 데이터입니다.'}
-                  </p>
-                </div>
-              )}
               <div>
                 <label htmlFor="dataset-name" className="mb-2 block text-sm font-medium">
                   데이터셋 이름{' '}

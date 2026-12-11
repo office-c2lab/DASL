@@ -51,13 +51,14 @@ export const useDatasetsStore = create((_, get) => {
       commit(items => [owned, ...items]);
     },
     updateDataset: changes => {
-      requireManage(changes.id);
+      const dataset = requireManage(changes.id);
+      if (Object.hasOwn(changes, 'purpose') && changes.purpose !== getDatasetPurpose(dataset))
+        throw new Error('데이터셋 용도는 변경할 수 없습니다.');
       const editable = Object.fromEntries(
         [
           'name',
           'category',
           'type',
-          'purpose',
           'source',
           'sourceUrl',
           'description',
@@ -69,7 +70,6 @@ export const useDatasetsStore = create((_, get) => {
           .filter(key => Object.hasOwn(changes, key))
           .map(key => [key, changes[key]])
       );
-      if (Object.hasOwn(editable, 'purpose')) assertDatasetPurpose(editable.purpose);
       if (
         ['rawDownloadPolicy', 'resultUsePolicy', 'usageRestrictions'].some(key =>
           Object.hasOwn(changes, key)

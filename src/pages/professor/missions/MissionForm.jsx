@@ -7,32 +7,44 @@ import PageActionBar from '../../../layout/PageActionBar';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import MissionFormField from './MissionFormField';
+import MissionDeliverables from '../../../components/missions/MissionDeliverables';
 import MissionFormSection from './MissionFormSection';
 import MissionRepeatableFields from './MissionRepeatableFields';
 import MissionDatasetPicker from './MissionDatasetPicker';
-import { missionCategories, validateMissionRegistration } from './missionRegistration';
-import { createMissionDraft, getMissionFormDatasets } from './missionFormData';
+import {
+  getMissionCopyAssignments,
+  missionCategories,
+  validateMissionRegistration,
+} from './missionRegistration';
+import {
+  createMissionCopyDraft,
+  createMissionDraft,
+  getMissionFormDatasets,
+} from './missionFormData';
 
-export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
+export default function MissionForm({ detail, source, onSave, onSuccess, onCancel }) {
   const formId = useId();
   const role = useAuthStore(state => state.role);
   const account = useAuthStore(state => state.profile?.username?.trim() || '');
   const datasets = useDatasetsStore(state => state.datasets);
-  const [draft, setDraft] = useState(() => createMissionDraft(detail));
+  const context = detail ?? source;
+  const [draft, setDraft] = useState(() =>
+    source ? createMissionCopyDraft(source) : createMissionDraft(detail)
+  );
   const [linkageOpen, setLinkageOpen] = useState(() =>
-    Boolean(detail?.datasets.some(item => item.purpose === 'linkage'))
+    Boolean(context?.datasets.some(item => item.purpose === 'linkage'))
   );
   const [errors, setErrors] = useState([]);
   const [saving, setSaving] = useState(false);
   const errorRef = useRef(null);
   const submittingRef = useRef(false);
   const actor = { role, account };
-  const practiceDatasets = getMissionFormDatasets(datasets, actor, 'practice', detail);
-  const linkageDatasets = getMissionFormDatasets(datasets, actor, 'linkage', detail);
+  const practiceDatasets = getMissionFormDatasets(datasets, actor, 'practice', context);
+  const linkageDatasets = getMissionFormDatasets(datasets, actor, 'linkage', context);
   const selectedVersions = Object.fromEntries(
-    (detail?.datasets ?? []).map(item => [
+    (context?.datasets ?? []).map(item => [
       item.id,
-      detail.mission.datasetVersions?.[item.id] ?? item.version?.id,
+      context.mission.datasetVersions?.[item.id] ?? item.version?.id,
     ])
   );
   function change(key, value) {
@@ -46,7 +58,12 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
   async function submit(event) {
     event.preventDefault();
     if (submittingRef.current) return;
-    const validation = validateMissionRegistration(draft, datasets, actor, detail?.datasets);
+    const validation = validateMissionRegistration(
+      draft,
+      datasets,
+      actor,
+      detail?.datasets ?? (source ? getMissionCopyAssignments(source, datasets, actor) : [])
+    );
     if (validation.length) return showErrors(validation);
     submittingRef.current = true;
     setSaving(true);
@@ -150,10 +167,13 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
                 disabled={saving}
               />
             </div>
-            <details className="border-t border-border pt-4">
-              <summary className="cursor-pointer text-sm font-medium text-muted">
-                수행 역할 <span className="font-normal">(선택)</span>
-              </summary>
+            <div className="border-t border-border pt-4">
+              <h3 className="text-sm font-medium text-text">
+                수행 역할{' '}
+                <span className="text-primary" aria-hidden="true">
+                  *
+                </span>
+              </h3>
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 {[
                   ['institution', '소속 기관'],
@@ -165,11 +185,12 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
                     label={label}
                     value={draft[key]}
                     onChange={value => change(key, value)}
-                    required={false}
+                    required
+                    showRequiredIndicator={false}
                   />
                 ))}
               </div>
-            </details>
+            </div>
           </MissionFormSection>
           <MissionFormSection title="데이터셋">
             <div className="space-y-3">
@@ -210,20 +231,7 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
             </details>
           </MissionFormSection>
           <MissionFormSection title="제출 결과물">
-            <details>
-              <summary className="cursor-pointer text-sm font-medium text-text">
-                제출 항목 {draft.deliverables.length}개{' '}
-                <span className="font-normal text-muted">· 설정</span>
-              </summary>
-              <div className="mt-4">
-                <MissionRepeatableFields
-                  label="제출 결과물"
-                  rows={draft.deliverables}
-                  onChange={value => change('deliverables', value)}
-                  disabled={saving}
-                />
-              </div>
-            </details>
+            <MissionDeliverables />
           </MissionFormSection>
         </fieldset>
         {errors.length > 0 && (

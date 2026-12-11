@@ -28,6 +28,7 @@ import MissionManagementPage from '../pages/professor/missions/MissionManagement
 import MissionRegistrationPage from '../pages/professor/missions/MissionRegistrationPage';
 import MissionDetailPage from '../pages/professor/missions/MissionDetailPage';
 import MissionEditPage from '../pages/professor/missions/MissionEditPage';
+import MissionAssignmentPage from '../pages/professor/students/assignments/MissionAssignmentPage';
 import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
 import DataSecurityPolicyPage from '../pages/admin/system/security-policy/DataSecurityPolicyPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
@@ -49,6 +50,7 @@ const managementPages = {
   '/student/results': <StudentResultsPage />,
   '/student/feedback': <StudentFeedbackPage />,
   '/admin/users/students': <StudentManagementPage />,
+  '/professor/users/students': <StudentManagementPage />,
   '/admin/users/professors': <ProfessorManagementPage />,
   ...Object.fromEntries(
     datasetPurposeKeys.flatMap(purpose => [
@@ -59,7 +61,8 @@ const managementPages = {
       ],
     ])
   ),
-  '/professor/missions': <MissionManagementPage />,
+  '/professor/missions': <MissionManagementPage key="management" />,
+  '/professor/students/assignments': <MissionManagementPage key="assignments" assignmentMode />,
   '/admin/system/backup': <BackupManagementPage />,
   '/admin/system/data-security-policy': <DataSecurityPolicyPage />,
   '/admin/system/logs': <SystemLogPage />,
@@ -157,6 +160,18 @@ function createRoleRoutes(role, LoginPage) {
                 ]),
                 ...(role === 'professor'
                   ? [
+                      {
+                        path: 'students',
+                        element: <Navigate to="/professor/users/students" replace />,
+                      },
+                      {
+                        path: 'students/assigned',
+                        element: <Navigate to="/professor/users/students" replace />,
+                      },
+                      {
+                        path: 'students/assignments/:missionId',
+                        element: <MissionAssignmentPage />,
+                      },
                       {
                         path: 'missions/new',
                         element: <MissionRegistrationPage />,

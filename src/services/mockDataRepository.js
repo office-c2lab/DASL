@@ -6,6 +6,11 @@ import {
   mockUsers,
 } from '../mocks/mockData';
 import { linkageCatalogSeed, mergeLinkageMockCatalog } from '../mocks/linkageMockData';
+import {
+  mergeProfessorStudentMocks,
+  professorStudentsSeed,
+} from '../mocks/professorStudentsMockData';
+import { managementMissions } from '../pages/professor/missions/missionManagementData';
 import { normalizeDataset } from '../pages/admin/datasets/datasetData';
 import { normalizeDatasetInstitutions } from '../pages/admin/datasets/datasetInstitutions';
 import { isRestoreMaintenance, useRestoreSystemStore } from '../stores/useRestoreSystemStore';
@@ -203,7 +208,6 @@ function seedDomain() {
           name: dataset.registeredBy || dataset.ownerAccount,
           role: dataset.ownerRole,
           status: 'active',
-          university: '',
           createdAt: dataset.createdAt,
           credential: mockCredential,
         });
@@ -216,7 +220,7 @@ function seedDomain() {
   return {
     version: 1,
     revision: crypto.randomUUID(),
-    seededCatalogs: [linkageCatalogSeed],
+    seededCatalogs: [linkageCatalogSeed, professorStudentsSeed],
     data: result,
   };
 }
@@ -229,7 +233,10 @@ export function getMockDomain() {
     localStorage.setItem(mockDomainKey, JSON.stringify(cached));
   }
   if (!isRestoreMaintenance(useRestoreSystemStore.getState().operation)) {
-    const upgraded = mergeLinkageMockCatalog(cached, mockLinkageDatasets);
+    const upgraded = mergeProfessorStudentMocks(
+      mergeLinkageMockCatalog(cached, mockLinkageDatasets),
+      managementMissions
+    );
     if (upgraded !== cached) {
       validateMockDomain(upgraded.data);
       upgraded.revision = crypto.randomUUID();
@@ -252,7 +259,7 @@ export function replaceMockDomain(data, { internal = false } = {}) {
   const envelope = {
     version: 1,
     revision: crypto.randomUUID(),
-    seededCatalogs: [linkageCatalogSeed],
+    seededCatalogs: [linkageCatalogSeed, professorStudentsSeed],
     data: structuredClone(data),
   };
   localStorage.setItem(mockDomainKey, JSON.stringify(envelope));

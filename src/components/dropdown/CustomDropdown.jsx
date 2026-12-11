@@ -26,6 +26,7 @@ export default function CustomDropdown({
   menuClassName = '',
   floating = true,
   multiple = false,
+  compact = false,
 }) {
   const dropdownId = useId();
   const rootRef = useRef(null);
@@ -256,7 +257,7 @@ export default function CustomDropdown({
         type="button"
         disabled={disabled}
         onClick={() => (isOpen ? closeDropdown() : openDropdown())}
-        className={`flex h-12 cursor-pointer w-full items-center justify-between gap-3 rounded-lg border bg-surface px-3 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-background disabled:text-disabled ${
+        className={`flex ${compact ? 'h-9' : 'h-12'} cursor-pointer w-full items-center justify-between gap-3 rounded-lg border bg-surface px-3 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-background disabled:text-disabled ${
           isOpen ? 'border-primary text-text' : 'border-border text-text hover:border-light-blue'
         }`}
         role="combobox"

@@ -51,6 +51,13 @@ export function deleteProfessorMission(data, id, actor, submissions = {}) {
   return {
     ...data,
     professorMissions: missions.filter(mission => mission.id !== id),
+    ...(data.professorMissionAssignments
+      ? {
+          professorMissionAssignments: data.professorMissionAssignments.filter(
+            item => item.missionId !== id
+          ),
+        }
+      : {}),
     datasets: data.datasets.map(dataset => {
       const remaining = (dataset.missions ?? []).filter(mission => mission.id !== id);
       return remaining.length === (dataset.missions ?? []).length

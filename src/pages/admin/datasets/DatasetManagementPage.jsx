@@ -75,7 +75,6 @@ export default function DatasetManagementPage({ purpose = 'practice' }) {
 
   return (
     <section aria-label={datasetPurposes[purpose]} className="space-y-6">
-      <h1 className="text-xl font-semibold text-text">{datasetPurposes[purpose]}</h1>
       <ListFilterBar
         categories={
           isProfessor

@@ -3,6 +3,8 @@ import { getMockDatasetMissions } from '../pages/admin/datasets/datasetMockMissi
 import { defaultBackupSettings } from '../pages/admin/system/backup/backupData';
 import { defaultSecurityPolicy } from '../pages/admin/system/security-policy/securityPolicyData';
 import { createLinkageMockDatasets } from './linkageMockData';
+import { createProfessorStudentMocks } from './professorStudentsMockData';
+import { managementMissions } from '../pages/professor/missions/missionManagementData';
 
 export const mockCredential = {
   algorithm: 'PBKDF2',
@@ -10,7 +12,6 @@ export const mockCredential = {
   salt: 'dasl-mock-seed-v1',
   digest: 'd2d333daf28be5e7dba0386f88acb6640cf830ee5f435340966795d4980793bc',
 };
-const universities = ['강원대학교', '강릉원주대학교', '한림대학교', '연세대학교 미래캠퍼스'];
 const professorNames = [
   '김도윤',
   '이서연',
@@ -66,7 +67,6 @@ export const mockUsers = [
     username: 'admin01',
     name: '시스템 관리자',
     role: 'admin',
-    university: '강원대학교',
     status: 'active',
     createdAt: '2026-09-01T00:00:00Z',
     credential: mockCredential,
@@ -76,7 +76,6 @@ export const mockUsers = [
     username: `professor${String(index + 1).padStart(2, '0')}`,
     name,
     role: 'professor',
-    university: universities[index % universities.length],
     status: index === 6 ? 'inactive' : 'active',
     createdAt: new Date(Date.UTC(2026, 9, index + 1)).toISOString(),
     credential: mockCredential,
@@ -86,8 +85,6 @@ export const mockUsers = [
     username: `student${String(index + 1).padStart(2, '0')}`,
     name,
     role: 'student',
-    university: index === 34 ? '' : universities[index % universities.length],
-    academicNumber: String(20260001 + index),
     status: index % 9 === 8 ? 'inactive' : 'active',
     createdAt: new Date(Date.UTC(2026, 10, (index % 28) + 1)).toISOString(),
     credential: mockCredential,
@@ -319,6 +316,7 @@ export function createMockDomain() {
     }));
   return structuredClone({
     users: mockUsers,
+    ...createProfessorStudentMocks(mockUsers, managementMissions),
     datasets: mockDatasets,
     backupSettings: defaultBackupSettings,
     auxiliary: {

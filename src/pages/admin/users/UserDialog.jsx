@@ -9,7 +9,7 @@ import { formatCreatedAt, isUsernameTaken } from './userList';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import PasswordField from '../../../components/forms/PasswordField';
 import PasswordResetDialog from './PasswordResetDialog';
-import UserUniversityField from './UserUniversityField';
+import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 
 const buttonClass =
   'inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue';
@@ -22,6 +22,9 @@ export default function UserDialog({
   onDelete,
   onResetPassword,
   onClose,
+  professors = [],
+  assignedProfessorIds = [],
+  canEditProfessors = false,
 }) {
   const isEditing = Boolean(user);
   const dialogRef = useRef(null);
@@ -29,6 +32,7 @@ export default function UserDialog({
   const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [professorIds, setProfessorIds] = useState(assignedProfessorIds);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -41,7 +45,7 @@ export default function UserDialog({
     if (saving) return;
     const form = event.currentTarget;
     const values = new FormData(form);
-    const fields = ['name', 'username', 'university'];
+    const fields = ['name', 'username'];
     const draft = Object.fromEntries(
       fields.map(field => [field, String(values.get(field)).trim()])
     );
@@ -72,6 +76,7 @@ export default function UserDialog({
         {
           ...user,
           ...draft,
+          ...(userRole === 'student' && canEditProfessors ? { professorIds } : {}),
           id: user?.id ?? crypto.randomUUID(),
           role: userRole,
           status,
@@ -147,11 +152,28 @@ export default function UserDialog({
                 />
               </div>
             ))}
-            <UserUniversityField
-              users={users}
-              initialValue={user?.university ?? ''}
-              disabled={saving}
-            />
+            {userRole === 'student' && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium" aria-hidden="true">
+                  담당 교수
+                </p>
+                <CustomDropdown
+                  multiple
+                  ariaLabel="담당 교수"
+                  placeholder="담당 교수 선택"
+                  value={professorIds}
+                  onChange={setProfessorIds}
+                  options={professors.map(professor => ({
+                    value: professor.id,
+                    label: `${professor.name || professor.username} (${professor.username})`,
+                    disabled:
+                      professor.status !== 'active' && !assignedProfessorIds.includes(professor.id),
+                  }))}
+                  disabled={saving || !canEditProfessors}
+                  className="[&>button]:h-11"
+                />
+              </div>
+            )}
             {!isEditing &&
               [
                 { name: 'password', label: '초기 비밀번호' },

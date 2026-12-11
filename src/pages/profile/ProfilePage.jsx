@@ -127,7 +127,6 @@ export default function ProfilePage() {
             )}
           </InfoRow>
           <InfoRow label="아이디">{profile.username || '미등록'}</InfoRow>
-          <InfoRow label="소속 대학">{profile.university || '미등록'}</InfoRow>
           <InfoRow label="역할">{roleLabels[role]}</InfoRow>
         </dl>
       </div>

@@ -97,7 +97,6 @@ export const useAuthStore = create((set, get) => ({
         : {}),
       userId: user.id,
       username: user.username,
-      university: user.university,
       createdAt: user.createdAt,
       lastLoginAt: new Intl.DateTimeFormat('ko-KR', {
         timeZone: 'Asia/Seoul',
@@ -227,7 +226,6 @@ export const useAuthStore = create((set, get) => ({
       ...auth.profile,
       userId: account.id,
       username: account.username,
-      university: account.university,
       createdAt: account.createdAt,
     };
     if (auth.name === account.name && JSON.stringify(profile) === JSON.stringify(auth.profile))

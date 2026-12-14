@@ -65,7 +65,6 @@ export const governanceSensitivityOptions = [
 export const governanceUsageOptions = [
   { value: 'internalAnalysis', label: '기관 내부 분석' },
   { value: 'aggregateAnalysis', label: '통계 및 집계 분석' },
-  { value: 'aggregateLinkage', label: '집계 단위 데이터 연계' },
   { value: 'resultSharing', label: '분석 결과 내부 공유' },
   { value: 'externalPublication', label: '분석 결과 외부 공개' },
   { value: 'rawExport', label: '원본 데이터 반출' },
@@ -77,7 +76,6 @@ const usagePolicies = {
   internal: {
     internalAnalysis: allowedUsage,
     aggregateAnalysis: allowedUsage,
-    aggregateLinkage: allowedUsage,
     resultSharing: {
       status: 'conditional',
       message: '기관 내부의 승인된 사용자에게만 공유할 수 있습니다.',
@@ -91,10 +89,6 @@ const usagePolicies = {
   restricted: {
     internalAnalysis: allowedUsage,
     aggregateAnalysis: allowedUsage,
-    aggregateLinkage: {
-      status: 'conditional',
-      message: '식별 가능한 정보를 제외한 집계 데이터만 연계할 수 있습니다.',
-    },
     resultSharing: {
       status: 'conditional',
       message: '원본이 포함되지 않은 집계 결과만 기관 내부에서 공유할 수 있습니다.',
@@ -126,6 +120,25 @@ export function normalizeGovernanceDecision(decision) {
 }
 
 export function normalizeGovernanceReview(review) {
+  if (review?.decision?.allowedUses?.includes('aggregateLinkage')) {
+    const cleanDecision = decision => ({
+      ...decision,
+      allowedUses: (decision.allowedUses ?? []).filter(value => value !== 'aggregateLinkage'),
+    });
+    return normalizeGovernanceReview({
+      ...review,
+      decision: cleanDecision(review.decision),
+      ...(review.registered?.decision
+        ? {
+            registered: {
+              ...review.registered,
+              decision: cleanDecision(review.registered.decision),
+            },
+          }
+        : {}),
+      completed: false,
+    });
+  }
   if (!isGovernanceDecisionDraft(review?.decision)) return review;
   const decision = normalizeGovernanceDecision(review.decision);
   if (JSON.stringify(decision.allowedUses) === JSON.stringify(review.decision.allowedUses))

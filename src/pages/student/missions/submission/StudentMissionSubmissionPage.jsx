@@ -19,6 +19,7 @@ import MissionReportContent from './MissionReportContent';
 import MissionReportPrint from './MissionReportPrint';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
 import useMissionSubmissionAccess from '../../../../hooks/useMissionSubmissionAccess';
+import { dashboardUsesDataset } from '../visualization/missionDashboard';
 import {
   saveStudentPracticeCheckpoint,
   savePracticeBeforeNavigation,
@@ -31,19 +32,26 @@ const tabs = [
 ];
 const formatDate = value => new Date(value).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
 
-function SubmissionWorkspace({ mission, studentId }) {
+function SubmissionWorkspace({ mission, studentId, datasetId }) {
   const [searchParams] = useSearchParams();
   const key = JSON.stringify([studentId, mission.id]);
-  const dashboard = useStudentDashboardStore(state => state.saved[key]);
+  const savedDashboard = useStudentDashboardStore(state => state.saved[key]);
+  const dashboard = dashboardUsesDataset(savedDashboard, datasetId) ? savedDashboard : null;
   const submissionState = useStudentSubmissionStore();
-  const history = submissionState.submissions[key] ?? [];
-  const edit = submissionState.edits[key];
-  const revision = submissionState.revisions[key];
+  const history = (submissionState.submissions[key] ?? []).filter(item =>
+    dashboardUsesDataset(item.savedDashboard, datasetId)
+  );
+  const savedEdit = submissionState.edits[key];
+  const edit = dashboardUsesDataset(savedEdit?.savedDashboard, datasetId) ? savedEdit : null;
+  const savedRevision = submissionState.revisions[key];
+  const revision = dashboardUsesDataset(savedRevision?.savedDashboard, datasetId)
+    ? savedRevision
+    : null;
   const report =
     edit?.report ??
     revision?.report ??
     history[0]?.report ??
-    submissionState.drafts[key] ??
+    (submissionState.drafts[key]?.datasetId === datasetId ? submissionState.drafts[key] : null) ??
     emptyReport;
   const [tab, setTab] = useState(() =>
     searchParams.get('view') === 'result' ? 'preview' : 'write'
@@ -212,7 +220,9 @@ function SubmissionWorkspace({ mission, studentId }) {
                   savedDashboard={displayedDashboard}
                   report={displayedReport}
                   readOnly={tab === 'preview' || readOnly}
-                  onChange={patch => !readOnly && submissionState.updateDraft(key, patch)}
+                  onChange={patch =>
+                    !readOnly && submissionState.updateDraft(key, { ...patch, datasetId })
+                  }
                 />
               </>
             )}
@@ -367,7 +377,8 @@ export default function StudentMissionSubmissionPage() {
     );
   return mission ? (
     <SubmissionWorkspace
-      key={JSON.stringify([studentId, missionId])}
+      key={JSON.stringify([studentId, missionId, access.dataset?.id])}
+      datasetId={access.dataset?.id}
       mission={mission}
       studentId={studentId}
     />

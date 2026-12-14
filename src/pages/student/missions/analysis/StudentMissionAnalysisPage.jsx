@@ -4,11 +4,7 @@ import {
   getMissionAnalysisCompletion,
   getAnalysisRunReadiness,
 } from './missionAnalysisState';
-import {
-  DEFAULT_OUTLIER_SETTINGS,
-  getOutlierSettings,
-  validateOutlierSettings,
-} from './missionOutlierAnalysis';
+import { getOutlierSettings, validateOutlierSettings } from './missionOutlierAnalysis';
 import {
   validateAnalysisFilters,
   validateAnalysisMetricSettings,
@@ -18,15 +14,15 @@ import {
   getNoCodeQueryColumns,
   noCodeColumns,
   runMissionNoCodeAnalysis,
+  noCodeAnalysisTypes,
 } from './missionNoCodeAnalysis';
 import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorkspace';
 import MissionAiAssistantButton from '../shared/MissionAiAssistantButton';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { studentMissions } from '../shared/studentMissionData';
-import { getLinkageDatasetReadiness } from '../linkage/missionLinkage';
-import { getMissionLinkageCompletion } from '../linkage/missionLinkageState';
+import { getAnalysisDatasetReadiness } from './analysisDatasetReadiness.js';
 import MissionSourceData from '../shared/MissionSourceData';
 import StudentMissionActionBar from '../../../../layout/StudentMissionActionBar';
 import {
@@ -34,19 +30,16 @@ import {
   secondaryButtonClass,
 } from '../../../../components/buttons/buttonStyles';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
-import useMissionLinkageTables from '../../../../hooks/useMissionLinkageTables';
+import useMissionAnalysisTables from '../../../../hooks/useMissionAnalysisTables';
 import { useAuthStore } from '../../../../stores/useAuthStore';
 import { useStudentMissionStore } from '../../../../stores/useStudentMissionStore';
 import { useStudentAnalysisStore } from '../../../../stores/useStudentAnalysisStore';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
 import { getMissionAnalysisKey, getAnalysisTargets, getAnalysisColumns } from './missionAnalysis';
-import MissionAnalysisTargetData from './MissionAnalysisTargetData';
+import { getSelectedMissionDataset } from '../dataset/studentMissionDatasetData';
 import MissionAnalysisSettings from './MissionAnalysisSettings';
 import MissionAnalysisResults from './MissionAnalysisResults';
 import MissionAnalysisHistory from './MissionAnalysisHistory';
-import { DEFAULT_ANALYSIS_SQL } from './missionSqlAnalysis';
-import { runMissionSql } from './runMissionSql';
-import { isStudentGeneratedDataset } from '../dataset/studentGeneratedDatasets';
 import ConfirmDialog from '../../../../components/dialogs/ConfirmDialog';
 import { getAnalysisResultName, getCompletedAnalysisRuns } from './missionAnalysisResultsList';
 
@@ -56,44 +49,27 @@ function AnalysisWorkspace({ mission }) {
   );
   const datasets = useMissionDatasets(mission.id);
   const missionState = useStudentMissionStore();
-  const prepared = datasets.filter(
-    dataset => getLinkageDatasetReadiness(dataset, studentId, mission.id, missionState).allowed
-  );
-  const tables = useMissionLinkageTables(prepared, studentId, mission.id);
-  const completion = getMissionLinkageCompletion(datasets, studentId, mission.id, missionState);
-  const targets = getAnalysisTargets(
-    mission,
-    tables.inputs,
-    completion,
-    Object.values(missionState.studentDatasets[studentId] ?? {}).filter(
-      dataset =>
-        isStudentGeneratedDataset(dataset) &&
-        dataset.ownerStudentId === studentId &&
-        dataset.missionId === mission.id
-    )
-  );
+  const dataset = getSelectedMissionDataset(datasets, studentId, mission.id, missionState);
+  const prepared =
+    dataset && getAnalysisDatasetReadiness(dataset, studentId, mission.id, missionState).allowed
+      ? [dataset]
+      : [];
+  const tables = useMissionAnalysisTables(prepared, studentId, mission.id);
+  const targets = getAnalysisTargets(mission, tables.inputs);
   const analysisState = useStudentAnalysisStore();
   const key = getMissionAnalysisKey(studentId, mission.id);
   const workspace = analysisState.workspaces[key];
-  const history = analysisState.runs[key] ?? [];
-  const selected =
-    targets.find(
-      target =>
-        target.id === workspace?.selection?.id &&
-        target.fingerprint === workspace.selection.fingerprint
-    ) ??
-    targets.find(target => target.id === workspace?.selection?.id) ??
-    targets.find(target => target.id === `linked:${completion?.id}`) ??
-    targets.findLast(target => target.kind === 'linked') ??
-    targets[0];
+  const history = (analysisState.runs[key] ?? []).filter(
+    run => run.sourceSnapshot?.datasetId === dataset?.id
+  );
+  const selected = targets[0];
   const matches =
     selected &&
     workspace?.selection?.id === selected.id &&
     workspace.selection.fingerprint === selected.fingerprint;
   const columns = matches ? (workspace.columns ?? []) : [];
   const tab = workspace?.tab ?? 'source';
-  const method = matches ? (workspace.analysisMethod ?? 'basic') : 'basic';
-  const sql = matches ? (workspace.sql ?? DEFAULT_ANALYSIS_SQL) : DEFAULT_ANALYSIS_SQL;
+  const method = 'basic';
   const analysisType = matches ? (workspace.analysisType ?? 'basic') : 'basic';
   const dimension = matches ? (workspace.dimension ?? '') : '';
   const filters = matches ? (workspace.filters ?? []) : [];
@@ -102,7 +78,7 @@ function AnalysisWorkspace({ mission }) {
   const outlierSettings = getOutlierSettings(matches ? workspace.outlierSettings : undefined);
   let conditionsError = '';
   try {
-    if (selected && method !== 'sql') {
+    if (selected) {
       validateAnalysisFilters(selected, filters);
       if (analysisType === 'query') getNoCodeQueryColumns(selected, columns);
       if (analysisType === 'outlier') validateOutlierSettings(outlierSettings);
@@ -116,11 +92,9 @@ function AnalysisWorkspace({ mission }) {
     (analysisType === 'query' && columns.length > 0) ||
     (['basic', 'trend', 'regional'].includes(analysisType)
       ? aggregations.length > 0 && (analysisType === 'basic' || Boolean(dimension))
-      : analysisType === 'correlation'
-        ? columns.length === 2 && columns.every(Boolean) && columns[0] !== columns[1]
-        : columns.length === 1 &&
-          Boolean(columns[0]) &&
-          (!['trend', 'regional'].includes(analysisType) || Boolean(dimension)));
+      : columns.length === 1 &&
+        Boolean(columns[0]) &&
+        (!['trend', 'regional'].includes(analysisType) || Boolean(dimension)));
   const currentRun = history.find(
     run =>
       run.id === workspace?.activeRunId &&
@@ -144,8 +118,6 @@ function AnalysisWorkspace({ mission }) {
   const [busy, setBusy] = useState(false);
   const [deleteRunIds, setDeleteRunIds] = useState([]);
   const deleteTargets = history.filter(run => deleteRunIds.includes(run.id));
-  const executionRef = useRef(null);
-  useEffect(() => () => executionRef.current?.abort(), []);
   function update(patch) {
     if (!selected) {
       analysisState.updateWorkspace(key, patch);
@@ -162,31 +134,18 @@ function AnalysisWorkspace({ mission }) {
       groupBy,
       aggregations,
       outlierSettings,
-      sql,
       ...patch,
     });
     setError('');
   }
-  function select(target) {
-    analysisState.updateWorkspace(key, {
-      selection: { id: target.id, fingerprint: target.fingerprint },
-      columns: [],
-      analysisMethod: 'basic',
-      analysisType: 'basic',
-      dimension: '',
-      filters: [],
-      groupBy: [],
-      aggregations: [],
-      outlierSettings: { ...DEFAULT_OUTLIER_SETTINGS },
-      sql: DEFAULT_ANALYSIS_SQL,
-      tab: 'source',
-      activeRunId: null,
-      viewedRunId: null,
-    });
-    setError('');
-  }
   function loadRun(run) {
-    if (readOnly || busy) return;
+    if (
+      readOnly ||
+      busy ||
+      (run.method && run.method !== 'basic') ||
+      !noCodeAnalysisTypes.some(item => item.id === (run.analysisType ?? 'basic'))
+    )
+      return;
 
     const target = targets.find(item => item.id === run.targetId);
     if (!target) return;
@@ -201,24 +160,21 @@ function AnalysisWorkspace({ mission }) {
         run.analysisType === 'query' && !run.columns?.length
           ? noCodeColumns(target)
           : (run.columns ?? []),
-      analysisMethod: run.method ?? 'basic',
+      analysisMethod: 'basic',
       analysisType: run.analysisType ?? 'basic',
       dimension: run.dimension ?? '',
-      filters: run.method === 'sql' ? filters : structuredClone(run.filters ?? []),
+      filters: structuredClone(run.filters ?? []),
       groupBy: analysisGroupColumns(run.groupBy),
       aggregations: structuredClone(run.aggregations ?? []),
       outlierSettings: getOutlierSettings(run.outlierSettings),
-      sql: run.sql ?? DEFAULT_ANALYSIS_SQL,
       activeRunId: dataChanged || run.status === 'error' ? null : run.id,
       tab: 'settings',
       viewedRunId: null,
     });
     setError('');
   }
-  async function execute() {
-    if (readOnly || !selected || busy || executionRef.current) return;
-    const controller = new AbortController();
-    executionRef.current = controller;
+  function execute() {
+    if (readOnly || !selected || busy) return;
     const record = {
       id: crypto.randomUUID(),
       savedAt: new Date().toISOString(),
@@ -228,37 +184,29 @@ function AnalysisWorkspace({ mission }) {
       sourceSnapshot: createAnalysisSourceSnapshot(selected, datasets),
       columns: [...columns],
       method,
-      filters: method === 'sql' ? [] : structuredClone(filters),
-      ...(method === 'sql'
-        ? { sql }
-        : {
-            analysisType,
-            dimension,
-            groupBy,
-            aggregations: structuredClone(aggregations),
-            outlierSettings: structuredClone(outlierSettings),
-          }),
+      filters: structuredClone(filters),
+      analysisType,
+      dimension,
+      groupBy,
+      aggregations: structuredClone(aggregations),
+      outlierSettings: structuredClone(outlierSettings),
     };
     const isCurrent = () =>
       analysisWorkspaceMatchesRun(useStudentAnalysisStore.getState().workspaces[key], record);
     update({});
     setBusy(true);
     try {
-      const result =
-        method === 'sql'
-          ? await runMissionSql(selected, sql, { signal: controller.signal })
-          : runMissionNoCodeAnalysis(selected, {
-              type: analysisType,
-              columns,
-              dimension,
-              groupBy,
-              aggregations: ['basic', 'trend', 'regional'].includes(analysisType)
-                ? aggregations
-                : undefined,
-              filters,
-              outlierSettings,
-            });
-      if (controller.signal.aborted) return;
+      const result = runMissionNoCodeAnalysis(selected, {
+        type: analysisType,
+        columns,
+        dimension,
+        groupBy,
+        aggregations: ['basic', 'trend', 'regional'].includes(analysisType)
+          ? aggregations
+          : undefined,
+        filters,
+        outlierSettings,
+      });
       analysisState.saveRun(
         key,
         { ...record, result, status: 'success' },
@@ -266,7 +214,6 @@ function AnalysisWorkspace({ mission }) {
       );
       toast.info('분석을 실행했습니다.');
     } catch (cause) {
-      if (cause.name === 'AbortError') return;
       analysisState.saveRun(
         key,
         { ...record, result: null, status: 'error', error: cause.message },
@@ -277,10 +224,7 @@ function AnalysisWorkspace({ mission }) {
         setError(cause.message);
       }
     } finally {
-      if (executionRef.current === controller) {
-        executionRef.current = null;
-        setBusy(false);
-      }
+      setBusy(false);
     }
   }
   return (
@@ -311,11 +255,10 @@ function AnalysisWorkspace({ mission }) {
             method,
             analysisType,
             dimension,
-            filters: method === 'sql' ? [] : filters,
+            filters,
             groupBy,
             aggregations,
             outlierSettings,
-            ...(method === 'sql' ? { sql } : {}),
           },
         }}
       >
@@ -362,7 +305,11 @@ function AnalysisWorkspace({ mission }) {
                 />
               ) : (
                 <>
-                  <p>전처리가 완료된 데이터셋이 없습니다.</p>
+                  <p>
+                    {dataset
+                      ? '선택한 데이터셋의 전처리를 완료해 주세요.'
+                      : '데이터 선택에서 실습에 사용할 데이터셋을 먼저 선택해 주세요.'}
+                  </p>
                   <Link
                     to={getStudentMissionDestination(mission.id, 'dataset').to}
                     className={secondaryButtonClass}
@@ -379,20 +326,23 @@ function AnalysisWorkspace({ mission }) {
                   {tables.error}
                 </p>
               )}
-              <MissionAnalysisTargetData
-                targets={targets}
-                missionId={mission.id}
-                selected={selected}
-                onSelect={select}
-                previewId={workspace?.previewTargetId}
-                onPreview={id => analysisState.updateWorkspace(key, { previewTargetId: id })}
-              />
+              <div className="flex min-h-0 flex-1 flex-col gap-3 pt-4">
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border">
+                  <MissionSourceData
+                    datasetName={selected.name}
+                    dataLabel="분석 대상 데이터"
+                    source={selected.source}
+                  />
+                  <p className="shrink-0 border-t border-border px-3 py-2 text-left text-xs text-muted tabular-nums">
+                    {selected.source.rows.length.toLocaleString('ko-KR')}행 ·{' '}
+                    {selected.source.columns.length}열
+                  </p>
+                </div>
+              </div>
             </>
           ) : tab === 'settings' ? (
             <MissionAnalysisSettings
               target={selected}
-              method={method}
-              sql={sql}
               columns={columns}
               allowedColumns={allowedColumns}
               analysisType={analysisType}
@@ -421,8 +371,6 @@ function AnalysisWorkspace({ mission }) {
                   activeRunId: null,
                 })
               }
-              onMethod={analysisMethod => update({ analysisMethod, activeRunId: null })}
-              onSql={next => update({ sql: next, activeRunId: null })}
               onColumns={next => update({ columns: next, activeRunId: null })}
               disabled={readOnly || busy}
             />
@@ -456,7 +404,13 @@ function AnalysisWorkspace({ mission }) {
                 <button
                   type="button"
                   disabled={
-                    readOnly || busy || !targets.some(target => target.id === viewedRun.targetId)
+                    readOnly ||
+                    busy ||
+                    (viewedRun.method && viewedRun.method !== 'basic') ||
+                    !noCodeAnalysisTypes.some(
+                      item => item.id === (viewedRun.analysisType ?? 'basic')
+                    ) ||
+                    !targets.some(target => target.id === viewedRun.targetId)
                   }
                   onClick={() => loadRun(viewedRun)}
                   className={secondaryButtonClass}
@@ -482,12 +436,7 @@ function AnalysisWorkspace({ mission }) {
               {tab === 'settings' ? (
                 <button
                   type="button"
-                  disabled={
-                    readOnly ||
-                    busy ||
-                    Boolean(conditionsError) ||
-                    (method === 'sql' ? !sql.trim() : !noCodeReady)
-                  }
+                  disabled={readOnly || busy || Boolean(conditionsError) || !noCodeReady}
                   onClick={execute}
                   className={primaryButtonClass}
                 >
@@ -567,7 +516,7 @@ function AnalysisWorkspace({ mission }) {
       <StudentMissionActionBar
         missionId={mission.id}
         current="analysis"
-        previous="linkageSettings"
+        previous="preprocessing"
         next="visualization"
         nextDisabled={!completedRun}
         nextDisabledReason="현재 분석 결과를 확인하고 분석 완료를 눌러 주세요."

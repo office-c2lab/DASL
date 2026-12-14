@@ -91,7 +91,7 @@ export default function MissionGovernanceDecision({
       );
       setAttempted(false);
     } else {
-      toast.error('현재 데이터셋 버전과 검토 내용을 확인해 주세요.');
+      toast.error('현재 데이터셋과 검토 내용을 확인해 주세요.');
     }
   }
 

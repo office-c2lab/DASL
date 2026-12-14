@@ -4,7 +4,7 @@ import {
   getAnalysisResultTable,
 } from '../analysis/missionAnalysisResultData.js';
 import { parseProfilingNumber } from '../../../../services/profiling/profilingTypes.js';
-import { SUPPRESSED_LINKAGE_CELL } from '../linkage/missionLinkagePrivacy.js';
+import { SUPPRESSED_ANALYSIS_CELL } from '../analysis/analysisPrivacy.js';
 
 export const dashboardWidgetTypes = [
   { value: 'bar', label: '막대그래프' },
@@ -32,15 +32,14 @@ export const DASHBOARD_RESULT_DRAG_TYPE = 'application/x-dasl-analysis-result';
 export const DASHBOARD_DROP_ITEM_ID = '__dasl-analysis-drop__';
 export const getDashboardRunTitle = run =>
   run.resultName ||
-  (run.method === 'sql'
-    ? 'SQL 분석 결과'
+  (run.method && run.method !== 'basic'
+    ? '분석 결과'
     : ({
         query: '데이터 조회',
         basic: '기본 집계',
         distribution: '데이터 분포',
         trend: '기간별 추이',
         regional: '지역별 비교 및 격차',
-        correlation: '교차분석',
         outlier: '이상값 탐색',
       }[run.analysisType] ?? '분석 결과'));
 export function createDashboardWidget(type, run) {
@@ -109,20 +108,32 @@ export function applyDashboardLayout(dashboard, layout) {
 }
 export function createDashboard(mission, run) {
   return {
+    ...(run.sourceSnapshot?.datasetId ? { datasetId: run.sourceSnapshot.datasetId } : {}),
     title: mission.title,
     subtitle: run.targetName,
     widgets: [],
   };
 }
+
+export function dashboardUsesDataset(saved, datasetId) {
+  return Boolean(
+    datasetId &&
+    saved &&
+    (saved.datasetId === datasetId ||
+      saved.dashboard?.datasetId === datasetId ||
+      saved.runs?.length) &&
+    (saved.runs ?? []).every(run => run.sourceSnapshot?.datasetId === datasetId)
+  );
+}
 export function getDashboardResultDropSpec(run) {
   const type =
-    run.method === 'sql' || run.analysisType === 'query'
+    (run.method && run.method !== 'basic') || run.analysisType === 'query'
       ? 'table'
       : run.analysisType === 'trend'
         ? 'line'
         : run.analysisType === 'regional'
           ? 'horizontal'
-          : run.analysisType === 'correlation'
+          : run.result?.chart?.kind === 'scatter'
             ? 'scatter'
             : 'bar';
   return { type, w: type === 'table' ? 12 : 6, h: 9 };
@@ -180,7 +191,7 @@ export function insertDashboardComponent(
   return applyDashboardLayout(next, getDashboardLayout(next));
 }
 const numericValue = value =>
-  value === SUPPRESSED_LINKAGE_CELL ||
+  value === SUPPRESSED_ANALYSIS_CELL ||
   value === null ||
   value === undefined ||
   String(value).trim() === ''

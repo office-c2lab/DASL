@@ -8,6 +8,7 @@ import {
 import { getMissionPracticeState } from '../src/pages/student/missions/shared/missionProgress.js';
 import { getMissionDatasets } from '../src/pages/student/missions/dataset/studentMissionDatasetData.js';
 import { getSubmissionError } from '../src/pages/student/missions/submission/missionSubmission.js';
+import { getDatasetMissionProgress } from '../src/pages/student/missions/dataset/datasetMissionProgress.js';
 
 const missionId = 'chuncheon-population';
 const professor = {
@@ -70,7 +71,82 @@ function fixture() {
   return { data, files };
 }
 
-test('ongoing examples contain real profiling, governance, preprocessing, linkage, and unconfirmed analysis results', () => {
+test('dataset cards report each of the six stages from that dataset work, including saved dashboards and submissions', () => {
+  const { data, files } = fixture();
+  for (let completedSteps = 0; completedSteps <= 6; completedSteps++) {
+    const studentId = `progress-${completedSteps}`;
+    data.users.push({ id: studentId, role: 'student', username: studentId, status: 'active' });
+    data.professorMissionAssignments.push({
+      id: studentId,
+      professorId: professor.id,
+      studentId,
+      missionId,
+      practiceProgress: {
+        status: completedSteps === 6 ? 'submitted' : 'inProgress',
+        completedSteps,
+      },
+    });
+  }
+  const saved = mergePracticeWorkMocks({ data }, files).data;
+  const dataset = data.datasets[0];
+  for (let completedSteps = 0; completedSteps <= 6; completedSteps++) {
+    const studentId = `progress-${completedSteps}`;
+    const work = saved.studentPracticeSnapshots[JSON.stringify([studentId, missionId])]?.work;
+    const progress = getDatasetMissionProgress(dataset, studentId, missionId, work);
+    assert.equal(progress.completedSteps, completedSteps);
+    assert.equal(progress.totalSteps, 6);
+    assert.equal(Boolean(progress.lastCompletedStep), completedSteps > 0);
+    assert.equal(Boolean(progress.nextStep), completedSteps < 6);
+    assert.equal(
+      getDatasetMissionProgress({ ...dataset, id: 'other-dataset' }, studentId, missionId, work)
+        .completedSteps,
+      0
+    );
+    assert.equal(
+      getDatasetMissionProgress(dataset, 'other-student', missionId, work).completedSteps,
+      0
+    );
+    assert.equal(
+      getDatasetMissionProgress(dataset, studentId, 'other-mission', work).completedSteps,
+      0
+    );
+  }
+});
+
+test('dataset card progress excludes drafts, stale versions, other dataset results and preprocessing being edited', () => {
+  const { data, files } = fixture();
+  const saved = mergePracticeWorkMocks({ data }, files).data;
+  const studentId = 's4';
+  const key = JSON.stringify([studentId, missionId]);
+  const work = structuredClone(saved.studentPracticeSnapshots[key].work);
+  const dataset = data.datasets[0];
+  const count = () => getDatasetMissionProgress(dataset, studentId, missionId, work).completedSteps;
+  assert.equal(count(), 6);
+  work.submissionState = {};
+  assert.equal(count(), 5);
+  work.dashboardState.saved = {};
+  assert.equal(count(), 4);
+  work.analysisState.completions = {};
+  work.analysisState.runs[key].forEach(run => {
+    delete run.completedAt;
+  });
+  assert.equal(count(), 3);
+  work.analysisState.runs[key].forEach(run => {
+    run.completedAt = 'now';
+    run.sourceSnapshot.datasetId = 'other';
+  });
+  assert.equal(count(), 3);
+  const datasetKey = JSON.stringify([studentId, missionId, dataset.id]);
+  work.missionState.preprocessingSessions[datasetKey].editing = true;
+  assert.equal(count(), 2);
+  assert.equal(
+    getDatasetMissionProgress({ ...dataset, currentVersionId: 'v2' }, studentId, missionId, work)
+      .completedSteps,
+    0
+  );
+});
+
+test('ongoing examples contain real profiling, governance, preprocessing and analysis results', () => {
   const { data, files } = fixture();
   const before = JSON.stringify(data);
   const seeded = mergePracticeWorkMocks({ data }, files).data;
@@ -94,9 +170,9 @@ test('ongoing examples contain real profiling, governance, preprocessing, linkag
     assert.equal(live.completedSteps, snapshot.progress.completedSteps);
   }
   const linked = getPracticeInspection(seeded, actor, 's3', missionId);
-  assert.ok(linked.linkageRuns[0].result.rows.length);
+  assert.equal(linked.linkageRuns, undefined);
   assert.ok(linked.analysisRuns[0].result.rows.length);
-  assert.equal(linked.analysisCompletion, undefined);
+  assert.ok(linked.analysisCompletion);
   assert.equal(seeded.studentPracticeSnapshots[JSON.stringify(['s0', missionId])], undefined);
   assert.equal(JSON.stringify(data), before);
 });

@@ -89,20 +89,6 @@ test('chart display limits preserve the full result table', () => {
   assert.equal(getAnalysisResultTable(run).rows.at(-1)[0], 249);
 });
 
-test('correlation chart persists actual pairs after filters', () => {
-  const result = runMissionNoCodeAnalysis(target, {
-    type: 'correlation',
-    columns: ['지표 A', '지표 B'],
-    filters: [{ column: '지역', operator: 'eq', value: 'A' }],
-  });
-  assert.deepEqual(result.chart.points, [
-    { x: 10, y: 20 },
-    { x: 30, y: 60 },
-  ]);
-  assert.equal(result.chart.totalPoints, 2);
-  assert.equal(result.chart.xLabel, '지표 A');
-});
-
 test('outlier charts retain valid context, candidate flags and bounds even when no candidates exist', () => {
   const input = {
     kind: 'linked',
@@ -141,7 +127,6 @@ test('chart type defaults preserve each analysis and scatter requires paired num
     ['regional', 'horizontal'],
     ['trend', 'line'],
     ['outlier', 'line'],
-    ['correlation', 'scatter'],
   ])
     assert.equal(getAnalysisDefaultChartType({ analysisType }), expected);
   assert.equal(getAnalysisDefaultChartType({ method: 'sql', analysisType: 'trend' }), 'bar');

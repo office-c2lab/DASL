@@ -22,7 +22,7 @@ export default function useStudentMissions() {
     const practice = getMissionPracticeState(
       mission,
       studentId,
-      getMissionDatasets(mission.id, datasets, studentId, missionState.studentDatasets),
+      getMissionDatasets(mission.id, datasets),
       missionState,
       analysisState,
       { submissions }

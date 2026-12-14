@@ -1,5 +1,6 @@
 import { studentMissionNavigation } from '../../../../routes/studentMissionNavigation.js';
 import { managementMissions } from '../../../professor/missions/missionManagementData.js';
+import { normalizeAnalysisWorkspace } from '../analysis/missionAnalysisState.js';
 
 export const missionWorkFields = [
   'profilingRuns',
@@ -14,8 +15,6 @@ export const missionWorkFields = [
   'governanceDecisionHistory',
   'preprocessingSessions',
   'preprocessingConditionHistory',
-  'linkageRuns',
-  'linkageWorkspaces',
 ];
 const workFields = {
   analysisState: ['workspaces', 'runs', 'completions'],
@@ -44,16 +43,10 @@ export function sliceStudentMissionWork(work, studentId, missionId) {
       ),
     ])
   );
-  for (const field of ['datasetSelections', 'linkageSelections']) {
+  for (const field of ['datasetSelections']) {
     const value = state[field]?.[studentId]?.[missionId];
     missionState[field] = value === undefined ? {} : { [studentId]: { [missionId]: value } };
   }
-  const generated = Object.values(state.studentDatasets?.[studentId] ?? {}).filter(
-    dataset => dataset.ownerStudentId === studentId && dataset.missionId === missionId
-  );
-  missionState.studentDatasets = generated.length
-    ? { [studentId]: Object.fromEntries(generated.map(dataset => [dataset.id, dataset])) }
-    : {};
   const key = JSON.stringify([studentId, missionId]);
   return structuredClone({
     missionState,
@@ -112,13 +105,20 @@ export function saveStudentCheckpoint(data, actor, missionId, step, work, progre
 export function mergeRestoredMissionWork(current, saved) {
   const result = {};
   for (const [field, values] of Object.entries(saved)) {
-    result[field] = ['datasetSelections', 'linkageSelections', 'studentDatasets'].includes(field)
+    result[field] = ['datasetSelections'].includes(field)
       ? Object.fromEntries(
           [...new Set([...Object.keys(current[field] ?? {}), ...Object.keys(values)])].map(
             studentId => [studentId, { ...current[field]?.[studentId], ...values[studentId] }]
           )
         )
-      : { ...current[field], ...values };
+      : field === 'workspaces'
+        ? Object.fromEntries(
+            Object.entries({ ...current[field], ...values }).map(([key, workspace]) => [
+              key,
+              normalizeAnalysisWorkspace(workspace),
+            ])
+          )
+        : { ...current[field], ...values };
   }
   return structuredClone(result);
 }

@@ -16,7 +16,26 @@ import {
   getDashboardTextRows,
   hasDashboardAutoHeight,
   dashboardComponents,
+  dashboardUsesDataset,
 } from '../src/pages/student/missions/visualization/missionDashboard.js';
+
+test('dashboard context belongs only to its selected dataset, including component-only dashboards', () => {
+  const current = {
+    datasetId: 'population',
+    runs: [{ sourceSnapshot: { datasetId: 'population' } }],
+  };
+  assert.equal(dashboardUsesDataset(current, 'population'), true);
+  assert.equal(dashboardUsesDataset(current, 'facilities'), false);
+  assert.equal(
+    dashboardUsesDataset(
+      { ...current, runs: [...current.runs, { sourceSnapshot: { datasetId: 'facilities' } }] },
+      'population'
+    ),
+    false
+  );
+  assert.equal(dashboardUsesDataset({ datasetId: 'population', runs: [] }, 'population'), true);
+  assert.equal(dashboardUsesDataset(undefined, 'population'), false);
+});
 
 const run = {
   id: 'run1',
@@ -154,7 +173,14 @@ test('new dashboards start empty and result drops select an appropriate widget t
   assert.equal(getDashboardResultDropSpec({ ...run, analysisType: 'query' }).type, 'table');
   assert.equal(getDashboardResultDropSpec({ ...run, method: 'sql' }).type, 'table');
   assert.equal(getDashboardResultDropSpec({ ...run, analysisType: 'regional' }).type, 'horizontal');
-  assert.equal(getDashboardResultDropSpec({ ...run, analysisType: 'correlation' }).type, 'scatter');
+  assert.equal(
+    getDashboardResultDropSpec({
+      ...run,
+      analysisType: 'legacy',
+      result: { chart: { kind: 'scatter' } },
+    }).type,
+    'scatter'
+  );
   const next = insertDashboardResult(empty, run, { x: 6, y: 4, w: 6, h: 9 });
   assert.deepEqual(empty.widgets, []);
   assert.deepEqual(next.widgets[0].layout, { x: 6, y: 4, w: 6, h: 9 });

@@ -6,7 +6,6 @@ import useStudentMissions from '../../../../hooks/useStudentMissions';
 import { getMissionOverview } from './studentMissionOverviewData';
 import MissionOverviewDatasets from './MissionOverviewDatasets';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
-import { getMissionLinkageReferences } from '../linkage/missionLinkageReferences';
 
 const cardClass = 'min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-7';
 const headingClass = 'text-base font-semibold text-text sm:text-lg';
@@ -52,7 +51,6 @@ function MissionBackground({ overview }) {
 export default function StudentMissionOverviewPage() {
   const { missionId } = useParams();
   const datasets = useMissionDatasets(missionId);
-  const references = getMissionLinkageReferences(missionId);
   const studentMissions = useStudentMissions();
   const mission = studentMissions.find(item => item.id === missionId);
 
@@ -92,12 +90,6 @@ export default function StudentMissionOverviewPage() {
           >
             {mission.title}
           </h1>
-          <span
-            title={status.description}
-            className={`inline-flex shrink-0 items-center rounded-lg px-2.5 py-1 text-xs font-semibold ${status.badgeClassName}`}
-          >
-            {status.label}
-          </span>
         </div>
         <p className="mt-3 text-sm leading-7 break-keep text-muted sm:text-base">
           {mission.description}
@@ -157,7 +149,7 @@ export default function StudentMissionOverviewPage() {
             </ol>
           </section>
 
-          <MissionOverviewDatasets datasets={datasets} references={references} />
+          <MissionOverviewDatasets datasets={datasets} />
 
           <section aria-labelledby="mission-deliverables-title" className={cardClass}>
             <h2 id="mission-deliverables-title" className={headingClass}>
@@ -199,8 +191,7 @@ export default function StudentMissionOverviewPage() {
             title="미션 정보"
             rows={[
               ['담당 교수자', mission.professor],
-              ['활용 데이터셋', `${datasets.length + references.length}개`],
-              ['실습 단계', `총 ${mission.totalSteps}단계`],
+              ['활용 데이터셋', `${datasets.length}개`],
             ]}
           />
           <MissionInfoCard

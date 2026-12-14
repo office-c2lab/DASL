@@ -10,7 +10,66 @@ import {
   createAnalysisSourceSnapshot,
   getAnalysisRunReadiness,
   getMissionAnalysisCompletion,
+  normalizeAnalysisWorkspace,
 } from '../src/pages/student/missions/analysis/missionAnalysisState.js';
+
+test('retired SQL workspaces reopen in visual analysis settings while preserving target selection', () => {
+  const original = {
+    analysisMethod: 'sql',
+    sql: 'SELECT * FROM analysis_data',
+    selection: { id: 'preprocessed:population', fingerprint: 'version-1' },
+    activeRunId: 'old-run',
+    viewedRunId: 'old-run',
+    columns: ['값'],
+    tab: 'result',
+  };
+  const workspace = normalizeAnalysisWorkspace(original);
+  assert.equal(workspace.analysisMethod, 'basic');
+  assert.equal(workspace.analysisType, 'basic');
+  assert.equal(workspace.sql, undefined);
+  assert.equal(workspace.tab, 'settings');
+  assert.equal(workspace.activeRunId, null);
+  assert.equal(workspace.viewedRunId, null);
+  assert.deepEqual(workspace.selection, original.selection);
+  assert.deepEqual(workspace.columns, []);
+  assert.equal(original.analysisMethod, 'sql');
+  assert.equal(
+    analysisWorkspaceMatchesRun(original, {
+      method: 'sql',
+      targetId: original.selection.id,
+      fingerprint: original.selection.fingerprint,
+      sql: original.sql,
+    }),
+    false
+  );
+  const visual = { ...workspace, columns: ['값'], aggregations: [{ column: '값', fn: 'avg' }] };
+  assert.deepEqual(normalizeAnalysisWorkspace(visual), visual);
+});
+
+test('retired cross analysis settings reopen as basic aggregation and cannot complete an old run', () => {
+  const old = {
+    analysisMethod: 'basic',
+    analysisType: 'correlation',
+    selection: { id: 'preprocessed:population', fingerprint: 'current' },
+    columns: ['지표 A', '지표 B'],
+    activeRunId: 'cross',
+  };
+  const restored = normalizeAnalysisWorkspace(old);
+  assert.equal(restored.analysisType, 'basic');
+  assert.equal(restored.activeRunId, null);
+  assert.deepEqual(restored.columns, []);
+  assert.deepEqual(restored.selection, old.selection);
+  assert.equal(
+    analysisWorkspaceMatchesRun(old, {
+      targetId: old.selection.id,
+      fingerprint: old.selection.fingerprint,
+      method: 'basic',
+      analysisType: 'correlation',
+      columns: old.columns,
+    }),
+    false
+  );
+});
 import {
   createPreprocessingTable,
   replayPreprocessing,
@@ -22,7 +81,7 @@ import {
   getMissionDatasetKey,
 } from '../src/pages/student/missions/profiling/missionProfiling.js';
 import { getAnalysisReviewTarget } from '../src/pages/student/missions/profiling/missionReviewScope.js';
-import { getLinkageDatasetReadiness } from '../src/pages/student/missions/linkage/missionLinkage.js';
+import { getAnalysisDatasetReadiness } from '../src/pages/student/missions/analysis/analysisDatasetReadiness.js';
 import { getMissionPracticeState } from '../src/pages/student/missions/shared/missionProgress.js';
 
 const storage = new Map();
@@ -96,7 +155,7 @@ function setup(student) {
     operations: [],
     completed: true,
   });
-  const fingerprint = getLinkageDatasetReadiness(
+  const fingerprint = getAnalysisDatasetReadiness(
     dataset,
     student,
     mission.id,
@@ -272,10 +331,14 @@ test('completion is distinct from execution, persists, updates mission progress 
   assert.equal(confirmed(), null);
   assert.equal(analysis().completeRun(analysisKey, run.id), true);
   assert.equal(confirmed().id, run.id);
+  missionState().selectDataset(student, mission.id, 'another-dataset');
+  assert.equal(confirmed(), null);
+  missionState().selectDataset(student, mission.id, dataset.id);
+  assert.equal(confirmed().id, run.id);
   await useStudentAnalysisStore.persist.rehydrate();
   assert.equal(confirmed().id, run.id);
   const progress = getMissionPracticeState(mission, student, [dataset], missionState(), analysis());
-  assert.equal(progress.completedSteps, 5);
+  assert.equal(progress.completedSteps, 4);
   assert.equal(progress.resumeDestination, 'visualization');
   analysis().updateWorkspace(analysisKey, { viewedRunId: 'some-old-result', tab: 'result' });
   assert.equal(confirmed().id, run.id);

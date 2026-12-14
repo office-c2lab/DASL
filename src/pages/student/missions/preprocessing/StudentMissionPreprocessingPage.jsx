@@ -70,7 +70,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
       source.columns.some((column, index) => column !== version.columns[index]) ||
       source.rows.length !== version.rowCount);
   const sourceError =
-    source.error || (mismatch ? '원본 데이터와 등록된 버전 정보가 일치하지 않습니다.' : '');
+    source.error || (mismatch ? '원본 데이터와 등록된 데이터 정보가 일치하지 않습니다.' : '');
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
   const completed = Boolean(session?.completed && !editing && !replay.error);
   const unavailable = readOnly || source.loading || Boolean(sourceError);
@@ -209,7 +209,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
         missionId={mission.id}
         current="preprocessing"
         previous="governance"
-        next="linkage"
+        next="analysis"
         nextDisabled={!completed || unavailable || Boolean(replay.error)}
         nextDisabledReason={
           source.loading

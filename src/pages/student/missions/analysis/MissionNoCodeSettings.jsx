@@ -9,7 +9,6 @@ import {
   ChartNoAxesColumn,
   ChartLine,
   ListTree,
-  ChartScatter,
   ScanSearch,
   Check,
   CircleHelp,
@@ -25,7 +24,6 @@ const icons = {
   distribution: ChartNoAxesColumn,
   trend: ChartLine,
   regional: ListTree,
-  correlation: ChartScatter,
   outlier: ScanSearch,
   query: Table2,
 };
@@ -151,32 +149,6 @@ export default function MissionNoCodeSettings({
             }
             disabled={disabled}
           />
-        ) : type === 'correlation' ? (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {select({
-                label: '첫 번째 지표',
-                value: columns[0] ?? '',
-                options: allowedColumns.map(column => ({
-                  value: column,
-                  label: column,
-                  disabled: column === columns[1],
-                })),
-                onChange: value => onColumns([value, columns[1] ?? '']),
-              })}
-              {select({
-                label: '두 번째 지표',
-                value: columns[1] ?? '',
-                options: allowedColumns.map(column => ({
-                  value: column,
-                  label: column,
-                  disabled: column === columns[0],
-                })),
-                onChange: value => onColumns([columns[0] ?? '', value]),
-              })}
-            </div>
-            <p className="text-xs leading-5 text-muted">두 수치형 지표 사이의 관계를 분석합니다.</p>
-          </>
         ) : type === 'outlier' ? (
           <MissionOutlierSettings
             columns={columns}

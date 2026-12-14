@@ -48,6 +48,43 @@ const saved = {
   savedAt: '2026-12-09T00:00:00Z',
 };
 
+test('reports follow the selected dataset while earlier submitted reports remain separate', async () => {
+  const contextKey = JSON.stringify(['student-scope', 'mission-scope']);
+  const dashboardFor = datasetId => {
+    const dashboard = structuredClone(saved);
+    dashboard.datasetId = datasetId;
+    dashboard.runs[0].sourceSnapshot.datasetId = datasetId;
+    return dashboard;
+  };
+  const a = dashboardFor('population');
+  const b = dashboardFor('facilities');
+  assert.equal(state().updateDraft(contextKey, { ...report, datasetId: 'population' }), true);
+  assert.equal(state().submit(contextKey, a), true);
+  assert.equal(state().updateDraft(contextKey, { ...report, datasetId: 'facilities' }), true);
+  assert.equal(state().submit(contextKey, b), true);
+  assert.deepEqual(
+    state().submissions[contextKey].map(item => item.savedDashboard.datasetId),
+    ['facilities', 'population']
+  );
+  assert.equal(state().beginEdit(contextKey, a), true);
+  assert.equal(
+    state().updateDraft(contextKey, {
+      datasetId: 'population',
+      interpretation: '인구 자료를 수정했습니다.',
+    }),
+    true
+  );
+  assert.equal(state().saveEdit(contextKey), true);
+  assert.equal(state().submit(contextKey, a), true);
+  assert.equal(
+    state().submissions[contextKey][0].report.interpretation,
+    '인구 자료를 수정했습니다.'
+  );
+  assert.equal(state().submissions[contextKey][1].savedDashboard.datasetId, 'facilities');
+  await useStudentSubmissionStore.persist.rehydrate();
+  assert.equal(state().submissions[contextKey].length, 3);
+});
+
 test('report submission requires a saved dashboard and both nonblank report sections', () => {
   assert.match(getSubmissionError(report), /대시보드/);
   assert.match(getSubmissionError(report, { dashboard: { widgets: [] } }), /대시보드/);

@@ -1,6 +1,5 @@
 export const datasetPurposes = {
   practice: '실습용 데이터셋',
-  linkage: '연계용 데이터셋',
 };
 
 export function getDatasetPurpose(dataset) {

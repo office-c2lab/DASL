@@ -19,11 +19,6 @@ export function createMissionDraft(detail) {
         detail?.datasets.filter(item => item.purpose === 'practice').map(item => item.id) ??
         []),
     ],
-    linkageDatasetIds: [
-      ...(mission?.linkageDatasetIds ??
-        detail?.datasets.filter(item => item.purpose === 'linkage').map(item => item.id) ??
-        []),
-    ],
     goals:
       overview.goals?.length && mission
         ? overview.goals.map(value => row({ value }))

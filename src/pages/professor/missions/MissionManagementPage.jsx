@@ -235,9 +235,6 @@ export default function MissionManagementPage({ assignmentMode = false }) {
                       {Array.isArray(mission.datasetIds) ? (
                         <div className="space-y-1 text-xs">
                           <p>실습용 {mission.datasetIds.length}개</p>
-                          <p className="text-muted">
-                            연계용 {mission.linkageDatasetIds?.length ?? 0}개
-                          </p>
                         </div>
                       ) : (
                         `${mission.datasetCount}개`

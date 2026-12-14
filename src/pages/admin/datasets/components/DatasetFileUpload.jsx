@@ -126,7 +126,7 @@ export default function DatasetFileUpload({
           {spacious && value
             ? '파일 검증이 완료되었습니다.'
             : value
-              ? `${formatFileSize(value.fileSize)} · ${value.fileFormat} · ${value.rowCount.toLocaleString('ko-KR')}행 · ${value.columnCount}열`
+              ? `${formatFileSize(value.fileSize)} · ${value.rowCount.toLocaleString('ko-KR')}행 · ${value.columnCount}열`
               : 'CSV, XLSX, XLS · 최대 20MB'}
         </p>
         <div className="mt-3 flex gap-2">
@@ -155,9 +155,8 @@ export default function DatasetFileUpload({
         </div>
       </div>
       {spacious && value && (
-        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
           {[
-            ['파일 형식', value.fileFormat],
             ['파일 크기', formatFileSize(value.fileSize)],
             ['전체 행', `${value.rowCount.toLocaleString('ko-KR')}행`],
             ['전체 컬럼', `${value.columnCount}개`],

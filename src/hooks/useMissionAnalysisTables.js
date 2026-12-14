@@ -8,11 +8,9 @@ import {
   getCurrentPreprocessingSession,
   replayPreprocessing,
 } from '../pages/student/missions/preprocessing/missionPreprocessing';
-import { getLinkageDatasetReadiness } from '../pages/student/missions/linkage/missionLinkage';
-import { getLinkageSourceSignature } from '../pages/student/missions/linkage/missionLinkageState';
-import { getProvidedLinkageReference } from '../pages/student/missions/linkage/missionLinkageReferences';
+import { getAnalysisDatasetReadiness } from '../pages/student/missions/analysis/analysisDatasetReadiness';
 
-export default function useMissionLinkageTables(datasets, studentId, missionId) {
+export default function useMissionAnalysisTables(datasets, studentId, missionId) {
   const state = useStudentMissionStore();
   const inputsJson = JSON.stringify(
     datasets.map(dataset => ({
@@ -54,20 +52,16 @@ export default function useMissionLinkageTables(datasets, studentId, missionId) 
           ),
       },
       classifications:
-        getProvidedLinkageReference(dataset, missionId)?.classifications ??
         getCurrentGovernanceReview(
           dataset,
           state.governanceReviews?.[getMissionDatasetKey(studentId, missionId, dataset.id)]
-        )?.classifications ??
-        {},
-      fingerprint: getLinkageDatasetReadiness(dataset, studentId, missionId, state).fingerprint,
-      operations: getProvidedLinkageReference(dataset, missionId)
-        ? []
-        : getCurrentPreprocessingSession(
-            dataset,
-            getMissionDatasetKey(studentId, missionId, dataset.id),
-            state
-          )?.operations,
+        )?.classifications ?? {},
+      fingerprint: getAnalysisDatasetReadiness(dataset, studentId, missionId, state).fingerprint,
+      operations: getCurrentPreprocessingSession(
+        dataset,
+        getMissionDatasetKey(studentId, missionId, dataset.id),
+        state
+      )?.operations,
     }))
   );
   const [resource, setResource] = useState(null);
@@ -86,10 +80,9 @@ export default function useMissionLinkageTables(datasets, studentId, missionId) 
           raw.columns.length !== version.columns.length ||
           raw.columns.some((column, index) => column !== version.columns[index])
         )
-          throw new Error(`${dataset.name}: 원본 파일과 버전 정보가 일치하지 않습니다.`);
+          throw new Error(`${dataset.name}: 원본 파일과 등록된 데이터 정보가 일치하지 않습니다.`);
         return {
           ...replayPreprocessing(raw.columns, raw.rows, operations),
-          ...(dataset.origin === 'student-linkage' ? { columnTypes: version.columnTypes } : {}),
           original: raw,
           classifications,
           dataUnit: dataset.dataUnit,
@@ -117,7 +110,9 @@ export default function useMissionLinkageTables(datasets, studentId, missionId) 
     inputs: current?.inputs ?? [],
     loading: !current,
     error: current?.error ?? '',
-    sourceId: current ? getLinkageSourceSignature(current.inputs) : '',
+    sourceId: current
+      ? JSON.stringify(current.inputs.map(input => [input.id, input.fingerprint]))
+      : '',
     retry: () => {
       setResource(null);
       setAttempt(value => value + 1);

@@ -1,13 +1,13 @@
 export const professorStudentsSeed = 'professor-students-v1';
 export const professorPracticeSeed = 'professor-practice-v1';
 const practiceExamples = [
-  { status: 'inProgress', completedSteps: 4 },
-  { status: 'submitted', completedSteps: 7 },
+  { status: 'inProgress', completedSteps: 3 },
+  { status: 'submitted', completedSteps: 6 },
   { status: 'inProgress', completedSteps: 2 },
   { status: 'notStarted', completedSteps: 0 },
-  { status: 'reviewed', completedSteps: 7 },
+  { status: 'reviewed', completedSteps: 6 },
   { status: 'inProgress', completedSteps: 3 },
-  { status: 'submitted', completedSteps: 7 },
+  { status: 'submitted', completedSteps: 6 },
   { status: 'notStarted', completedSteps: 0 },
 ];
 

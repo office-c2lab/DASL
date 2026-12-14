@@ -30,11 +30,13 @@ export default function StudentMissionVisualizationPage() {
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
         {access.run && mission ? (
           <MissionDashboardEditor
-            key={key}
+            key={`${key}:${access.run.sourceSnapshot.datasetId}`}
             studentId={studentId}
             mission={mission}
             run={access.run}
-            history={getCompletedAnalysisRuns(history, completion)}
+            history={getCompletedAnalysisRuns(history, completion).filter(
+              run => run.sourceSnapshot?.datasetId === access.run.sourceSnapshot.datasetId
+            )}
             readOnly={readOnly}
           />
         ) : (

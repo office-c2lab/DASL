@@ -1,8 +1,28 @@
-import { LINKAGE_PRIVACY_VERSION } from '../linkage/missionLinkagePrivacy.js';
-import { getLinkageDatasetReadiness } from '../linkage/missionLinkage.js';
+import { getAnalysisDatasetReadiness } from './analysisDatasetReadiness.js';
 import { getAnalysisNumericColumns, getAnalysisResultTable } from './missionAnalysisResultData.js';
 import { getOutlierSettings } from './missionOutlierAnalysis.js';
 import { analysisGroupColumns } from './missionAnalysisConditions.js';
+import { getSelectedMissionDataset } from '../dataset/studentMissionDatasetData.js';
+
+export function normalizeAnalysisWorkspace(workspace) {
+  if (!workspace) return workspace;
+  const result = Object.fromEntries(Object.entries(workspace).filter(([key]) => key !== 'sql'));
+  return workspace.analysisMethod === 'sql' || workspace.analysisType === 'correlation'
+    ? {
+        ...result,
+        analysisMethod: 'basic',
+        analysisType: 'basic',
+        columns: [],
+        filters: [],
+        groupBy: [],
+        aggregations: [],
+        dimension: '',
+        activeRunId: null,
+        viewedRunId: null,
+        tab: 'settings',
+      }
+    : result;
+}
 
 export function analysisWorkspaceMatchesRun(workspace, run) {
   if (
@@ -13,9 +33,9 @@ export function analysisWorkspaceMatchesRun(workspace, run) {
   )
     return false;
   const method = workspace.analysisMethod ?? 'basic';
-  if (method !== (run.method ?? 'basic')) return false;
-  if (method === 'sql') return !run.filters?.length && workspace.sql === run.sql;
+  if (method !== 'basic' || (run.method ?? 'basic') !== 'basic') return false;
   const type = workspace.analysisType ?? 'basic';
+  if (type === 'correlation') return false;
   return (
     type === (run.analysisType ?? 'basic') &&
     (workspace.dimension ?? '') === (run.dimension ?? '') &&
@@ -48,10 +68,6 @@ export function createAnalysisSourceSnapshot(target, datasets) {
     preparedRowCount: target.source.rows.length,
     columns: [...target.source.columns],
     preprocessingOperations: target.source.preprocessingOperations ?? [],
-    linkageRunId:
-      dataset?.provenance?.runId ??
-      (target.kind === 'linked' ? target.id.slice('linked:'.length) : null),
-    lineageSources: dataset?.provenance?.sources ?? [],
   });
 }
 export function analysisVersionLabel(snapshot) {
@@ -65,8 +81,8 @@ export function getAnalysisRunReadiness(run) {
   if (run?.status !== 'success' || !run.result)
     return { allowed: false, reason: '분석을 실행한 후 결과를 확인해 주세요.' };
   if (!run.sourceSnapshot?.versionId || run.sourceSnapshot.fingerprint !== run.fingerprint)
-    return { allowed: false, reason: '데이터 버전 정보가 없는 이전 결과는 다시 실행해 주세요.' };
-  if (run.method !== 'sql' && run.analysisType === 'outlier' && run.result.validCount > 0)
+    return { allowed: false, reason: '원본 정보를 확인할 수 없는 이전 결과는 다시 실행해 주세요.' };
+  if (run.analysisType === 'outlier' && run.result.validCount > 0)
     return { allowed: true, reason: '' };
   const table = getAnalysisResultTable(run);
   if (!table.rows.length)
@@ -96,23 +112,11 @@ export function getMissionAnalysisCompletion(
     !getAnalysisRunReadiness(run).allowed
   )
     return null;
-  const dataset = datasets.find(item => item.active && item.id === run.sourceSnapshot?.datasetId);
-  if (!dataset) return null;
-  if (
-    dataset.origin === 'student-linkage' &&
-    (dataset.ownerStudentId !== studentId ||
-      dataset.provenance?.privacyVersion !== LINKAGE_PRIVACY_VERSION)
-  )
-    return null;
-  const readiness = getLinkageDatasetReadiness(dataset, studentId, missionId, missionState);
+  const dataset = getSelectedMissionDataset(datasets, studentId, missionId, missionState);
+  if (!dataset || dataset.id !== run.sourceSnapshot?.datasetId) return null;
+  const readiness = getAnalysisDatasetReadiness(dataset, studentId, missionId, missionState);
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
-  const fingerprint = readiness.allowed
-    ? readiness.fingerprint
-    : dataset.origin === 'student-linkage' &&
-        !missionState.preprocessingSessions?.[JSON.stringify([studentId, missionId, dataset.id])]
-          ?.editing
-      ? JSON.stringify([dataset.id, version?.id, version?.fileAssetId])
-      : null;
+  const fingerprint = readiness.allowed ? readiness.fingerprint : null;
   return fingerprint === run.fingerprint && version?.id === run.sourceSnapshot.versionId
     ? { ...run, completedAt: saved.completedAt }
     : null;

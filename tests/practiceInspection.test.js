@@ -70,7 +70,7 @@ test('inspection reads the selected student’s saved artifacts and keeps drafts
   const view = getPracticeInspection(data, actor, 'student', 'mission', work);
   assert.equal(view.datasets.length, 1);
   assert.equal(view.datasets[0].profiling.id, 'own-profile');
-  assert.equal(view.linkageRuns[0].id, 'own-linkage');
+  assert.equal(view.linkageRuns, undefined);
   assert.equal(view.analysisRuns[0].id, 'own-analysis');
   assert.equal(view.savedDashboard.dashboard.title, '저장된 대시보드');
   assert.equal(view.submissions[0].report.interpretation, '제출된 해석');

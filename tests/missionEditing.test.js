@@ -138,11 +138,11 @@ test('saving edited content preserves ownership, creation time, assigned version
   assert.equal(mission.createdAt, 'created');
   assert.equal(mission.updatedAt, 'updated');
   assert.equal(mission.visibility, 'public');
-  assert.deepEqual(mission.datasetVersions, { practice: 'v1', linkage: 'v1' });
+  assert.deepEqual(mission.datasetVersions, { practice: 'v1' });
   assert.deepEqual(mission.overview.instructions[0].analysisScope, [
     { label: '범위', description: '비교 기준' },
   ]);
-  for (const dataset of saved.datasets.slice(0, 2)) {
+  for (const dataset of saved.datasets.slice(0, 1)) {
     assert.equal(dataset.missions[0].name, '수정한 미션');
     assert.equal(dataset.missions[0].versionNumber, '1.0');
   }
@@ -157,9 +157,9 @@ test('changing assignments updates dataset relations and pins only new assignmen
   assert.equal(saved.datasets[0].missions.length, 0);
   assert.equal(saved.datasets[2].missions[0].id, 'mission');
   assert.equal(saved.datasets[2].missions[0].purpose, 'practice');
-  assert.equal(saved.datasets[1].missions[0].purpose, 'linkage');
-  assert.deepEqual(saved.professorMissions[0].datasetVersions, { new: 'v2', linkage: 'v1' });
-  assert.equal(saved.professorMissions[0].datasetCount, 2);
+  assert.deepEqual(saved.datasets[1].missions, []);
+  assert.deepEqual(saved.professorMissions[0].datasetVersions, { new: 'v2' });
+  assert.equal(saved.professorMissions[0].datasetCount, 1);
 });
 
 test('existing inactive or unavailable assignments remain selected while new inaccessible assignments are rejected', () => {
@@ -209,7 +209,7 @@ test('other professors and unknown IDs cannot edit missions', () => {
   );
 });
 
-test('editing example missions preserves prepared linkage reference tables', () => {
+test('editing example missions preserves only the assigned practice dataset version', () => {
   const source = data();
   delete source.professorMissions;
   source.datasets.push({ ...source.datasets[0], id: 'population' });
@@ -219,7 +219,6 @@ test('editing example missions preserves prepared linkage reference tables', () 
     source.datasets,
     actor
   );
-  const reference = existing.datasets.find(item => item.reference);
   const saved = updateProfessorMission(
     source,
     'chuncheon-population',
@@ -233,8 +232,7 @@ test('editing example missions preserves prepared linkage reference tables', () 
     saved.datasets,
     actor
   );
-  const retained = resolved.datasets.find(item => item.id === reference.id);
-  assert.equal(retained.reference, true);
-  assert.equal(retained.purpose, 'linkage');
-  assert.equal(retained.version.id, reference.version.id);
+  assert.equal(resolved.datasets.length, 1);
+  assert.equal(resolved.datasets[0].purpose, 'practice');
+  assert.equal(resolved.datasets[0].version.id, existing.datasets[0].version.id);
 });

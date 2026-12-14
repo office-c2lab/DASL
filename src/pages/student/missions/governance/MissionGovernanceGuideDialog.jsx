@@ -11,7 +11,7 @@ const categories = [
 ];
 const decisions = [
   ['민감도 분류', '데이터의 특성과 노출 위험에 따라 보호 수준을 결정합니다.'],
-  ['활용 가능 범위', '분석, 연계, 공유 및 반출이 가능한 범위를 선택합니다.'],
+  ['활용 가능 범위', '분석, 공유 및 반출이 가능한 범위를 선택합니다.'],
 ];
 
 export default function MissionGovernanceGuideDialog({ onClose }) {

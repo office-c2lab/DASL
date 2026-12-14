@@ -2,12 +2,11 @@ import {
   createMockDomain,
   mockCredential,
   mockDatasets,
-  mockLinkageDatasets,
   mockUsers,
   mockFileContents,
 } from '../mocks/mockData';
 import { mergePracticeWorkMocks, practiceWorkSeed } from '../mocks/practiceWorkMockData';
-import { linkageCatalogSeed, mergeLinkageMockCatalog } from '../mocks/linkageMockData';
+import { removeLinkageDomainData } from './practiceFlowMigration';
 import {
   mergeProfessorStudentMocks,
   professorStudentsSeed,
@@ -219,13 +218,14 @@ function seedDomain() {
   }
   const settings = parse('dasl.backups')?.settings;
   if (settings) data.backupSettings = { ...data.backupSettings, ...settings };
+  data.datasets = data.datasets.filter(dataset => dataset.purpose !== 'linkage');
   const result = reconcileRelations(data);
   validateMockDomain(result);
   return {
     version: 1,
     revision: crypto.randomUUID(),
-    seededCatalogs: [linkageCatalogSeed, professorStudentsSeed, professorPracticeSeed],
-    data: result,
+    seededCatalogs: [professorStudentsSeed, professorPracticeSeed],
+    data: removeLinkageDomainData(result),
   };
 }
 
@@ -237,12 +237,11 @@ export function getMockDomain() {
     localStorage.setItem(mockDomainKey, JSON.stringify(cached));
   }
   if (!isRestoreMaintenance(useRestoreSystemStore.getState().operation)) {
+    const migratedData = removeLinkageDomainData(cached.data);
+    const migrated = migratedData === cached.data ? cached : { ...cached, data: migratedData };
     const upgraded = mergePracticeWorkMocks(
       mergeProfessorPracticeMocks(
-        mergeProfessorStudentMocks(
-          mergeLinkageMockCatalog(cached, mockLinkageDatasets),
-          managementMissions
-        ),
+        mergeProfessorStudentMocks(migrated, managementMissions),
         managementMissions
       ),
       mockFileContents
@@ -269,13 +268,8 @@ export function replaceMockDomain(data, { internal = false } = {}) {
   const envelope = {
     version: 1,
     revision: crypto.randomUUID(),
-    seededCatalogs: [
-      linkageCatalogSeed,
-      professorStudentsSeed,
-      professorPracticeSeed,
-      practiceWorkSeed,
-    ],
-    data: structuredClone(data),
+    seededCatalogs: [professorStudentsSeed, professorPracticeSeed, practiceWorkSeed],
+    data: removeLinkageDomainData(structuredClone(data)),
   };
   localStorage.setItem(mockDomainKey, JSON.stringify(envelope));
   cached = envelope;

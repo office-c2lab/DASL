@@ -24,6 +24,11 @@ export const useStudentDashboardStore = create(
           saved: {
             ...state.saved,
             [key]: {
+              ...(runs.find(run => run.id === completedRunId)?.sourceSnapshot?.datasetId
+                ? {
+                    datasetId: runs.find(run => run.id === completedRunId).sourceSnapshot.datasetId,
+                  }
+                : {}),
               dashboard: structuredClone(dashboard),
               runs: structuredClone(runs.filter(run => used.has(run.id))),
               completedRunId,

@@ -39,7 +39,7 @@ export function saveStudentPracticeCheckpoint(missionId, step) {
     if (!student || !mission) throw new Error('저장할 학생 또는 미션을 찾을 수 없습니다.');
     const datasets = Array.isArray(mission.datasetIds)
       ? data.datasets.filter(dataset => dataset.active && mission.datasetIds.includes(dataset.id))
-      : getMissionDatasets(missionId, data.datasets, student.id, work.missionState.studentDatasets);
+      : getMissionDatasets(missionId, data.datasets);
     const progress = getMissionPracticeState(
       { ...mission, status: 'notStarted' },
       student.id,

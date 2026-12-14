@@ -4,7 +4,6 @@ export const studentMissionStepDestinations = [
   'profiling',
   'governance',
   'preprocessing',
-  'linkage',
   'analysis',
   'visualization',
   'submission',
@@ -15,7 +14,6 @@ export const studentMissionNavigation = {
   overview: { label: '미션 개요' },
   dataset: { label: '데이터 선택' },
   result: { label: '실습 결과 확인', path: 'submission?view=result' },
-  linkageSettings: { label: '연계 설정', path: 'linkage/settings' },
   ...Object.fromEntries(
     studentMissionStepDestinations.map((destination, index) => [
       destination,

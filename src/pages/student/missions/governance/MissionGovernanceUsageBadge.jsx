@@ -29,11 +29,7 @@ export default function MissionGovernanceUsageBadge({ blocked, message, optionLa
         {label}
       </button>
       {open && (
-        <span
-          id={tooltipId}
-          role="tooltip"
-          className="absolute inset-x-0 bottom-full z-30 pb-2"
-        >
+        <span id={tooltipId} role="tooltip" className="absolute inset-x-0 bottom-full z-30 pb-2">
           <span className="block rounded-lg border border-border bg-navy px-3 py-2 text-xs leading-5 font-normal break-keep text-surface shadow-lg shadow-navy/10">
             {message}
           </span>

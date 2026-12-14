@@ -47,9 +47,7 @@ export default function MissionGovernanceHistory({ storageKey }) {
                 '기존 등록 결과 · 등록 시각 미기록'
               )}
             </p>
-            <p className="mt-1 break-all text-muted">
-              작성자: {item.actorId || '기록 없음'} · 버전: {item.versionId}
-            </p>
+            <p className="mt-1 break-all text-muted">작성자: {item.actorId || '기록 없음'}</p>
             <dl className="mt-3 space-y-2 leading-5 text-muted">
               {item.before && (
                 <div>

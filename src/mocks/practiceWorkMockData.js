@@ -8,25 +8,17 @@ import {
   getPreprocessingSourceId,
   replayPreprocessing,
 } from '../pages/student/missions/preprocessing/missionPreprocessing.js';
-import { getMissionLinkageReferences } from '../pages/student/missions/linkage/missionLinkageReferences.js';
-import { getLinkageDatasetReadiness } from '../pages/student/missions/linkage/missionLinkage.js';
-import { getLinkageSourceSignature } from '../pages/student/missions/linkage/missionLinkageState.js';
-import {
-  createLinkageConfig,
-  runMissionLinkage,
-} from '../pages/student/missions/linkage/missionLinkageEngine.js';
-import { createStudentLinkageDataset } from '../pages/student/missions/dataset/studentGeneratedDatasets.js';
+import { getAnalysisDatasetReadiness } from '../pages/student/missions/analysis/analysisDatasetReadiness.js';
 import { runMissionNoCodeAnalysis } from '../pages/student/missions/analysis/missionNoCodeAnalysis.js';
 import { getAnalysisTargets } from '../pages/student/missions/analysis/missionAnalysis.js';
 import { createAnalysisSourceSnapshot } from '../pages/student/missions/analysis/missionAnalysisState.js';
 
-export const practiceWorkSeed = 'practice-work-examples-v1';
+export const practiceWorkSeed = 'practice-work-examples-v2';
 const savedAt = '2026-12-11T05:00:00Z';
 const stages = [
   'profiling',
   'governance',
   'preprocessing',
-  'linkage',
   'analysis',
   'visualization',
   'submission',
@@ -76,7 +68,7 @@ function makeSnapshot(data, assignment, mission, files) {
   const classifications = Object.fromEntries(version.columns.map(column => [column, 'general']));
   const decision = {
     sensitivity: 'public',
-    allowedUses: ['internalAnalysis', 'aggregateAnalysis', 'aggregateLinkage'],
+    allowedUses: ['internalAnalysis', 'aggregateAnalysis'],
     rationale:
       '공개된 지역 단위 집계 자료로 개인 식별정보가 없습니다. 동일한 집계 기준으로 분석하고 출처와 기준연도를 함께 표기합니다.',
   };
@@ -129,7 +121,7 @@ function makeSnapshot(data, assignment, mission, files) {
   }
   if (completed >= 3) {
     const processed = replayPreprocessing(version.columns, table.slice(1), operations);
-    const readiness = getLinkageDatasetReadiness(dataset, studentId, mission.id, missionState);
+    const readiness = getAnalysisDatasetReadiness(dataset, studentId, mission.id, missionState);
     const inputs = [
       {
         ...processed,
@@ -141,76 +133,12 @@ function makeSnapshot(data, assignment, mission, files) {
         dataUnit: 'aggregate',
       },
     ];
-    const reference = getMissionLinkageReferences(mission.id)[0];
-    if (reference) {
-      const refVersion = reference.versions[0];
-      inputs.push({
-        ...replayPreprocessing(refVersion.columns, refVersion.tableData),
-        id: reference.id,
-        name: reference.name,
-        versionId: refVersion.id,
-        fingerprint: getLinkageDatasetReadiness(reference, studentId, mission.id, missionState)
-          .fingerprint,
-        classifications: reference.classifications,
-        dataUnit: 'aggregate',
-      });
-    }
-    const config = createLinkageConfig(inputs);
-    for (const input of inputs) {
-      const metric = input.columns.find(
-        column =>
-          ['integer', 'real'].includes(input.types[column]) && !/연도|년도|year/iu.test(column)
-      );
-      config.aggregations[input.id] = [
-        {
-          id: `${input.id}:metric`,
-          column: metric ?? '__rows__',
-          fn: metric ? 'avg' : 'count',
-          alias: `${input.name.replace(/\s*\(.*\)$/u, '')} ${metric ? '평균' : '건수'}`,
-        },
-      ];
-    }
-    const sourceId = getLinkageSourceSignature(inputs);
-    const linkage = {
-      id: `${prefix}:linkage`,
-      status: 'success',
-      config,
-      sourceId,
-      result: runMissionLinkage(inputs, config),
-      sources: inputs.map(input => ({
-        id: input.id,
-        name: input.name,
-        versionId: input.versionId,
-        fingerprint: input.fingerprint,
-      })),
-      createdAt: savedAt,
-    };
-    missionState.linkageSelections = {
-      [studentId]: {
-        [mission.id]: Object.fromEntries(inputs.map(input => [input.id, input.fingerprint])),
-      },
-    };
-    missionState.linkageRuns = { [key]: [linkage] };
-    missionState.linkageWorkspaces = {
-      [key]: {
-        sourceId,
-        config,
-        activeRunId: linkage.id,
-        latestRunId: linkage.id,
-        ...(completed >= 4 ? { confirmedRunId: linkage.id, confirmedAt: savedAt } : {}),
-        editing: false,
-      },
-    };
-    if (completed >= 4) {
-      const generated = createStudentLinkageDataset(studentId, mission, linkage);
-      generated.createdAt = savedAt;
-      generated.versions[0].createdAt = savedAt;
-      missionState.studentDatasets = { [studentId]: { [generated.id]: generated } };
-      const targetData = getAnalysisTargets(mission, [], linkage, [generated])[0];
+    if (completed >= 3) {
+      const targetData = getAnalysisTargets(mission, inputs)[0];
       const fingerprint = targetData.fingerprint;
       const result = runMissionNoCodeAnalysis(targetData, {
         type: 'query',
-        columns: linkage.result.columns,
+        columns: processed.columns,
       });
       const analysis = {
         id: `${prefix}:analysis`,
@@ -219,17 +147,17 @@ function makeSnapshot(data, assignment, mission, files) {
         method: 'basic',
         analysisType: 'query',
         targetId: targetData.id,
-        targetName: generated.name,
-        columns: linkage.result.columns,
+        targetName: dataset.name,
+        columns: processed.columns,
         filters: [],
         groupBy: [],
         aggregations: [],
         dimension: '',
         fingerprint,
-        sourceSnapshot: createAnalysisSourceSnapshot(targetData, [generated]),
+        sourceSnapshot: createAnalysisSourceSnapshot(targetData, [dataset]),
         result,
         createdAt: savedAt,
-        ...(completed >= 5 ? { completedAt: savedAt } : {}),
+        ...(completed >= 4 ? { completedAt: savedAt } : {}),
       };
       work.analysisState = {
         runs: { [key]: [analysis] },
@@ -246,11 +174,11 @@ function makeSnapshot(data, assignment, mission, files) {
             activeRunId: analysis.id,
           },
         },
-        ...(completed >= 5
+        ...(completed >= 4
           ? { completions: { [key]: { runId: analysis.id, completedAt: savedAt } } }
           : {}),
       };
-      if (completed >= 5) {
+      if (completed >= 4) {
         const dashboard = {
           title: `${mission.title} 결과`,
           widgets: [
@@ -290,16 +218,16 @@ function makeSnapshot(data, assignment, mission, files) {
         };
         work.dashboardState = {
           drafts: { [key]: dashboard },
-          ...(completed >= 6 ? { saved: { [key]: savedDashboard } } : {}),
+          ...(completed >= 5 ? { saved: { [key]: savedDashboard } } : {}),
         };
-        if (completed >= 6) {
+        if (completed >= 5) {
           const report = {
             interpretation: `${dataset.name}의 지역별 평균 지표를 생활환경 참고 지표와 비교했습니다. 지역마다 지표의 규모와 분포에 차이가 있으며, 단순 순위보다 기준연도와 집계 범위를 함께 살펴볼 필요가 있습니다.`,
             implications:
               '상대적으로 지표가 낮은 지역을 우선 점검하고, 인구 규모와 시설 접근성을 함께 고려한 지원 방안을 검토합니다. 집계 자료만으로 개인이나 개별 시설의 특성을 판단하지 않습니다.',
           };
           work.submissionState =
-            completed >= 7
+            completed >= 6
               ? {
                   submissions: {
                     [key]: [
@@ -326,8 +254,8 @@ function makeSnapshot(data, assignment, mission, files) {
     step: stages[Math.min(completed, stages.length - 1)],
     progress: {
       ...progress,
-      hasSubmission: completed >= 7,
-      ...(completed >= 7 ? { submittedAt: savedAt } : {}),
+      hasSubmission: completed >= 6,
+      ...(completed >= 6 ? { submittedAt: savedAt } : {}),
     },
     work,
     ...(progress.status === 'reviewed'

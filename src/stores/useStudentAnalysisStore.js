@@ -1,6 +1,7 @@
 import {
   analysisWorkspaceMatchesRun,
   getAnalysisRunReadiness,
+  normalizeAnalysisWorkspace,
 } from '../pages/student/missions/analysis/missionAnalysisState.js';
 import { create } from 'zustand';
 import {
@@ -148,6 +149,19 @@ export const useStudentAnalysisStore = create(
         }));
       },
     }),
-    { name: 'dasl.studentMissionAnalysis', storage: createJSONStorage(() => sessionStorage) }
+    {
+      name: 'dasl.studentMissionAnalysis',
+      storage: createJSONStorage(() => sessionStorage),
+      version: 2,
+      migrate: state => ({
+        ...state,
+        workspaces: Object.fromEntries(
+          Object.entries(state.workspaces ?? {}).map(([key, workspace]) => [
+            key,
+            normalizeAnalysisWorkspace(workspace),
+          ])
+        ),
+      }),
+    }
   )
 );

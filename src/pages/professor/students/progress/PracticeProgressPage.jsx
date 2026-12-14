@@ -40,7 +40,7 @@ export default function PracticeProgressPage() {
   const allRows = getProfessorPracticeRows(data, { role, account }, (mission, student) => {
     const datasets = Array.isArray(mission.datasetIds)
       ? data.datasets.filter(dataset => dataset.active && mission.datasetIds.includes(dataset.id))
-      : getMissionDatasets(mission.id, data.datasets, student.id, missionState.studentDatasets);
+      : getMissionDatasets(mission.id, data.datasets);
     return getMissionPracticeState(
       { ...mission, status: 'notStarted' },
       student.id,

@@ -6,13 +6,10 @@ import {
   CartesianGrid,
   LabelList,
   ResponsiveContainer,
-  Scatter,
-  ScatterChart,
   XAxis,
   YAxis,
 } from 'recharts';
 import {
-  analysisGuideCorrelation,
   analysisGuideDistribution,
   analysisGuideRegions,
   analysisGuideTrend,
@@ -159,7 +156,7 @@ export default function MissionAnalysisGuideExample({ type }) {
               isAnimationActive={false}
             />
           </AreaChart>
-        ) : type === 'regional' ? (
+        ) : (
           <BarChart
             data={analysisGuideRegions}
             layout="vertical"
@@ -188,53 +185,6 @@ export default function MissionAnalysisGuideExample({ type }) {
               <LabelList dataKey="value" position="right" fill="var(--color-text)" fontSize={12} />
             </Bar>
           </BarChart>
-        ) : (
-          <ScatterChart
-            margin={{ top: 12, right: 16, bottom: 26, left: 8 }}
-            accessibilityLayer
-            title="지표 A와 지표 B 관계 예시"
-          >
-            <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="4 4" />
-            <XAxis
-              type="number"
-              dataKey="x"
-              name="지표 A"
-              tick={tick}
-              tickLine={false}
-              tickFormatter={compact}
-              axisLine={{ stroke: 'var(--color-disabled)' }}
-              label={{
-                value: '지표 A',
-                position: 'bottom',
-                fill: 'var(--color-muted)',
-                fontSize: 12,
-              }}
-            />
-            <YAxis
-              type="number"
-              dataKey="y"
-              name="지표 B"
-              tick={tick}
-              tickLine={false}
-              width={45}
-              axisLine={{ stroke: 'var(--color-disabled)' }}
-              label={{
-                value: '지표 B',
-                angle: -90,
-                position: 'insideLeft',
-                fill: 'var(--color-muted)',
-                fontSize: 12,
-              }}
-            />
-            <Scatter
-              data={analysisGuideCorrelation}
-              name="관측값"
-              fill="var(--color-light-blue)"
-              line={{ stroke: 'var(--color-light-blue)', strokeDasharray: '5 5' }}
-              lineType="fitting"
-              isAnimationActive={false}
-            />
-          </ScatterChart>
         )}
       </ResponsiveContainer>
     </div>

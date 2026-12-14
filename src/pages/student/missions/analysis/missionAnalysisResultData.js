@@ -2,7 +2,7 @@ import {
   parseProfilingNumber,
   profilingText,
 } from '../../../../services/profiling/profilingTypes.js';
-import { SUPPRESSED_LINKAGE_CELL } from '../linkage/missionLinkagePrivacy.js';
+import { SUPPRESSED_ANALYSIS_CELL } from './analysisPrivacy.js';
 import { analysisGroupColumns } from './missionAnalysisConditions.js';
 
 export const MAX_ANALYSIS_CHART_POINTS = 200;
@@ -14,9 +14,9 @@ export const analysisChartTypes = [
   { value: 'scatter', label: '산점도' },
 ];
 export const getAnalysisDefaultChartType = run =>
-  run.method === 'sql'
+  run.method && run.method !== 'basic'
     ? 'bar'
-    : run.analysisType === 'correlation'
+    : run.result?.chart?.kind === 'scatter'
       ? 'scatter'
       : run.analysisType === 'regional'
         ? 'horizontal'
@@ -78,7 +78,7 @@ export function getAnalysisNumericColumns(table) {
     if (table.groupColumns?.includes(column)) return [];
     const values = table.rows
       .map(row => row[index])
-      .filter(value => value !== SUPPRESSED_LINKAGE_CELL && profilingText(value) !== '');
+      .filter(value => value !== SUPPRESSED_ANALYSIS_CELL && profilingText(value) !== '');
     return values.length && values.every(value => parseProfilingNumber(value) !== null)
       ? [{ value: String(index), label: column }]
       : [];
@@ -88,7 +88,7 @@ export function getAnalysisDefaultAxes(run) {
   const table = getAnalysisResultTable(run),
     numeric = getAnalysisNumericColumns(table);
   const dimension =
-    run.method !== 'sql' &&
+    (!run.method || run.method === 'basic') &&
     (['distribution', 'trend', 'regional', 'outlier'].includes(run.analysisType) ||
       analysisGroupColumns(run.groupBy).length ||
       Array.isArray(run.result));
@@ -127,7 +127,7 @@ export function getAnalysisChartSeries(run, axes = getAnalysisDefaultAxes(run)) 
                 .join(' · ')
             : profilingText(row[Number(axes.xColumn)]) || '빈 값',
       value:
-        row[Number(axes.yColumn)] === SUPPRESSED_LINKAGE_CELL
+        row[Number(axes.yColumn)] === SUPPRESSED_ANALYSIS_CELL
           ? null
           : parseProfilingNumber(row[Number(axes.yColumn)]),
     }))
@@ -150,7 +150,7 @@ export function getAnalysisScatterSeries(run, axes = getAnalysisDefaultAxes(run)
   if (!xColumn || !yColumn) return { points: [], omitted: 0, axes: effectiveAxes };
   const values = table.rows.flatMap(row => {
     const pair = [row[Number(xColumn)], row[Number(yColumn)]];
-    if (pair.some(value => value === SUPPRESSED_LINKAGE_CELL || profilingText(value) === ''))
+    if (pair.some(value => value === SUPPRESSED_ANALYSIS_CELL || profilingText(value) === ''))
       return [];
     const [x, y] = pair.map(parseProfilingNumber);
     return x === null || y === null ? [] : [{ x, y }];

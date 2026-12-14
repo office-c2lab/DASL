@@ -264,9 +264,8 @@ export default function DatasetForm({
                       </p>
                     </div>
                   </div>
-                  <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                     {[
-                      ['파일 형식', dataset.fileFormat || currentVersion?.fileFormat || '미등록'],
                       ['파일 크기', formatFileSize(dataset.fileSize ?? currentVersion?.fileSize)],
                       [
                         '전체 행',

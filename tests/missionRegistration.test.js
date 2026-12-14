@@ -84,7 +84,7 @@ const identity = { id: 'new-mission', createdAt: '2026-12-10T00:00:00Z' };
 test('mission dataset selection permits active public and own datasets with a current version', () => {
   assert.deepEqual(
     getMissionRegistrationDatasets(datasets, actor).map(dataset => dataset.id),
-    ['public', 'mine', 'linkage']
+    ['public', 'mine']
   );
 });
 
@@ -98,14 +98,14 @@ test('mission registration stores the student overview fields and pins unique da
   assert.equal(mission.professor, actor.name);
   assert.equal(mission.visibility, 'private');
   assert.equal(mission.datasetCount, 2);
-  assert.deepEqual(mission.linkageDatasetIds, []);
+  assert.deepEqual(mission.linkageDatasetIds, undefined);
   assert.deepEqual(mission.datasetVersions, { public: 'v3', mine: 'v3' });
   assert.deepEqual(mission.overview.goals, ['목표']);
   assert.deepEqual(mission.overview.instructions, [
     { title: '안내 제목', description: '수행 안내 설명' },
   ]);
   assert.equal(mission.overview.institution, '소속 기관');
-  assert.equal(mission.totalSteps, 7);
+  assert.equal(mission.totalSteps, 6);
   assert.equal(Object.hasOwn(mission, 'dueDate'), false);
   assert.deepEqual(original.professorMissions, []);
   for (const dataset of result.datasets.slice(0, 2)) {
@@ -117,58 +117,25 @@ test('mission registration stores the student overview fields and pins unique da
   assert.deepEqual(datasets[0].missions, []);
 });
 
-test('practice and linkage assignments retain separate purposes, versions and dataset relations', () => {
+test('registration ignores obsolete linkage assignments and stores only practice dataset relations', () => {
   const result = registerProfessorMission(
     { datasets, professorMissions: [] },
-    draft({ datasetIds: ['public'], linkageDatasetIds: ['linkage', 'linkage'] }),
+    draft({ datasetIds: ['public'], linkageDatasetIds: ['linkage'] }),
     actor,
     identity
   );
   const mission = result.professorMissions[0];
-  assert.deepEqual(mission.datasetIds, ['public']);
-  assert.deepEqual(mission.linkageDatasetIds, ['linkage']);
-  assert.equal(mission.datasetCount, 2);
-  assert.deepEqual(mission.datasetVersions, { public: 'v3', linkage: 'v3' });
-  assert.equal(result.datasets[0].missions[0].purpose, 'practice');
-  assert.equal(
-    result.datasets.find(dataset => dataset.id === 'linkage').missions[0].purpose,
-    'linkage'
-  );
+  assert.equal(mission.linkageDatasetIds, undefined);
+  assert.equal(mission.datasetCount, 1);
+  assert.deepEqual(mission.datasetVersions, { public: 'v3' });
+  assert.deepEqual(result.datasets.find(dataset => dataset.id === 'linkage').missions, []);
 });
 
-test('a mission needs practice data and cannot assign the same dataset to both purposes', () => {
-  assert.throws(
-    () =>
-      registerProfessorMission(
-        { datasets },
-        draft({ datasetIds: [], linkageDatasetIds: ['public'] }),
-        actor,
-        identity
-      ),
-    /실습용 데이터셋/
-  );
-  assert.throws(
-    () =>
-      registerProfessorMission(
-        { datasets },
-        draft({ datasetIds: ['public'], linkageDatasetIds: ['public'] }),
-        actor,
-        identity
-      ),
-    /중복 지정/
-  );
-  for (const id of ['other', 'inactive', 'deleted']) {
-    assert.throws(
-      () =>
-        registerProfessorMission(
-          { datasets },
-          draft({ datasetIds: ['public'], linkageDatasetIds: [id] }),
-          actor,
-          identity
-        ),
-      /활성 상태와 접근 권한/
+test('a mission requires practice data and rejects inaccessible or retired datasets', () => {
+  for (const datasetIds of [[], ['other'], ['inactive'], ['deleted'], ['linkage']])
+    assert.throws(() =>
+      registerProfessorMission({ datasets }, draft({ datasetIds }), actor, identity)
     );
-  }
 });
 
 test('required overview content rejects whitespace and incomplete repeatable rows', () => {
@@ -261,42 +228,10 @@ test('registered missions and visibility counts remain isolated by owner', () =>
   );
 });
 
-test('mission registration enforces catalog purposes while legacy datasets remain practice data', () => {
-  assert.deepEqual(
-    getMissionRegistrationDatasets(datasets, actor, 'practice').map(dataset => dataset.id),
-    ['public', 'mine']
-  );
-  assert.deepEqual(
-    getMissionRegistrationDatasets(datasets, actor, 'linkage').map(dataset => dataset.id),
-    ['linkage']
-  );
-  assert.throws(
-    () =>
-      registerProfessorMission({ datasets }, draft({ datasetIds: ['linkage'] }), actor, identity),
-    /용도에 맞게/
-  );
-  assert.throws(
-    () =>
-      registerProfessorMission(
-        { datasets },
-        draft({ datasetIds: ['public'], linkageDatasetIds: ['mine'] }),
-        actor,
-        identity
-      ),
-    /용도에 맞게/
-  );
-  const changed = datasets.map(dataset =>
-    dataset.id === 'linkage' ? { ...dataset, purpose: 'practice' } : dataset
-  );
-  assert.throws(
-    () =>
-      registerProfessorMission(
-        { datasets: changed },
-        draft({ linkageDatasetIds: ['linkage'] }),
-        actor,
-        identity
-      ),
-    /용도에 맞게/
+test('retired dataset purposes cannot be selected for mission registration', () => {
+  assert.deepEqual(getMissionRegistrationDatasets(datasets, actor, 'linkage'), []);
+  assert.throws(() =>
+    registerProfessorMission({ datasets }, draft({ datasetIds: ['linkage'] }), actor, identity)
   );
 });
 

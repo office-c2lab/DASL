@@ -5,18 +5,18 @@ import {
   profilingText,
 } from '../../../../services/profiling/profilingTypes.js';
 import {
-  getLinkageColumnRestriction,
-  isPersonalLinkageInput,
-  MINIMUM_LINKAGE_GROUP_SIZE,
-  SUPPRESSED_LINKAGE_CELL,
-} from '../linkage/missionLinkagePrivacy.js';
-import { linkageAggregateOptions } from '../linkage/missionLinkageEngine.js';
+  getAnalysisColumnRestriction,
+  isPersonalAnalysisInput,
+  MINIMUM_ANALYSIS_GROUP_SIZE,
+  SUPPRESSED_ANALYSIS_CELL,
+} from './analysisPrivacy.js';
+import { analysisAggregateOptions } from './analysisStatistics.js';
 
 export const analysisColumnType = (source, column) =>
   source.types?.[column] ?? source.columnTypes?.[column] ?? 'text';
 export const analysisColumns = target =>
   (target?.source.columns ?? []).filter(
-    column => !getLinkageColumnRestriction(target.source, column)
+    column => !getAnalysisColumnRestriction(target.source, column)
   );
 export const analysisPeriodColumns = target =>
   analysisColumns(target).filter(
@@ -57,7 +57,7 @@ export const analysisFilterOptions = (source, column) => [
   { value: 'notEmpty', label: '결측값 아님' },
 ];
 export const filterNeedsValue = operator => !['empty', 'notEmpty'].includes(operator);
-const present = value => value !== SUPPRESSED_LINKAGE_CELL && profilingText(value) !== '';
+const present = value => value !== SUPPRESSED_ANALYSIS_CELL && profilingText(value) !== '';
 function comparable(value, type) {
   if (['integer', 'real'].includes(type)) {
     const number = parseProfilingNumber(value);
@@ -108,7 +108,7 @@ export function applyAnalysisFilters(target, filters = []) {
   const indices = source.rows.flatMap((row, index) =>
     conditions.every(condition => {
       const raw = row[condition.index];
-      if (raw === SUPPRESSED_LINKAGE_CELL) return false;
+      if (raw === SUPPRESSED_ANALYSIS_CELL) return false;
       if (condition.operator === 'empty') return !present(raw);
       if (condition.operator === 'notEmpty') return present(raw);
       if (!present(raw)) return false;
@@ -143,7 +143,7 @@ export function applyAnalysisFilters(target, filters = []) {
   };
 }
 export function analysisMetricOptions(source, column) {
-  return linkageAggregateOptions.filter(option =>
+  return analysisAggregateOptions.filter(option =>
     column === '*'
       ? option.value === 'count'
       : ['integer', 'real'].includes(analysisColumnType(source, column)) ||
@@ -152,7 +152,7 @@ export function analysisMetricOptions(source, column) {
 }
 export function analysisMetricName(metric) {
   const label =
-    linkageAggregateOptions.find(option => option.value === metric.fn)?.label.split(' (')[0] ?? '';
+    analysisAggregateOptions.find(option => option.value === metric.fn)?.label.split(' (')[0] ?? '';
   return `${metric.column === '*' ? '전체 행' : metric.column || '컬럼'} ${label}`.trim();
 }
 export function validateAnalysisAggregations(target, groupBy, metrics) {
@@ -185,7 +185,7 @@ export function runAnalysisAggregations(target, groupBy, metrics, { maxRows = 10
   const groups = new Map(groupColumns.length ? [] : [['all', { keys: [], rows: [] }]]);
   for (const row of source.rows) {
     const values = groupIndices.map(index => row[index]);
-    if (values.includes(SUPPRESSED_LINKAGE_CELL)) continue;
+    if (values.includes(SUPPRESSED_ANALYSIS_CELL)) continue;
     const key = groupColumns.length
       ? JSON.stringify(
           values.map((value, index) =>
@@ -198,7 +198,7 @@ export function runAnalysisAggregations(target, groupBy, metrics, { maxRows = 10
     if (!groups.has(key)) groups.set(key, { keys: values, rows: [] });
     groups.get(key).rows.push(row);
   }
-  const personal = target.kind === 'preprocessed' && isPersonalLinkageInput(source);
+  const personal = target.kind === 'preprocessed' && isPersonalAnalysisInput(source);
   const rows = [...groups.values()].map(group => [
     ...group.keys.map(value => value ?? ''),
     ...metrics.map(metric => {
@@ -206,9 +206,9 @@ export function runAnalysisAggregations(target, groupBy, metrics, { maxRows = 10
       const raw =
         metric.column === '*' ? group.rows.map(() => 1) : group.rows.map(row => row[index]);
       // Existing suppressed cells remain protected under further aggregation.
-      if (raw.includes(SUPPRESSED_LINKAGE_CELL)) return SUPPRESSED_LINKAGE_CELL;
+      if (raw.includes(SUPPRESSED_ANALYSIS_CELL)) return SUPPRESSED_ANALYSIS_CELL;
       const values = raw.filter(present);
-      if (personal && values.length < MINIMUM_LINKAGE_GROUP_SIZE) return SUPPRESSED_LINKAGE_CELL;
+      if (personal && values.length < MINIMUM_ANALYSIS_GROUP_SIZE) return SUPPRESSED_ANALYSIS_CELL;
       if (metric.fn === 'count') return values.length;
       if (metric.fn === 'countDistinct')
         return new Set(

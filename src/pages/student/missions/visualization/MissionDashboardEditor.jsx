@@ -9,7 +9,6 @@ import {
   Redo2,
   Eye,
   Save,
-  Code2,
   ScanSearch,
   Heading1,
   Text,
@@ -27,6 +26,7 @@ import { useStudentDashboardStore } from '../../../../stores/useStudentDashboard
 import { getAnalysisResultTable } from '../analysis/missionAnalysisResultData';
 import {
   createDashboard,
+  dashboardUsesDataset,
   DASHBOARD_RESULT_DRAG_TYPE,
   insertDashboardResult,
   insertDashboardComponent,
@@ -51,11 +51,19 @@ const icons = {
 export default function MissionDashboardEditor({ mission, run, history, studentId, readOnly }) {
   const key = JSON.stringify([studentId, mission.id]);
   const store = useStudentDashboardStore();
-  const saved = store.saved[key];
+  const datasetId = run.sourceSnapshot?.datasetId;
+  const saved = dashboardUsesDataset(store.saved[key], datasetId) ? store.saved[key] : null;
+  const draft = store.drafts[key];
+  const ownRunIds = new Set([...history, ...(saved?.runs ?? []), run].map(item => item.id));
+  const ownDraft =
+    draft &&
+    (draft.datasetId === datasetId ||
+      (!draft.datasetId &&
+        draft.widgets.every(widget => !widget.runId || ownRunIds.has(widget.runId))));
   const [edits, setEdits] = useState(() => ({
     past: [],
     present: structuredClone(
-      store.drafts[key] ?? saved?.dashboard ?? createDashboard(mission, run)
+      (ownDraft ? draft : null) ?? saved?.dashboard ?? createDashboard(mission, run)
     ),
     future: [],
   }));
@@ -232,20 +240,17 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
                     {filterAnalysisResults(runs, resultSearch).map(result => {
                       const table = getAnalysisResultTable(result);
                       const ResultIcon =
-                        result.method === 'sql'
-                          ? Code2
-                          : result.analysisType === 'outlier'
-                            ? ScanSearch
-                            : icons[
-                                {
-                                  query: 'table',
-                                  basic: 'bar',
-                                  distribution: 'bar',
-                                  trend: 'line',
-                                  regional: 'line',
-                                  correlation: 'scatter',
-                                }[result.analysisType] ?? 'bar'
-                              ];
+                        result.analysisType === 'outlier'
+                          ? ScanSearch
+                          : icons[
+                              {
+                                query: 'table',
+                                basic: 'bar',
+                                distribution: 'bar',
+                                trend: 'line',
+                                regional: 'line',
+                              }[result.analysisType] ?? 'bar'
+                            ];
                       return (
                         <button
                           key={result.id}

@@ -44,13 +44,10 @@ export function getPracticeInspection(data, actor, studentId, missionId, work = 
     }
   }
   const knownDatasets = new Map(
-    [
-      ...getMissionDatasets(missionId, data.datasets, studentId, missionState.studentDatasets),
-      ...data.datasets,
-      ...Object.values(missionState.studentDatasets?.[studentId] ?? {}).filter(
-        dataset => dataset.missionId === missionId && dataset.ownerStudentId === studentId
-      ),
-    ].map(dataset => [dataset.id, dataset])
+    [...getMissionDatasets(missionId, data.datasets), ...data.datasets].map(dataset => [
+      dataset.id,
+      dataset,
+    ])
   );
   const datasets = [...ids].map(id => {
     const storageKey = JSON.stringify([studentId, missionId, id]);
@@ -78,8 +75,6 @@ export function getPracticeInspection(data, actor, studentId, missionId, work = 
     savedAt: checkpoint?.savedAt,
     savedStep: checkpoint?.step,
     datasets,
-    linkageRuns: missionState.linkageRuns?.[key] ?? [],
-    linkageWorkspace: missionState.linkageWorkspaces?.[key],
     analysisRuns: analysisState.runs?.[key] ?? [],
     analysisCompletion: analysisState.completions?.[key],
     savedDashboard: dashboardState.saved?.[key],

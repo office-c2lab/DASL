@@ -213,12 +213,11 @@ export default function MissionAnalysisHistory({
                     )}
                   </th>
                   <td className="px-2 py-3 break-words text-text">
-                    {run.method === 'sql' ? 'SQL 분석' : noCodeAnalysisLabel(run.analysisType)}
+                    {run.method && run.method !== 'basic'
+                      ? '분석 결과'
+                      : noCodeAnalysisLabel(run.analysisType)}
                   </td>
-                  <td
-                    className="px-2 py-3 text-muted"
-                    title={run.method === 'sql' ? run.sql : summary}
-                  >
+                  <td className="px-2 py-3 text-muted" title={summary}>
                     <p className="line-clamp-2 break-words leading-5">{summary}</p>
                   </td>
                   <td

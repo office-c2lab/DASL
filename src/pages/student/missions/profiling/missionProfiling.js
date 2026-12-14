@@ -17,7 +17,7 @@ export function runMissionProfiling(dataset, columnNames, checks, table) {
     rows.length !== version.rowCount
   )
     throw new Error(
-      '원본 파일과 등록된 버전 정보가 일치하지 않습니다. 담당 교수자에게 확인해 주세요.'
+      '원본 파일과 등록된 데이터 정보가 일치하지 않습니다. 담당 교수자에게 확인해 주세요.'
     );
   return {
     ...profileDatasetColumns({ columns: allColumns, rows }, columnNames, checks),

@@ -44,7 +44,7 @@ const classify = (key, column, value, override = {}) =>
 
 const validDecision = {
   sensitivity: 'restricted',
-  allowedUses: ['internalAnalysis', 'aggregateAnalysis', 'aggregateLinkage'],
+  allowedUses: ['internalAnalysis', 'aggregateAnalysis'],
   rationale: '원본 데이터 반출을 제한하고 집계 단위 분석에 활용합니다.',
 };
 const decide = (key, decision = validDecision, override = {}) =>
@@ -488,7 +488,6 @@ test('sensitivity changes remove blocked choices while preserving every still-al
   assert.deepEqual(internal.decision.allowedUses, [
     'internalAnalysis',
     'aggregateAnalysis',
-    'aggregateLinkage',
     'resultSharing',
   ]);
   assert.equal(internal.decision.rationale, validDecision.rationale);
@@ -538,7 +537,7 @@ test('blocked choices remain unchecked after restrictions are lifted until selec
 
 test('conditional choices provide guidance and remain selectable while blocked choices cannot be persisted', () => {
   const key = 'usage-conditional';
-  for (const value of ['aggregateLinkage', 'resultSharing']) {
+  for (const value of ['resultSharing']) {
     const rule = getGovernanceUsageRule('restricted', value);
     assert.equal(rule.status, 'conditional');
     assert.ok(rule.message.length > 0);
@@ -548,12 +547,9 @@ test('conditional choices provide guidance and remain selectable while blocked c
   assert.equal(getGovernanceUsageRule('', 'internalAnalysis').status, 'blocked');
   decide(key, {
     ...validDecision,
-    allowedUses: ['aggregateLinkage', 'resultSharing', 'externalPublication', 'rawExport'],
+    allowedUses: ['resultSharing', 'externalPublication', 'rawExport'],
   });
-  assert.deepEqual(store().governanceReviews[key].v1.decision.allowedUses, [
-    'aggregateLinkage',
-    'resultSharing',
-  ]);
+  assert.deepEqual(store().governanceReviews[key].v1.decision.allowedUses, ['resultSharing']);
   assert.deepEqual(
     normalizeGovernanceDecision({
       ...validDecision,
@@ -600,10 +596,10 @@ test('persisted version-two reviews migrate the usage policy without automatical
   storage.set('dasl.studentMissionSelections', JSON.stringify(snapshot));
   await useStudentMissionStore.persist.rehydrate();
   const migrated = store().governanceReviews[key].v1;
-  assert.deepEqual(migrated.decision.allowedUses, ['aggregateLinkage']);
+  assert.deepEqual(migrated.decision.allowedUses, []);
   assert.equal(migrated.decision.rationale, validDecision.rationale);
   assert.equal(migrated.completed, false);
-  assert.equal(JSON.parse(storage.get('dasl.studentMissionSelections')).version, 3);
+  assert.equal(JSON.parse(storage.get('dasl.studentMissionSelections')).version, 4);
   assert.deepEqual(store().profilingDrafts['not-executed'], {
     columns: ['시설명'],
     checks: ['missing'],

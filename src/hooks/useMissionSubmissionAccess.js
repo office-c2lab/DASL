@@ -3,6 +3,8 @@ import { useStudentDashboardStore } from '../stores/useStudentDashboardStore';
 import { useStudentSubmissionStore } from '../stores/useStudentSubmissionStore';
 import useMissionVisualizationAccess from './useMissionVisualizationAccess';
 import { getSubmissionEntryAccess } from '../pages/student/missions/submission/missionSubmission';
+import useMissionProfilingAccess from './useMissionProfilingAccess';
+import { dashboardUsesDataset } from '../pages/student/missions/visualization/missionDashboard';
 
 export default function useMissionSubmissionAccess(missionId) {
   const studentId = useAuthStore(
@@ -10,7 +12,11 @@ export default function useMissionSubmissionAccess(missionId) {
   );
   const key = JSON.stringify([studentId, missionId]);
   const savedDashboard = useStudentDashboardStore(state => state.saved[key]);
-  const submitted = useStudentSubmissionStore(state => state.submissions[key]?.[0]);
+  const submissions = useStudentSubmissionStore(state => state.submissions[key]);
+  const { dataset } = useMissionProfilingAccess(missionId);
+  const submitted = submissions?.find(item =>
+    dashboardUsesDataset(item.savedDashboard, dataset?.id)
+  );
   const { run } = useMissionVisualizationAccess(missionId);
-  return getSubmissionEntryAccess({ savedDashboard, completedRun: run, submitted });
+  return { ...getSubmissionEntryAccess({ savedDashboard, completedRun: run, submitted }), dataset };
 }

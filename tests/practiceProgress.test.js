@@ -45,7 +45,7 @@ test('progress is scoped to the assigning professor and existing students/missio
   );
   const rows = getProfessorPracticeRows(data, actor);
   assert.equal(rows.length, 2);
-  assert.equal(rows[0].percent, 57);
+  assert.equal(rows[0].percent, 67);
   assert.equal(rows[1].status, 'notStarted');
   assert.deepEqual(getProfessorPracticeRows(data, { role: 'student', account: actor.account }), []);
   data.users[0].status = 'inactive';
@@ -74,7 +74,7 @@ test('live progress and new submissions override examples and older reviews', ()
   assert.equal(rows[0].status, 'submitted');
   assert.equal(rows[0].percent, 100);
   assert.equal(rows[0].feedback, undefined);
-  assert.equal(rows[1].percent, 29);
+  assert.equal(rows[1].percent, 33);
 });
 
 test('filters combine status, mission, and trimmed name/username search', () => {

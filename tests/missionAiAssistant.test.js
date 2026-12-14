@@ -9,7 +9,7 @@ import {
 const context = {
   studentId: 'student1',
   missionId: 'mission1',
-  stage: 'linkage',
+  stage: 'analysis',
   datasets: [
     {
       id: 'a',
@@ -37,7 +37,7 @@ test('assistant scopes isolate students, missions, stages and source revisions w
   for (const patch of [
     { studentId: 'student2' },
     { missionId: 'mission2' },
-    { stage: 'analysis' },
+    { stage: 'submission' },
     { datasets: [{ ...context.datasets[0], fingerprint: 'processed-v2' }, context.datasets[1]] },
   ])
     assert.notEqual(getMissionAssistantScope({ ...context, ...patch }), scope);
@@ -58,14 +58,13 @@ test('mock suggestions and guidance use selected metadata, keep the minimum grou
     buildMissionAssistantAnswer({ ...context, datasets: [] }, '연계'),
     /선택되지 않았어요/
   );
-  assert.match(buildMissionAssistantAnswer(context, '연결 기준'), /지역/);
   assert.match(buildMissionAssistantAnswer(context, '표시 제한'), /5건/);
   assert.match(buildMissionAssistantAnswer(context, '집계 방법'), /COUNT DISTINCT/);
   assert.match(
     buildMissionAssistantAnswer({ ...context, stage: 'analysis' }, '분석 시작'),
     /실제 수치는/
   );
-  assert.match(buildMissionAssistantAnswer(context, '기타 질문'), /목업/);
+  assert.match(buildMissionAssistantAnswer(context, '기타 질문'), /분석 대상/);
 });
 
 const storage = new Map();

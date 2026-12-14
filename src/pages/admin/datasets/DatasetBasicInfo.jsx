@@ -117,8 +117,6 @@ export default function DatasetBasicInfo({ dataset, current, version }) {
               {current?.fileName || '파일 미등록'}
             </p>
             <p className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted">
-              <span>{dataset.fileFormat || current?.fileFormat || '형식 미등록'}</span>
-              <span aria-hidden="true">·</span>
               <span>{formatFileSize(dataset.fileSize ?? current?.fileSize)}</span>
               <span aria-hidden="true">·</span>
               <span>{version}</span>
@@ -147,12 +145,7 @@ export default function DatasetBasicInfo({ dataset, current, version }) {
             )}
           </button>
         </div>
-        <InfoRows
-          rows={[
-            ['파일 형식', dataset.fileFormat || current?.fileFormat || '미등록'],
-            ['현재 버전', version],
-          ]}
-        />
+        <InfoRows rows={[['현재 버전', version]]} />
       </DatasetFormSection>
       <DatasetFormSection title="관리 정보" description="데이터셋의 등록 정보와 상태를 확인합니다.">
         <InfoRows

@@ -4,7 +4,6 @@ import {
   ChartNoAxesColumn,
   ChartLine,
   ListTree,
-  ChartScatter,
   ScanSearch,
   X,
   Table2,
@@ -20,7 +19,6 @@ const icons = {
   distribution: ChartNoAxesColumn,
   trend: ChartLine,
   regional: ListTree,
-  correlation: ChartScatter,
   outlier: ScanSearch,
   query: Table2,
 };

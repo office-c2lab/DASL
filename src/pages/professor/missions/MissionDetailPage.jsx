@@ -35,7 +35,6 @@ export default function MissionDetailPage() {
   const { mission, overview, description } = detail;
   const visibility = missionVisibility[mission.visibility];
   const practiceDatasets = detail.datasets.filter(item => item.purpose === 'practice');
-  const linkageDatasets = detail.datasets.filter(item => item.purpose === 'linkage');
   const roleRows = [
     ['소속 기관', overview.institution],
     ['담당 부서', overview.department],
@@ -166,14 +165,6 @@ export default function MissionDetailPage() {
             </h3>
             <MissionDetailDatasets datasets={practiceDatasets} label="실습용 데이터셋" />
           </div>
-          {linkageDatasets.length > 0 && (
-            <div className="space-y-3">
-              <h3 className="text-sm font-medium text-text">
-                연계용 데이터셋 <span className="ml-1 text-muted">{linkageDatasets.length}개</span>
-              </h3>
-              <MissionDetailDatasets datasets={linkageDatasets} label="연계용 데이터셋" />
-            </div>
-          )}
         </MissionFormSection>
         <MissionFormSection title="제출 결과물">
           <MissionDeliverables />

@@ -11,10 +11,7 @@ export default function useMissionProfilingAccess(missionId) {
   );
   const datasets = useMissionDatasets(missionId);
   const dataset = datasets.find(
-    item =>
-      item.active &&
-      item.origin !== 'linkage-reference' &&
-      getSelectedDatasetIds(selection).includes(item.id)
+    item => item.active && getSelectedDatasetIds(selection).includes(item.id)
   );
   return {
     studentId,

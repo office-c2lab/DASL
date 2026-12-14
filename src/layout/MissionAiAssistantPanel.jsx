@@ -128,7 +128,7 @@ export default function MissionAiAssistantPanel({ id, triggerId, context, onClos
             <p className="text-xs leading-5 text-muted">
               {context.stage === 'submission'
                 ? '저장된 대시보드와 분석 결과를 참고하여 결과 해석과 시사점을 함께 정리할 수 있어요.'
-                : '연계 조건, 기초 통계, 데이터 정제와 결과 해석을 함께 살펴볼 수 있어요.'}
+                : '분석 조건, 기초 통계, 데이터 정제와 결과 해석을 함께 살펴볼 수 있어요.'}
             </p>
             <p className="text-xs leading-5 text-muted">
               {context.stage === 'submission' ? '참조 분석 결과 · ' : '선택 데이터 · '}

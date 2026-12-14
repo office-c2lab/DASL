@@ -104,12 +104,8 @@ test('trend and regional comparisons group the selected dimension and compute di
   assert.throws(() => run({ type: 'trend', columns: ['값'], dimension: '지역' }), /연도/);
 });
 
-test('correlation validates distinct numeric columns and computes paired values', () => {
-  assert.ok(
-    Math.abs(run({ type: 'correlation', columns: ['값', '비교값'] }).rows[0][3] - 1) < 1e-12
-  );
-  assert.throws(() => run({ type: 'correlation', columns: ['값', '값'] }), /컬럼/);
-  assert.throws(() => run({ type: 'correlation', columns: ['지역', '값'] }), /컬럼/);
+test('removed cross analysis is absent from choices and cannot execute', () => {
+  assert.throws(() => run({ type: 'correlation', columns: ['값', '비교값'] }), /분석 유형/);
 });
 
 test('IQR reports original row positions without mutating the selected source', () => {

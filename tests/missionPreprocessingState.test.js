@@ -246,7 +246,7 @@ test('reset history persists, can be undone after saving, and cancellation resto
   assert.equal(undone.result.history.length, 2);
 });
 
-test('preprocessing completes step three and unlocks only the separate linkage stage', () => {
+test('preprocessing completes step three and unlocks the analysis stage', () => {
   const student = 'separate-stages-student';
   const { key, sourceId } = setup(student);
   const progress = () => getDatasetProgress(dataset, student, 'mission', store());
@@ -256,14 +256,14 @@ test('preprocessing completes step three and unlocks only the separate linkage s
   assert.equal(progress().completedSteps, 3);
   assert.equal(progress().totalSteps, 3);
   assert.equal(progress().nextStep, null);
-  assert.equal(resume(), 'linkage');
+  assert.equal(resume(), 'analysis');
   store().beginPreprocessingEdit(key, sourceId);
   assert.equal(progress().completedSteps, 2);
   assert.equal(progress().nextStep, '데이터 전처리');
   assert.equal(resume(), 'preprocessing');
   store().cancelPreprocessingEdit(key);
   assert.equal(progress().completedSteps, 3);
-  assert.equal(resume(), 'linkage');
+  assert.equal(resume(), 'analysis');
 });
 
 test('previous-source conditions survive reuse, cancellation and reload without inheriting completion', async () => {

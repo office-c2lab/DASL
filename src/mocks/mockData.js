@@ -2,7 +2,6 @@ import { profileTable } from '../pages/admin/datasets/datasetFile';
 import { getMockDatasetMissions } from '../pages/admin/datasets/datasetMockMissions';
 import { defaultBackupSettings } from '../pages/admin/system/backup/backupData';
 import { defaultSecurityPolicy } from '../pages/admin/system/security-policy/securityPolicyData';
-import { createLinkageMockDatasets } from './linkageMockData';
 import { createProfessorStudentMocks } from './professorStudentsMockData';
 import { managementMissions } from '../pages/professor/missions/missionManagementData';
 
@@ -291,13 +290,7 @@ const practiceMockDatasets = specs.map(([id, name, category, type, source, accou
   };
 });
 
-export const mockLinkageDatasets = createLinkageMockDatasets(
-  mockUsers,
-  mockFileContents,
-  tableToCsv,
-  regions
-);
-export const mockDatasets = [...practiceMockDatasets, ...mockLinkageDatasets];
+export const mockDatasets = practiceMockDatasets;
 
 export function createMockDomain() {
   const missions = mockDatasets.flatMap(dataset =>
@@ -315,6 +308,7 @@ export function createMockDomain() {
       report: '지역별 분포와 결측값을 확인하고 주요 지표를 비교했습니다.',
     }));
   return structuredClone({
+    practiceFlowVersion: 2,
     users: mockUsers,
     ...createProfessorStudentMocks(mockUsers, managementMissions),
     datasets: mockDatasets,

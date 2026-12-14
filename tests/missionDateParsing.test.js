@@ -9,7 +9,6 @@ import {
   replayPreprocessing,
   resetPreprocessingOperations,
 } from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
-import { runMissionLinkage } from '../src/pages/student/missions/linkage/missionLinkageEngine.js';
 
 test('shared date parser handles compact dates, leap dates, time zones and rejects calendar rollover', () => {
   for (const value of [
@@ -37,7 +36,7 @@ test('shared date parser handles compact dates, leap dates, time zones and rejec
   }
 });
 
-test('inference, preprocessing comparison and linkage agree on timestamp equivalence', () => {
+test('inference and preprocessing comparison agree on timestamp equivalence', () => {
   const values = ['2024/2/29 09:00+09:00', '2024-02-29T00:00:00Z'];
   assert.equal(detectColumnType('날짜', values).typeFamily, 'date');
   const table = createPreprocessingTable(
@@ -51,20 +50,6 @@ test('inference, preprocessing comparison and linkage agree on timestamp equival
     value: '2024-02-29',
   });
   assert.equal(filtered.rows.length, 2);
-  const input = {
-    ...table,
-    id: 'a',
-    name: 'a',
-    rows: [...table.rows, ...table.rows, ...table.rows],
-  };
-  const result = runMissionLinkage([input], {
-    datasetIds: ['a'],
-    baseDatasetId: 'a',
-    joinType: 'inner',
-    keys: [{ baseColumn: '날짜', targets: {} }],
-    aggregations: { a: [{ fn: 'sum', column: '값', alias: '합계' }] },
-  });
-  assert.deepEqual(result.rows, [['2024-02-29T00:00:00.000Z', 60]]);
 });
 
 test('reset recovers from invalid or removed-column historical commands without deleting conditions', () => {

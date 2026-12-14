@@ -168,21 +168,13 @@ export default function DatasetManagementPage({ purpose = 'practice' }) {
           <table className="w-full min-w-250 table-fixed text-left text-sm">
             <caption className="sr-only">데이터셋 목록</caption>
             <colgroup>
-              {['27%', '9%', '18%', '10%', '13%', '9%', '14%'].map((width, index) => (
+              {['32%', '10%', '19%', '15%', '10%', '14%'].map((width, index) => (
                 <col key={index} style={{ width }} />
               ))}
             </colgroup>
             <thead className="bg-background text-muted">
               <tr>
-                {[
-                  '데이터셋 이름',
-                  '분야',
-                  '데이터 유형',
-                  '파일 형식',
-                  '등록자',
-                  '상태',
-                  '등록일',
-                ].map(label => (
+                {['데이터셋 이름', '분야', '데이터 유형', '등록자', '상태', '등록일'].map(label => (
                   <th
                     key={label}
                     scope="col"
@@ -225,7 +217,6 @@ export default function DatasetManagementPage({ purpose = 'practice' }) {
                   </td>
                   <td className="px-5 py-2.5">{dataset.category}</td>
                   <td className="px-5 py-2.5">{dataset.type}</td>
-                  <td className="px-5 py-2.5">{dataset.fileFormat || '미등록'}</td>
                   <td className="break-words px-5 py-2.5">{dataset.registeredBy}</td>
                   <td className="px-5 py-2.5">
                     <StatusToggle
@@ -250,7 +241,7 @@ export default function DatasetManagementPage({ purpose = 'practice' }) {
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-muted">
+                  <td colSpan={6} className="py-16 text-center text-muted">
                     <Database size={28} className="mx-auto mb-3 text-disabled" aria-hidden="true" />
                     검색 조건에 맞는 데이터셋이 없습니다.
                   </td>

@@ -2,14 +2,11 @@ import {
   parseProfilingNumber,
   profilingText,
 } from '../../../../services/profiling/profilingTypes.js';
-import {
-  getLinkageColumnRestriction,
-  SUPPRESSED_LINKAGE_CELL,
-} from '../linkage/missionLinkagePrivacy.js';
+import { getAnalysisColumnRestriction, SUPPRESSED_ANALYSIS_CELL } from './analysisPrivacy.js';
 
 export function getRegionalColumnError(source, column) {
   if (!source.columns.includes(column)) return '지역 기준 컬럼을 선택해 주세요.';
-  const restriction = getLinkageColumnRestriction(source, column);
+  const restriction = getAnalysisColumnRestriction(source, column);
   if (restriction) return restriction;
   const type = source.types?.[column] ?? source.columnTypes?.[column];
   const geographic =
@@ -88,7 +85,7 @@ export function addRegionalGaps(result) {
   const metrics = result.columns.slice(1).map((column, index) => {
     const points = result.rows.flatMap(row => {
       const value =
-        row[index + 1] === SUPPRESSED_LINKAGE_CELL ? null : parseProfilingNumber(row[index + 1]);
+        row[index + 1] === SUPPRESSED_ANALYSIS_CELL ? null : parseProfilingNumber(row[index + 1]);
       return value === null ? [] : [{ region: profilingText(row[0]) || '빈 값', value }];
     });
     const mean = points.length
@@ -112,7 +109,7 @@ export function addRegionalGaps(result) {
     row[0],
     ...metrics.flatMap((metric, index) => {
       const raw = row[index + 1];
-      if (raw === SUPPRESSED_LINKAGE_CELL) return [raw, raw, raw];
+      if (raw === SUPPRESSED_ANALYSIS_CELL) return [raw, raw, raw];
       const value = parseProfilingNumber(raw);
       const difference = value === null || metric.mean === null ? null : value - metric.mean;
       const rate =

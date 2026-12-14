@@ -61,8 +61,8 @@ export default function MissionAnalysisChart({ run, chartType, axes: savedAxes, 
   const special = run.result.chart;
   const type = chartType ?? getAnalysisChartSettings(run).chartType;
   const scatter = type === 'scatter';
-  const outlier = run.method !== 'sql' && run.analysisType === 'outlier';
-  const regional = run.method !== 'sql' && run.analysisType === 'regional';
+  const outlier = (!run.method || run.method === 'basic') && run.analysisType === 'outlier';
+  const regional = (!run.method || run.method === 'basic') && run.analysisType === 'regional';
   const horizontal = type === 'horizontal';
   const nativeScatter = special?.kind === 'scatter';
   const scatterSeries = getAnalysisScatterSeries(run, axes);
@@ -89,17 +89,6 @@ export default function MissionAnalysisChart({ run, chartType, axes: savedAxes, 
       ? '행'
       : table.columns[Number(effectiveAxes.xColumn)];
   const line = type === 'line';
-  if (
-    scatter &&
-    run.method !== 'sql' &&
-    run.analysisType === 'correlation' &&
-    special?.kind !== 'scatter'
-  )
-    return (
-      <p role="status" className="p-8 text-center text-sm text-muted">
-        산점도를 표시하려면 현재 조건으로 분석을 다시 실행해 주세요.
-      </p>
-    );
   if (!points.length)
     return (
       <p role="status" className="p-8 text-center text-sm text-muted">

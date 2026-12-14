@@ -15,12 +15,11 @@ import {
   getMissionListSection,
 } from '../src/pages/student/missions/shared/missionProgress.js';
 
-test('seven mission steps have distinct preprocessing and linkage destinations and consistent labels', () => {
+test('six mission steps lead directly from preprocessing to analysis and consistent labels', () => {
   assert.deepEqual(missionSteps, [
     '데이터 프로파일링',
     '보안 및 거버넌스 판단',
     '데이터 전처리',
-    '데이터 연계',
     '데이터 분석',
     '시각화 및 대시보드',
     '결과 작성 및 제출',
@@ -29,7 +28,6 @@ test('seven mission steps have distinct preprocessing and linkage destinations a
     'profiling',
     'governance',
     'preprocessing',
-    'linkage',
     'analysis',
     'visualization',
     'submission',
@@ -41,35 +39,33 @@ test('seven mission steps have distinct preprocessing and linkage destinations a
     assert.equal(isWideMissionPage(item.to), true);
   });
   assert.equal(
-    studentMissions.every(mission => mission.totalSteps === 7),
+    studentMissions.every(mission => mission.totalSteps === 6),
     true
   );
 });
 
-test('submitted and reviewed mission summaries retain all seven completed steps', () => {
+test('submitted and reviewed mission summaries retain all six completed steps', () => {
   for (const mission of studentMissions.filter(item =>
     ['submitted', 'reviewed'].includes(item.status)
   )) {
-    assert.equal(mission.completedSteps, 7);
-    assert.equal(getMissionPracticeState(mission, 'student', [], {}).completedSteps, 7);
+    assert.equal(mission.completedSteps, 6);
+    assert.equal(getMissionPracticeState(mission, 'student', [], {}).completedSteps, 6);
   }
 });
 
-test('linkage selection and settings share the wide tabbed workspace while dataset selection stays compact', () => {
+test('analysis has a wide workspace and removed linkage routes are not mission stages', () => {
   assert.equal(isWideMissionPage('/student/missions/public-facilities/dataset'), false);
-  assert.equal(isWideMissionPage('/student/missions/public-facilities/linkage'), true);
-  const settings = getStudentMissionDestination('public-facilities', 'linkageSettings');
-  assert.equal(settings.to, '/student/missions/public-facilities/linkage/settings');
-  assert.equal(settings.label, '연계 설정');
-  assert.equal(isWideMissionPage(settings.to), true);
+  assert.equal(isWideMissionPage('/student/missions/public-facilities/analysis'), true);
+  assert.equal(isWideMissionPage('/student/missions/public-facilities/linkage'), false);
+  assert.equal(studentMissionStepDestinations.includes('linkage'), false);
 });
 
-test('submitted work completes all seven steps and returns to the submitted result without affecting other students', () => {
+test('submitted work completes all six steps and returns to the submitted result without affecting other students', () => {
   const mission = { id: 'mission', status: 'inProgress' };
   const submissions = { [JSON.stringify(['student', mission.id])]: [{ id: 'submission1' }] };
   const progress = getMissionPracticeState(mission, 'student', [], {}, {}, { submissions });
   assert.equal(progress.status, 'submitted');
-  assert.equal(progress.completedSteps, 7);
+  assert.equal(progress.completedSteps, 6);
   assert.equal(progress.resumeDestination, 'submission');
   assert.equal(progress.hasSubmission, true);
   const other = getMissionPracticeState(mission, 'other', [], {}, {}, { submissions });

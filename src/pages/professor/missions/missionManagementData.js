@@ -17,7 +17,7 @@ export const managementMissions = [
   },
   {
     id: 'regional-living-linkage',
-    title: '지역별 생활환경 연계 분석',
+    title: '지역별 생활환경 분석',
     category: '도시·생활',
     ownerAccount: 'professor01',
     datasetCount: 3,

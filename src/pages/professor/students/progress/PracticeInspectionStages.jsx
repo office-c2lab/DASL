@@ -13,7 +13,6 @@ import {
   getRegisteredGovernanceReview,
 } from '../../../student/missions/governance/missionGovernance';
 import { replayPreprocessing } from '../../../student/missions/preprocessing/missionPreprocessing';
-import MissionLinkageResults from '../../../student/missions/linkage/MissionLinkageResults';
 import MissionAnalysisResults from '../../../student/missions/analysis/MissionAnalysisResults';
 import {
   getAnalysisResultName,
@@ -289,44 +288,6 @@ function PreprocessingInspection({ entry }) {
   return <PreprocessingData dataset={dataset} session={entry.preprocessing} />;
 }
 
-function LinkageInspection({ inspection }) {
-  const [runId, setRunId] = useState('');
-  const runs = inspection.linkageRuns;
-  const workspace = inspection.linkageWorkspace;
-  const run =
-    runs.find(item => item.id === runId) ??
-    runs.find(item => item.id === workspace?.activeRunId) ??
-    runs.at(-1);
-  return (
-    <div className="space-y-5">
-      {workspace?.skipped && (
-        <p className="rounded-xl bg-soft-blue p-4 text-sm text-primary">
-          연계 없이 진행 · {workspace.skipped.datasetName}
-        </p>
-      )}
-      {runs.length > 0 && (
-        <CustomDropdown
-          ariaLabel="연계 실행 기록"
-          value={run?.id ?? ''}
-          onChange={setRunId}
-          options={[...runs].reverse().map((item, index) => ({
-            value: item.id,
-            label: `${runs.length - index}번째 연계 실행${item.id === workspace?.confirmedRunId ? ' · 확정' : ''}`,
-          }))}
-          className="w-full sm:w-80"
-        />
-      )}
-      {run ? (
-        <div className="flex min-h-96 flex-col">
-          <MissionLinkageResults run={run} current />
-        </div>
-      ) : (
-        !workspace?.skipped && <InspectionEmpty>저장된 연계 실행 결과가 없습니다.</InspectionEmpty>
-      )}
-    </div>
-  );
-}
-
 function AnalysisInspection({ inspection }) {
   const [runId, setRunId] = useState('');
   const runs = inspection.analysisRuns;
@@ -438,8 +399,6 @@ export default function PracticeInspectionStages({ step, entry, inspection }) {
       return <GovernanceInspection entry={entry} />;
     case 'preprocessing':
       return <PreprocessingInspection key={entry.id} entry={entry} />;
-    case 'linkage':
-      return <LinkageInspection inspection={inspection} />;
     case 'analysis':
       return <AnalysisInspection inspection={inspection} />;
     case 'visualization':

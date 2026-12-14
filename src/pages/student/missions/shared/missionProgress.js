@@ -1,5 +1,4 @@
 import { getMissionAnalysisCompletion } from '../analysis/missionAnalysisState.js';
-import { getMissionLinkageCompletion } from '../linkage/missionLinkageState.js';
 import { getCurrentPreprocessingSession } from '../preprocessing/missionPreprocessing.js';
 import {
   getCurrentGovernanceReview,
@@ -68,7 +67,6 @@ export function getMissionPracticeState(
   const selectedId = Array.isArray(selection) ? selection[0] : selection;
   const selected = datasets.find(dataset => dataset.id === selectedId);
   const progress = selected ? getDatasetProgress(selected, studentId, mission.id, state) : null;
-  const linkage = getMissionLinkageCompletion(datasets, studentId, mission.id, state);
   const analysis = getMissionAnalysisCompletion(
     datasets,
     studentId,
@@ -83,7 +81,7 @@ export function getMissionPracticeState(
     status: canPractice
       ? submission
         ? 'submitted'
-        : selected || analysis || linkage
+        : selected || analysis
           ? 'inProgress'
           : 'notStarted'
       : mission.status,
@@ -93,24 +91,20 @@ export function getMissionPracticeState(
       submission || ['submitted', 'reviewed'].includes(mission.status)
         ? missionSteps.length
         : analysis
-          ? 5
-          : linkage
-            ? 4
-            : (progress?.completedSteps ?? 0),
+          ? 4
+          : (progress?.completedSteps ?? 0),
     resumeDestination: submission
       ? 'submission'
       : analysis
         ? 'visualization'
-        : linkage
-          ? 'linkageSettings'
-          : selected
-            ? progress.completedSteps >= 3
-              ? 'linkage'
-              : progress.completedSteps >= 2
-                ? 'preprocessing'
-                : progress.completedSteps > 0
-                  ? 'governance'
-                  : 'profiling'
-            : 'dataset',
+        : selected
+          ? progress.completedSteps >= 3
+            ? 'analysis'
+            : progress.completedSteps >= 2
+              ? 'preprocessing'
+              : progress.completedSteps > 0
+                ? 'governance'
+                : 'profiling'
+          : 'dataset',
   };
 }

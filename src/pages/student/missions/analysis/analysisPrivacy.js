@@ -1,8 +1,7 @@
-export const LINKAGE_PRIVACY_VERSION = 1;
-export const MINIMUM_LINKAGE_GROUP_SIZE = 5;
-export const SUPPRESSED_LINKAGE_CELL = '표시 제한';
+export const MINIMUM_ANALYSIS_GROUP_SIZE = 5;
+export const SUPPRESSED_ANALYSIS_CELL = '표시 제한';
 
-export function getLinkageColumnRestriction(input, column) {
+export function getAnalysisColumnRestriction(input, column) {
   const classification = input.classifications?.[column];
   if (classification === 'identifier' || input.roles?.[column] === 'identifier')
     return '개인 식별 컬럼 사용 불가';
@@ -17,30 +16,30 @@ export function getLinkageColumnRestriction(input, column) {
   return '';
 }
 
-export function isPersonalLinkageInput(input) {
+export function isPersonalAnalysisInput(input) {
   return (
     input.dataUnit === 'individual' ||
     Object.values(input.classifications ?? {}).some(value =>
       ['identifier', 'quasiIdentifier', 'sensitive'].includes(value)
     ) ||
     Object.values(input.roles ?? {}).includes('identifier') ||
-    input.columns.some(column => getLinkageColumnRestriction(input, column).startsWith('개인'))
+    input.columns.some(column => getAnalysisColumnRestriction(input, column).startsWith('개인'))
   );
 }
 
 // Disclosure control is applied before a result can be rendered or persisted.
 // Never attach unmasked group values to the returned result or its metadata.
-export function protectLinkageGroup(group, metrics) {
-  const smallGroup = group.rowCount < MINIMUM_LINKAGE_GROUP_SIZE;
+export function protectAnalysisGroup(group, metrics) {
+  const smallGroup = group.rowCount < MINIMUM_ANALYSIS_GROUP_SIZE;
   const smallMetric = metrics.some((metric, index) => {
     const contributors = group.metricValues[index].filter(
       value => value !== null && value !== undefined && String(value).trim() !== ''
     ).length;
     const aggregate = group.aggregates[index];
     return (
-      contributors < MINIMUM_LINKAGE_GROUP_SIZE ||
-      (['count', 'countDistinct'].includes(metric.fn) && aggregate < MINIMUM_LINKAGE_GROUP_SIZE)
+      contributors < MINIMUM_ANALYSIS_GROUP_SIZE ||
+      (['count', 'countDistinct'].includes(metric.fn) && aggregate < MINIMUM_ANALYSIS_GROUP_SIZE)
     );
   });
-  return smallGroup || smallMetric ? metrics.map(() => SUPPRESSED_LINKAGE_CELL) : group.aggregates;
+  return smallGroup || smallMetric ? metrics.map(() => SUPPRESSED_ANALYSIS_CELL) : group.aggregates;
 }

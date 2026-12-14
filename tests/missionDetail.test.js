@@ -99,26 +99,18 @@ test('existing example missions resolve their student overview and prepared data
   assert.ok(detail.overview.instructions.length);
   assert.ok(detail.overview.deliverables.length);
   assert.equal(detail.datasets[0].dataset.id, dataset.id);
-  assert.ok(detail.datasets.some(item => item.reference));
-  assert.equal(detail.datasets[0].purpose, 'practice');
-  assert.ok(
-    detail.datasets.filter(item => item.reference).every(item => item.purpose === 'linkage')
+  assert.equal(
+    detail.datasets.some(item => item.reference),
+    false
   );
+  assert.equal(detail.datasets[0].purpose, 'practice');
+  assert.ok(detail.datasets.every(item => item.purpose === 'practice'));
 });
 
-test('registered linkage datasets keep their assigned version and remain separate from practice data', () => {
-  const linkage = { ...dataset, id: 'linkage', name: '연계 데이터' };
-  const withLinkage = {
-    ...mission,
-    linkageDatasetIds: ['linkage'],
-    datasetVersions: { ...mission.datasetVersions, linkage: 'v1' },
-  };
-  const detail = getProfessorMissionDetail([withLinkage], mission.id, [dataset, linkage], actor);
-  assert.equal(detail.datasets.length, 2);
+test('old linkage assignments are excluded from mission detail', () => {
+  const retired = { ...dataset, id: 'linkage', purpose: 'linkage' };
+  const legacy = { ...mission, linkageDatasetIds: ['linkage'] };
+  const detail = getProfessorMissionDetail([legacy], mission.id, [dataset, retired], actor);
+  assert.equal(detail.datasets.length, 1);
   assert.equal(detail.datasets[0].purpose, 'practice');
-  assert.equal(detail.datasets[1].purpose, 'linkage');
-  assert.equal(detail.datasets[1].version.id, 'v1');
-  assert.equal(detail.datasets[1].reference, undefined);
-  const missing = getProfessorMissionDetail([withLinkage], mission.id, [dataset], actor);
-  assert.deepEqual(missing.datasets[1], { id: 'linkage', purpose: 'linkage', unavailable: true });
 });

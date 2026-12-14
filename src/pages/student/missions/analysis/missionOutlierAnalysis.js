@@ -3,7 +3,7 @@ import {
   parseProfilingNumber,
   profilingText,
 } from '../../../../services/profiling/profilingTypes.js';
-import { SUPPRESSED_LINKAGE_CELL } from '../linkage/missionLinkagePrivacy.js';
+import { SUPPRESSED_ANALYSIS_CELL } from './analysisPrivacy.js';
 
 export const DEFAULT_OUTLIER_SETTINGS = { method: 'iqr', threshold: '3', lower: '', upper: '' };
 export const outlierMethodOptions = [
@@ -46,7 +46,7 @@ export function runOutlierAnalysis(source, column, settings) {
         ? source.rowIds[index] + 1
         : '확인 불가',
       value:
-        row[columnIndex] === SUPPRESSED_LINKAGE_CELL || !profilingText(row[columnIndex])
+        row[columnIndex] === SUPPRESSED_ANALYSIS_CELL || !profilingText(row[columnIndex])
           ? null
           : parseProfilingNumber(row[columnIndex]),
     }))

@@ -1,5 +1,4 @@
 import { addRegionalGaps, getRegionalColumnError } from './missionRegionalAnalysis.js';
-import { MAX_ANALYSIS_CHART_POINTS } from './missionAnalysisResultData.js';
 import { runOutlierAnalysis } from './missionOutlierAnalysis.js';
 import {
   applyAnalysisFilters,
@@ -13,10 +12,10 @@ import {
   profilingText,
 } from '../../../../services/profiling/profilingTypes.js';
 import {
-  getLinkageColumnRestriction,
-  isPersonalLinkageInput,
-  SUPPRESSED_LINKAGE_CELL,
-} from '../linkage/missionLinkagePrivacy.js';
+  getAnalysisColumnRestriction,
+  isPersonalAnalysisInput,
+  SUPPRESSED_ANALYSIS_CELL,
+} from './analysisPrivacy.js';
 import { getAnalysisColumns, runMissionAnalysis } from './missionAnalysis.js';
 
 export const noCodeAnalysisTypes = [
@@ -51,12 +50,6 @@ export const noCodeAnalysisTypes = [
     help: '지역별 합계·평균과 전체 평균의 차이를 비교합니다.',
   },
   {
-    id: 'correlation',
-    label: '교차분석',
-    description: '서로 다른 지표 간 관계 분석',
-    help: '두 숫자 지표의 피어슨 상관계수를 계산합니다. 상관관계가 인과관계를 의미하지는 않습니다.',
-  },
-  {
     id: 'outlier',
     label: '이상값 탐색',
     description: '일반적인 범위를 벗어난 값 탐색',
@@ -64,16 +57,16 @@ export const noCodeAnalysisTypes = [
   },
 ];
 export const noCodeAnalysisLabel = type =>
-  noCodeAnalysisTypes.find(item => item.id === type)?.label ?? '기본 집계';
+  noCodeAnalysisTypes.find(item => item.id === type)?.label ?? (type ? '분석 결과' : '기본 집계');
 export const noCodeColumns = target =>
   (target?.source.columns ?? []).filter(
-    column => !getLinkageColumnRestriction(target.source, column)
+    column => !getAnalysisColumnRestriction(target.source, column)
   );
-const isPresent = value => value !== SUPPRESSED_LINKAGE_CELL && profilingText(value) !== '';
+const isPresent = value => value !== SUPPRESSED_ANALYSIS_CELL && profilingText(value) !== '';
 export function getNoCodeQueryColumns(target, selectedColumns) {
   if (!target?.source) throw new Error('분석 대상 데이터셋을 선택해 주세요.');
-  if (target.kind === 'preprocessed' && isPersonalLinkageInput(target.source))
-    throw new Error('개인 단위 데이터는 집계한 연계 데이터셋을 선택해 조회해 주세요.');
+  if (target.kind === 'preprocessed' && isPersonalAnalysisInput(target.source))
+    throw new Error('개인 단위 데이터는 개인정보를 제외한 집계 자료를 조회해 주세요.');
   const columns = noCodeColumns(target);
   if (!columns.length)
     throw new Error('조회할 수 있는 컬럼이 없습니다. 컬럼 역할과 보안 분류를 확인해 주세요.');
@@ -143,15 +136,15 @@ export function runMissionNoCodeAnalysis(
       return {
         ...stat,
         sum:
-          stat.mean === SUPPRESSED_LINKAGE_CELL
-            ? SUPPRESSED_LINKAGE_CELL
+          stat.mean === SUPPRESSED_ANALYSIS_CELL
+            ? SUPPRESSED_ANALYSIS_CELL
             : values.length
               ? values.reduce((sum, value) => sum + value, 0)
               : null,
       };
     });
-  if (target.kind === 'preprocessed' && isPersonalLinkageInput(target.source))
-    throw new Error('개인 단위 데이터는 집계한 연계 데이터셋을 선택해 분석해 주세요.');
+  if (target.kind === 'preprocessed' && isPersonalAnalysisInput(target.source))
+    throw new Error('개인 단위 데이터는 개인정보를 제외한 집계 자료를 분석해 주세요.');
   if (['trend', 'regional'].includes(type) && aggregations) {
     validateAnalysisMetricSettings(target, type, groupBy, dimension, aggregations);
     const result = runAnalysisAggregations(
@@ -173,7 +166,7 @@ export function runMissionNoCodeAnalysis(
       );
     return type === 'regional' ? addRegionalGaps(result) : result;
   }
-  const count = type === 'correlation' ? 2 : 1;
+  const count = 1;
   if (
     !columns ||
     columns.length !== count ||
@@ -202,37 +195,6 @@ export function runMissionNoCodeAnalysis(
       ['값·구간', '빈도'],
       distribution.data.map(item => [item.label, item.count])
     );
-  }
-  if (type === 'correlation') {
-    const pairs = source.rows
-      .map(row =>
-        indices.map(index => (isPresent(row[index]) ? parseProfilingNumber(row[index]) : null))
-      )
-      .filter(pair => pair.every(value => value !== null));
-    if (pairs.length < 2) throw new Error('교차분석에는 유효한 값의 쌍이 2개 이상 필요합니다.');
-    const means = [0, 1].map(index =>
-      pairs.reduce((sum, pair) => sum + pair[index] / pairs.length, 0)
-    );
-    const dx = pairs.map(pair => pair[0] - means[0]);
-    const dy = pairs.map(pair => pair[1] - means[1]);
-    const sx = dx.reduce((total, value) => Math.hypot(total, value), 0),
-      sy = dy.reduce((total, value) => Math.hypot(total, value), 0);
-    if (!sx || !sy || !Number.isFinite(sx) || !Number.isFinite(sy))
-      throw new Error('값이 모두 같거나 수치 범위가 커서 상관계수를 계산할 수 없습니다.');
-    const r = dx.reduce((sum, x, index) => sum + (x / sx) * (dy[index] / sy), 0);
-    return {
-      ...output(
-        ['지표 X', '지표 Y', '유효 쌍', '상관계수'],
-        [[columns[0], columns[1], pairs.length, Math.min(1, Math.max(-1, r))]]
-      ),
-      chart: {
-        kind: 'scatter',
-        xLabel: columns[0],
-        yLabel: columns[1],
-        points: pairs.slice(0, MAX_ANALYSIS_CHART_POINTS).map(([x, y]) => ({ x, y })),
-        totalPoints: pairs.length,
-      },
-    };
   }
   if (type === 'outlier') return runOutlierAnalysis(source, columns[0], outlierSettings);
   if (!allowed.includes(dimension)) throw new Error('비교 기준 컬럼을 선택해 주세요.');

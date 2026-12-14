@@ -57,7 +57,7 @@ function DatasetGovernance({ dataset, studentId, mission }) {
       source.columns.some((column, index) => column !== version.columns[index]) ||
       source.rows.length !== version.rowCount);
   const error =
-    source.error || (mismatch ? '원본 데이터와 등록된 버전 정보가 일치하지 않습니다.' : '');
+    source.error || (mismatch ? '원본 데이터와 등록된 데이터 정보가 일치하지 않습니다.' : '');
   const disabled = readOnly || source.loading || Boolean(error);
 
   function save(column, value) {

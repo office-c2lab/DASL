@@ -72,7 +72,7 @@ test('checkpoints isolate one student and mission, deep copy work, and preserve 
   const snapshot = saved.studentPracticeSnapshots[key];
   assert.deepEqual(snapshot.work.missionState.datasetSelections, { student: { mission: 'data' } });
   assert.deepEqual(Object.keys(snapshot.work.missionState.qualityIssues), [datasetKey]);
-  assert.deepEqual(Object.keys(snapshot.work.missionState.studentDatasets.student), ['generated']);
+  assert.equal(snapshot.work.missionState.studentDatasets, undefined);
   assert.deepEqual(Object.keys(snapshot.work.submissionState.drafts), [key]);
   assert.equal(saved.studentPracticeSnapshots.untouched.savedAt, 'before');
   work.missionState.qualityIssues[datasetKey][0].notes = '이후 수정';

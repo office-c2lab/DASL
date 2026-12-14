@@ -11,18 +11,10 @@ export default function MissionPreprocessingConditions({ conditions, disabled, o
         <CustomDropdown
           ariaLabel="이전 전처리 조건"
           value={selected}
-          options={conditions.map((item, index) => {
-            let version;
-            try {
-              version = JSON.parse(item.sourceId)[0];
-            } catch {
-              version = '이전 데이터';
-            }
-            return {
-              value: String(index),
-              label: `${version} · ${item.operations.length}개 작업 조건${item.savedAt ? ` · ${new Date(item.savedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}` : ''}`,
-            };
-          })}
+          options={conditions.map((item, index) => ({
+            value: String(index),
+            label: `조건 ${index + 1} · ${item.operations.length}개 작업${item.savedAt ? ` · ${new Date(item.savedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}` : ''}`,
+          }))}
           onChange={setSelected}
           disabled={disabled}
         />

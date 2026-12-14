@@ -1,4 +1,4 @@
-// A single UTC parser shared by inference, conversion, filtering and linkage.
+// A single UTC parser shared by inference, conversion and filtering.
 export function parseDataDate(value, compact = true) {
   if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.getTime() : null;
   if (typeof value !== 'string') return null;

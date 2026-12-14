@@ -27,7 +27,7 @@ export default function DatasetRegistrationPage({ purpose }) {
         </Link>
         <div className="min-w-0 flex-1">
           <h1 id="dataset-registration-title" className="pt-1 text-xl font-semibold text-text">
-            {datasetPurposes[selectedPurpose === 'linkage' ? 'linkage' : 'practice']} 등록
+            {datasetPurposes.practice} 등록
           </h1>
           <p className="mt-2 text-sm leading-6 text-muted">
             {isProfessor
@@ -43,7 +43,7 @@ export default function DatasetRegistrationPage({ purpose }) {
         </p>
       </header>
       <DatasetForm
-        initialPurpose={selectedPurpose === 'linkage' ? 'linkage' : 'practice'}
+        initialPurpose="practice"
         onSave={addDataset}
         onClose={() => navigate(listPath, { state: listState })}
         onSuccess={dataset =>

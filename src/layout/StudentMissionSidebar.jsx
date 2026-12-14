@@ -2,7 +2,6 @@ import useMissionVisualizationAccess from '../hooks/useMissionVisualizationAcces
 import useMissionProfilingAccess from '../hooks/useMissionProfilingAccess';
 import useMissionSubmissionAccess from '../hooks/useMissionSubmissionAccess';
 import useMissionPreprocessingAccess from '../hooks/useMissionPreprocessingAccess';
-import useMissionLinkageAccess from '../hooks/useMissionLinkageAccess';
 import useMissionAnalysisAccess from '../hooks/useMissionAnalysisAccess';
 import {
   getStudentMissionDestination,
@@ -16,14 +15,13 @@ import { savePracticeBeforeNavigation } from '../services/studentPracticeCheckpo
 export default function StudentMissionSidebar({ mission }) {
   const { pathname } = useLocation();
   const stagePath = pathname.split('/').slice(4).join('/');
-  const current = stagePath === 'linkage/settings' ? 'linkageSettings' : stagePath || 'overview';
+  const current = stagePath || 'overview';
   const saveBeforeMove = event => savePracticeBeforeNavigation(event, mission.id, current);
   const overview = getStudentMissionDestination(mission.id, 'overview');
   const dataset = getStudentMissionDestination(mission.id, 'dataset');
   const list = getStudentMissionDestination(mission.id, 'list');
   const preprocessingAccess = useMissionPreprocessingAccess(mission.id);
   const profilingAccess = useMissionProfilingAccess(mission.id);
-  const linkageAccess = useMissionLinkageAccess(mission.id);
   const governanceAccess = useMissionGovernanceAccess(mission.id);
   const analysisAccess = useMissionAnalysisAccess(mission.id);
   const visualizationAccess = useMissionVisualizationAccess(mission.id);
@@ -89,7 +87,6 @@ export default function StudentMissionSidebar({ mission }) {
               profiling: profilingAccess,
               governance: governanceAccess,
               preprocessing: preprocessingAccess,
-              linkage: linkageAccess,
               analysis: analysisAccess,
               visualization: visualizationAccess,
               submission: submissionAccess,
@@ -124,7 +121,7 @@ export default function StudentMissionSidebar({ mission }) {
                   <NavLink
                     to={page.to}
                     onClick={saveBeforeMove}
-                    end={destination !== 'linkage'}
+                    end
                     title={label}
                     aria-label={label}
                     className={({ isActive }) =>

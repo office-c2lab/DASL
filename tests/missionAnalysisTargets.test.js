@@ -22,29 +22,14 @@ const input = {
   fingerprint: 'prepared-v1',
 };
 
-test('analysis targets use preprocessed rows and the supplied confirmed linkage snapshot', () => {
-  const completion = {
-    id: 'run1',
-    status: 'success',
-    sourceId: 'linkage-v1',
-    result: {
-      columns: ['지역', '인구 합계'],
-      rows: [['A', 60]],
-      columnTypes: { 지역: 'text', '인구 합계': 'integer' },
-    },
-  };
-  const targets = getAnalysisTargets(mission, [input], completion);
-  assert.equal(targets.length, 2);
+test('analysis targets use only preprocessed practice datasets and preserve source identity', () => {
+  const targets = getAnalysisTargets(mission, [input]);
+  assert.equal(targets.length, 1);
   assert.equal(targets[0].kind, 'preprocessed');
   assert.equal(targets[0].source, input);
-  assert.equal(targets[1].source, completion.result);
-  assert.equal(targets[1].name, '지역별 생활환경 연계 데이터');
-  assert.notEqual(
-    getAnalysisTargets(mission, [input], { ...completion, id: 'run2' })[1].fingerprint,
-    targets[1].fingerprint
-  );
-  assert.equal(getAnalysisTargets(mission, [input], null).length, 1);
-  assert.equal(getAnalysisTargets(mission, [input], { status: 'skipped' }).length, 1);
+  assert.equal(targets[0].name, input.name);
+  assert.equal(targets[0].fingerprint, input.fingerprint);
+  assert.deepEqual(getAnalysisTargets(mission, []), []);
 });
 
 test('analysis ignores restricted columns and rejects invalid, empty and fully masked analysis conditions', () => {

@@ -4,6 +4,12 @@ import {
   getSubmissionError,
   getSubmissionTitle,
 } from '../pages/student/missions/submission/missionSubmission.js';
+import { dashboardUsesDataset } from '../pages/student/missions/visualization/missionDashboard.js';
+
+const datasetOf = saved =>
+  saved?.datasetId ?? saved?.dashboard?.datasetId ?? saved?.runs?.[0]?.sourceSnapshot?.datasetId;
+const belongs = (entry, datasetId) =>
+  Boolean(entry && (!datasetId || dashboardUsesDataset(entry.savedDashboard, datasetId)));
 
 export const useStudentSubmissionStore = create(
   persist(
@@ -14,7 +20,10 @@ export const useStudentSubmissionStore = create(
       revisions: {},
       beginEdit: (key, savedDashboard) => {
         const state = get();
-        const base = state.revisions[key] ?? state.submissions[key]?.[0];
+        const datasetId = datasetOf(savedDashboard);
+        const base = belongs(state.revisions[key], datasetId)
+          ? state.revisions[key]
+          : state.submissions[key]?.find(item => belongs(item, datasetId));
         if (!base || state.edits[key]) return false;
         set({
           edits: {
@@ -45,7 +54,8 @@ export const useStudentSubmissionStore = create(
         return true;
       },
       updateDraft: (key, patch) => {
-        if (get().edits[key]) {
+        const datasetId = patch.datasetId;
+        if (belongs(get().edits[key], datasetId)) {
           set(state => ({
             edits: {
               ...state.edits,
@@ -57,14 +67,16 @@ export const useStudentSubmissionStore = create(
           }));
           return true;
         }
-        if (get().submissions[key]?.length) return false;
+        if (get().submissions[key]?.some(item => belongs(item, datasetId))) return false;
         set(state => ({
           drafts: {
             ...state.drafts,
             [key]: {
               interpretation: '',
               implications: '',
-              ...state.drafts[key],
+              ...(!datasetId || state.drafts[key]?.datasetId === datasetId
+                ? state.drafts[key]
+                : {}),
               ...patch,
             },
           },
@@ -73,12 +85,14 @@ export const useStudentSubmissionStore = create(
       },
       submit: (key, savedDashboard) => {
         const state = get();
-        const revision = state.revisions[key];
+        const datasetId = datasetOf(savedDashboard);
+        const revision = belongs(state.revisions[key], datasetId) ? state.revisions[key] : null;
         const report = revision?.report ?? state.drafts[key];
         const resultDashboard = revision?.savedDashboard ?? savedDashboard;
         if (
-          state.edits[key] ||
-          (state.submissions[key]?.length && !revision) ||
+          belongs(state.edits[key], datasetId) ||
+          (state.submissions[key]?.some(item => belongs(item, datasetId)) && !revision) ||
+          (datasetId && report?.datasetId && report.datasetId !== datasetId) ||
           getSubmissionError(report, resultDashboard)
         )
           return false;
@@ -95,7 +109,7 @@ export const useStudentSubmissionStore = create(
             [key]: [submission, ...(state.submissions[key] ?? [])],
           },
           revisions: Object.fromEntries(
-            Object.entries(state.revisions).filter(([id]) => id !== key)
+            Object.entries(state.revisions).filter(([id]) => id !== key || !revision)
           ),
           drafts: { ...state.drafts, [key]: structuredClone(report) },
         });

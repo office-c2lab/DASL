@@ -66,18 +66,6 @@ export const missionAnalysisGuide = {
       '지역마다 표본 수·대상 규모·면적이 다를 수 있으므로 합계뿐 아니라 평균이나 비율도 함께 고려해야 합니다.',
     caption: '지역별 평균 측정값 비교',
   },
-  correlation: {
-    description: '서로 다른 두 수치형 지표 사이의 관계를 파악하는 분석입니다.',
-    question: '지표 A의 값이 클수록 지표 B의 값도 커질까요?',
-    settings: [
-      ['첫 번째 지표', '지표 A'],
-      ['두 번째 지표', '지표 B'],
-    ],
-    usage:
-      '금액과 수량, 시간과 점수 등 서로 다른 두 숫자 지표가 함께 변하는 경향을 확인할 때 사용합니다.',
-    caution: '상관관계가 있다고 해서 반드시 원인과 결과의 관계가 성립하는 것은 아닙니다.',
-    caption: '지표 A와 지표 B의 관계',
-  },
   outlier: {
     description: '일반적인 데이터 범위에서 크게 벗어나는 값을 찾아내는 분석입니다.',
     question: '다른 관측값에 비해 유난히 크거나 작은 측정값이 있을까요?',
@@ -111,18 +99,4 @@ export const analysisGuideRegions = [
   { region: '지역 B', value: 19 },
   { region: '지역 C', value: 18 },
   { region: '지역 D', value: 30 },
-];
-export const analysisGuideCorrelation = [
-  { x: 1000, y: 180 },
-  { x: 2000, y: 120 },
-  { x: 3000, y: 300 },
-  { x: 4000, y: 240 },
-  { x: 5000, y: 440 },
-  { x: 6000, y: 380 },
-  { x: 7000, y: 570 },
-  { x: 8000, y: 490 },
-  { x: 9000, y: 740 },
-  { x: 10000, y: 650 },
-  { x: 11000, y: 860 },
-  { x: 12000, y: 1000 },
 ];

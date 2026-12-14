@@ -6,7 +6,6 @@ import {
   deleteProfessorMission,
   registerProfessorMission,
 } from '../src/pages/professor/missions/missionRegistration.js';
-import { managementMissions } from '../src/pages/professor/missions/missionManagementData.js';
 
 const actor = { role: 'professor', account: 'professor01', name: '교수자' };
 const versions = [
@@ -92,7 +91,7 @@ test('registered copies get new identity while preserving original content and a
   assert.equal(mission.createdAt, 'copy-date');
   assert.equal(mission.visibility, 'private');
   assert.deepEqual(mission.overview, source.professorMissions[0].overview);
-  assert.deepEqual(mission.datasetVersions, { practice: 'v1', linkage: 'v1' });
+  assert.deepEqual(mission.datasetVersions, { practice: 'v1' });
   assert.deepEqual(copied.professorMissions[1], source.professorMissions[0]);
   assert.equal(copied.datasets[0].missions.length, 2);
   assert.equal(copied.datasets[0].missions[1].versionNumber, '1.0');
@@ -126,39 +125,25 @@ test('copy authorization and dataset access are rechecked when registration is c
   );
 });
 
-test('copied prepared linkage tables survive both source deletion and a second copy', () => {
+test('copied practice assignments survive source deletion and another copy', () => {
   const source = sourceData();
-  source.datasets.push({ ...source.datasets[0], id: 'population', missions: [] });
-  source.professorMissions = structuredClone(managementMissions);
-  const original = getProfessorMissionDetail(
-    source.professorMissions,
-    'chuncheon-population',
-    source.datasets,
-    actor
-  );
-  const copied = registerProfessorMission(source, createMissionCopyDraft(original), actor, {
+  const copied = registerProfessorMission(source, createMissionCopyDraft(detail(source)), actor, {
     id: 'copy',
-    copyFrom: original.mission.id,
+    copyFrom: 'original',
   });
-  const removed = deleteProfessorMission(copied, original.mission.id, actor);
+  const removed = deleteProfessorMission(copied, 'original', actor);
   const resolved = getProfessorMissionDetail(
     removed.professorMissions,
     'copy',
     removed.datasets,
     actor
   );
-  assert.ok(resolved.datasets.some(item => item.reference && item.version));
   const again = registerProfessorMission(removed, createMissionCopyDraft(resolved), actor, {
     id: 'copy-again',
     copyFrom: 'copy',
   });
-  const resolvedAgain = getProfessorMissionDetail(
-    again.professorMissions,
-    'copy-again',
-    again.datasets,
-    actor
-  );
-  assert.ok(resolvedAgain.datasets.some(item => item.reference && item.version));
+  assert.deepEqual(again.professorMissions[0].datasetVersions, { practice: 'v1' });
+  assert.ok(resolved.datasets.every(item => item.purpose === 'practice' && !item.reference));
 });
 
 test('deleting a mission removes only its catalog and dataset relations', () => {

@@ -1,8 +1,6 @@
 import StudentMissionVisualizationPage from '../pages/student/missions/visualization/StudentMissionVisualizationPage';
 import StudentMissionSubmissionPage from '../pages/student/missions/submission/StudentMissionSubmissionPage';
-import StudentMissionLinkageSettingsPage from '../pages/student/missions/linkage/StudentMissionLinkageSettingsPage';
 import StudentMissionAnalysisPage from '../pages/student/missions/analysis/StudentMissionAnalysisPage';
-import StudentMissionLinkagePage from '../pages/student/missions/linkage/StudentMissionLinkagePage';
 import StudentMissionPreprocessingPage from '../pages/student/missions/preprocessing/StudentMissionPreprocessingPage';
 import StudentMissionGovernancePage from '../pages/student/missions/governance/StudentMissionGovernancePage';
 import { Navigate } from 'react-router-dom';
@@ -110,11 +108,6 @@ function createRoleRoutes(role, LoginPage) {
                   path: 'missions/:missionId/preprocessing',
                   element: <StudentMissionPreprocessingPage />,
                 },
-                { path: 'missions/:missionId/linkage', element: <StudentMissionLinkagePage /> },
-                {
-                  path: 'missions/:missionId/linkage/settings',
-                  element: <StudentMissionLinkageSettingsPage />,
-                },
                 { path: 'missions/:missionId/analysis', element: <StudentMissionAnalysisPage /> },
                 {
                   path: 'missions/:missionId/visualization',
@@ -130,7 +123,6 @@ function createRoleRoutes(role, LoginPage) {
                   'profiling',
                   'governance',
                   'preprocessing',
-                  'linkage',
                   'analysis',
                   'visualization',
                   'submission',

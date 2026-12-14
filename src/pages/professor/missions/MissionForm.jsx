@@ -31,16 +31,12 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
   const [draft, setDraft] = useState(() =>
     source ? createMissionCopyDraft(source) : createMissionDraft(detail)
   );
-  const [linkageOpen, setLinkageOpen] = useState(() =>
-    Boolean(context?.datasets.some(item => item.purpose === 'linkage'))
-  );
   const [errors, setErrors] = useState([]);
   const [saving, setSaving] = useState(false);
   const errorRef = useRef(null);
   const submittingRef = useRef(false);
   const actor = { role, account };
   const practiceDatasets = getMissionFormDatasets(datasets, actor, 'practice', context);
-  const linkageDatasets = getMissionFormDatasets(datasets, actor, 'linkage', context);
   const selectedVersions = Object.fromEntries(
     (context?.datasets ?? []).map(item => [
       item.id,
@@ -209,26 +205,6 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
                 disabled={saving}
               />
             </div>
-            <details
-              className="border-t border-border pt-4"
-              open={linkageOpen}
-              onToggle={event => setLinkageOpen(event.currentTarget.open)}
-            >
-              <summary className="cursor-pointer text-sm font-medium text-muted">
-                연계용 데이터셋{' '}
-                <span className="font-normal">(선택 · {draft.linkageDatasetIds.length}개)</span>
-              </summary>
-              <div className="mt-4">
-                <MissionDatasetPicker
-                  label="연계용 데이터셋"
-                  datasets={linkageDatasets}
-                  selectedIds={draft.linkageDatasetIds}
-                  selectedVersions={selectedVersions}
-                  onChange={value => change('linkageDatasetIds', value)}
-                  disabled={saving}
-                />
-              </div>
-            </details>
           </MissionFormSection>
           <MissionFormSection title="제출 결과물">
             <MissionDeliverables />

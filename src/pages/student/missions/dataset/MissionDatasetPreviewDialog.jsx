@@ -9,7 +9,7 @@ import {
   replayPreprocessing,
 } from '../preprocessing/missionPreprocessing';
 import { getMissionDatasetKey } from '../profiling/missionProfiling';
-import { getLinkageDatasetReadiness } from '../linkage/missionLinkage';
+import { getAnalysisDatasetReadiness } from '../analysis/analysisDatasetReadiness';
 import MissionSourceData from '../shared/MissionSourceData';
 
 export default function MissionDatasetPreviewDialog({
@@ -24,7 +24,7 @@ export default function MissionDatasetPreviewDialog({
   const source = useDatasetTable(dataset);
   const state = useStudentMissionStore();
   const readiness = preprocessed
-    ? getLinkageDatasetReadiness(dataset, studentId, missionId, state)
+    ? getAnalysisDatasetReadiness(dataset, studentId, missionId, state)
     : { allowed: false };
   const session = getCurrentPreprocessingSession(
     dataset,

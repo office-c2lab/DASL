@@ -1,6 +1,5 @@
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
-import MissionAnalysisColumnPicker from './MissionAnalysisColumnPicker';
 import {
   analysisColumns,
   analysisMetricOptions,
@@ -9,6 +8,8 @@ import {
 } from './missionAnalysisConditions';
 
 const emptyMetric = { id: 'initial', column: '', fn: '', name: '' };
+const dropdownClass = 'w-full min-w-0 sm:w-auto sm:min-w-32 sm:max-w-60';
+
 export default function MissionBasicAggregationSettings({
   target,
   groupBy,
@@ -18,10 +19,9 @@ export default function MissionBasicAggregationSettings({
   disabled,
   basisLabel = '분석 기준',
   basisOptions,
-  additionalGroups,
-  onAdditionalGroups,
 }) {
   const metrics = aggregations.length ? aggregations : [emptyMetric];
+  const groups = analysisGroupColumns(groupBy);
   function patch(id, change) {
     onAggregations(
       metrics.map(metric => {
@@ -34,108 +34,79 @@ export default function MissionBasicAggregationSettings({
     );
   }
   return (
-    <div className="space-y-3">
-      <div className="flex justify-end">
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() =>
-            onAggregations([...metrics, { id: crypto.randomUUID(), column: '', fn: '', name: '' }])
-          }
-          className="inline-flex cursor-pointer items-center gap-1 text-xs text-primary disabled:text-disabled"
-        >
-          <Plus size={13} aria-hidden="true" />
-          지표 추가
-        </button>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <div className="min-w-0 space-y-2">
-          {basisOptions && <p className="text-sm text-muted">{basisLabel}</p>}
-          {!basisOptions ? (
-            <MissionAnalysisColumnPicker
-              label={basisLabel}
-              options={analysisColumns(target)}
-              value={analysisGroupColumns(groupBy)}
-              onChange={onGroupBy}
-              disabled={disabled}
-              emptyHint="선택하지 않으면 전체 데이터를 집계합니다."
-            />
-          ) : (
+    <div className="space-y-4">
+      <div className="space-y-4">
+        {metrics.map((metric, index) => (
+          <div
+            key={metric.id}
+            role="group"
+            aria-label={`${index + 1}번 분석 문장`}
+            className="flex flex-wrap items-center gap-x-2 gap-y-3 text-sm leading-6 text-text"
+          >
             <CustomDropdown
+              multiple={!basisOptions}
               ariaLabel={basisLabel}
-              value={groupBy}
+              value={basisOptions ? groupBy : groups}
               options={
-                basisOptions ?? [
-                  { value: '', label: '전체 데이터' },
-                  ...analysisColumns(target).map(column => ({ value: column, label: column })),
-                ]
+                basisOptions
+                  ? basisOptions.map(option =>
+                      typeof option === 'string'
+                        ? { value: option, label: `${option}별로` }
+                        : { ...option, label: `${option.label}별로` }
+                    )
+                  : analysisColumns(target)
               }
-              placeholder="기준 컬럼 선택"
+              selectedLabel={
+                basisOptions
+                  ? undefined
+                  : groups.length
+                    ? `${groups.join(' · ')}별로`
+                    : '전체 데이터에서'
+              }
+              placeholder={basisOptions ? '기간 기준 선택' : '전체 데이터에서'}
               onChange={onGroupBy}
               disabled={disabled}
+              className={dropdownClass}
             />
-          )}
-          {basisOptions && (
-            <MissionAnalysisColumnPicker
-              label="추가 그룹 기준"
-              options={analysisColumns(target).filter(column => column !== groupBy)}
-              value={analysisGroupColumns(additionalGroups)}
-              onChange={onAdditionalGroups}
+            <CustomDropdown
+              ariaLabel={`${index + 1}번 집계 컬럼`}
+              value={metric.column}
+              options={[
+                { value: '*', label: '전체 행' },
+                ...analysisColumns(target).map(column => ({ value: column, label: column })),
+              ]}
+              placeholder="분석할 컬럼"
+              onChange={column => patch(metric.id, { column, fn: '' })}
               disabled={disabled}
-              emptyHint="필요한 경우 그룹 기준을 추가하세요."
+              className={dropdownClass}
             />
-          )}
-        </div>
-        <div className="min-w-0 space-y-2">
-          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1rem] gap-3 text-sm text-muted sm:grid">
-            <span>분석 지표</span>
-            <span>계산 방법</span>
-            <span />
-          </div>
-          <div className="space-y-3">
-            {metrics.map((metric, index) => (
-              <div
-                key={metric.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1rem] sm:gap-3"
+            <span aria-hidden="true">의</span>
+            <CustomDropdown
+              ariaLabel={`${index + 1}번 집계 함수`}
+              value={metric.fn}
+              options={analysisMetricOptions(target.source, metric.column).map(option => ({
+                ...option,
+                label: option.label.split(' (')[0],
+              }))}
+              placeholder="계산 방법"
+              onChange={fn => patch(metric.id, { fn })}
+              disabled={disabled || !metric.column}
+              className="w-full min-w-0 sm:w-auto sm:min-w-24 sm:max-w-48"
+            />
+            <span>를 {basisOptions ? '확인합니다.' : '계산합니다.'}</span>
+            {metrics.length > 1 && (
+              <button
+                type="button"
+                aria-label={`${index + 1}번 집계 삭제`}
+                disabled={disabled}
+                onClick={() => onAggregations(metrics.filter(item => item.id !== metric.id))}
+                className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-error hover:bg-error/10 focus-visible:outline-2 focus-visible:outline-error disabled:cursor-not-allowed disabled:text-disabled"
               >
-                <div className="min-w-0 space-y-2">
-                  <p className="text-sm text-muted sm:hidden">분석 지표</p>
-                  <CustomDropdown
-                    ariaLabel={`${index + 1}번 집계 컬럼`}
-                    value={metric.column}
-                    options={[
-                      { value: '*', label: '전체 행' },
-                      ...analysisColumns(target).map(column => ({ value: column, label: column })),
-                    ]}
-                    placeholder="컬럼 선택"
-                    disabled={disabled}
-                    onChange={column => patch(metric.id, { column, fn: '' })}
-                  />
-                </div>
-                <div className="col-start-1 min-w-0 space-y-2 sm:col-start-auto">
-                  <p className="text-sm text-muted sm:hidden">계산 방법</p>
-                  <CustomDropdown
-                    ariaLabel={`${index + 1}번 집계 함수`}
-                    value={metric.fn}
-                    options={analysisMetricOptions(target.source, metric.column)}
-                    placeholder="계산 방법 선택"
-                    disabled={disabled || !metric.column}
-                    onChange={fn => patch(metric.id, { fn })}
-                  />
-                </div>
-                <button
-                  type="button"
-                  aria-label={`${index + 1}번 집계 삭제`}
-                  disabled={disabled}
-                  onClick={() => onAggregations(metrics.filter(item => item.id !== metric.id))}
-                  className="col-start-2 row-start-1 cursor-pointer text-disabled hover:text-primary sm:col-start-auto sm:row-start-auto"
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              </div>
-            ))}
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
           </div>
-        </div>
+        ))}
       </div>
     </div>
   );

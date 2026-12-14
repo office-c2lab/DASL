@@ -48,7 +48,7 @@ test('assistant scopes isolate students, missions, stages and source revisions w
   );
 });
 
-test('mock suggestions and guidance use selected metadata, keep the minimum group policy and avoid invented statistics', () => {
+test('mock suggestions and guidance use selected metadata, reflect removed group restrictions and avoid invented statistics', () => {
   assert.equal(getMissionAssistantQuestions(context).length, 3);
   assert.match(getMissionAssistantQuestions({ ...context, stage: 'analysis' })[0], /구조/);
   const structure = buildMissionAssistantAnswer(context, '선택한 데이터의 구조');
@@ -58,7 +58,7 @@ test('mock suggestions and guidance use selected metadata, keep the minimum grou
     buildMissionAssistantAnswer({ ...context, datasets: [] }, '연계'),
     /선택되지 않았어요/
   );
-  assert.match(buildMissionAssistantAnswer(context, '표시 제한'), /5건/);
+  assert.match(buildMissionAssistantAnswer(context, '표시 제한'), /제한을 적용하지/);
   assert.match(buildMissionAssistantAnswer(context, '집계 방법'), /COUNT DISTINCT/);
   assert.match(
     buildMissionAssistantAnswer({ ...context, stage: 'analysis' }, '분석 시작'),

@@ -2,12 +2,10 @@ import {
   parseProfilingNumber,
   profilingText,
 } from '../../../../services/profiling/profilingTypes.js';
-import { getAnalysisColumnRestriction, SUPPRESSED_ANALYSIS_CELL } from './analysisPrivacy.js';
+import { SUPPRESSED_ANALYSIS_CELL } from './analysisPrivacy.js';
 
 export function getRegionalColumnError(source, column) {
   if (!source.columns.includes(column)) return '지역 기준 컬럼을 선택해 주세요.';
-  const restriction = getAnalysisColumnRestriction(source, column);
-  if (restriction) return restriction;
   const type = source.types?.[column] ?? source.columnTypes?.[column];
   const geographic =
     /지역|구역|행정동|읍면동|시군구|시도명|시도코드|주소|우편|권역|생활권|소재지|region|district|province|city|country|location|postal|area[ _]?code/i.test(

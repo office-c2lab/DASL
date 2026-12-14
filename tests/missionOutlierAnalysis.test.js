@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPreprocessingTable } from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
-import { runMissionNoCodeAnalysis } from '../src/pages/student/missions/analysis/missionNoCodeAnalysis.js';
+import { applyAnalysisFilters } from '../src/pages/student/missions/analysis/missionAnalysisConditions.js';
 import {
+  runOutlierAnalysis,
   validateOutlierSettings,
   getOutlierSettings,
   outlierConditionLabel,
@@ -18,12 +19,7 @@ const target = values => ({
   },
 });
 const run = (input, settings, filters = []) =>
-  runMissionNoCodeAnalysis(input, {
-    type: 'outlier',
-    columns: ['측정값'],
-    outlierSettings: settings,
-    filters,
-  });
+  runOutlierAnalysis(applyAnalysisFilters(input, filters).source, '측정값', settings);
 
 test('legacy outlier settings still use IQR and keep original data intact', () => {
   const input = target([10, 11, 12, 13, 14, 100]);

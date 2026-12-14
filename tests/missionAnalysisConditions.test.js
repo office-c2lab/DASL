@@ -104,19 +104,19 @@ test('common filters apply before grouped and distribution analysis, including z
   );
 });
 
-test('restricted columns and suppressed values remain protected with grouping and filters', () => {
+test('classified columns allow grouping and filtering while legacy masked values remain readable', () => {
   const protectedTarget = {
     ...target,
     source: { ...target.source, classifications: { 지역: 'identifier' } },
   };
-  assert.throws(() => runAnalysisAggregations(protectedTarget, '지역', [metric('sum')]), /그룹/);
-  assert.throws(
-    () => applyAnalysisFilters(protectedTarget, [filter('지역', 'eq', 'A')]),
-    /대상 컬럼/
+  assert.deepEqual(
+    runAnalysisAggregations(protectedTarget, '지역', [metric('sum')]).rows,
+    runAnalysisAggregations(target, '지역', [metric('sum')]).rows
   );
-  assert.deepEqual(runAnalysisAggregations(protectedTarget, '', [metric('sum')]).rows, [
-    ['표시 제한'],
-  ]);
+  assert.equal(
+    applyAnalysisFilters(protectedTarget, [filter('지역', 'eq', 'A')]).source.rows.length,
+    2
+  );
   const masked = {
     kind: 'linked',
     source: createPreprocessingTable(['값'], [[10], ['표시 제한'], ['']]),
@@ -141,7 +141,7 @@ const multiTarget = {
   ),
 };
 
-test('queries project selected columns in order after filtering, and reject empty or restricted selections', () => {
+test('queries project classified columns after filtering and reject empty or duplicated selections', () => {
   const result = runMissionNoCodeAnalysis(multiTarget, {
     type: 'query',
     columns: ['값', '지역'],
@@ -166,9 +166,9 @@ test('queries project selected columns in order after filtering, and reject empt
     ...multiTarget,
     source: { ...multiTarget.source, roles: { 값: 'exclude' } },
   };
-  assert.throws(
-    () => runMissionNoCodeAnalysis(restricted, { type: 'query', columns: ['값'] }),
-    /조회할 수 있는 컬럼/
+  assert.equal(
+    runMissionNoCodeAnalysis(restricted, { type: 'query', columns: ['값'] }).rows.length,
+    6
   );
 });
 
@@ -247,14 +247,14 @@ test('regional comparisons calculate gaps within each additional group, rather t
   );
 });
 
-test('additional grouping does not bypass minimum group sizes for personal data', () => {
+test('personal data aggregates small groups without a minimum group size', () => {
   const personal = { ...multiTarget, source: { ...multiTarget.source, dataUnit: 'individual' } };
   const result = runMissionNoCodeAnalysis(personal, {
     type: 'basic',
     groupBy: ['지역', '구분'],
     aggregations: [metric('sum')],
   });
-  assert.ok(result.rows.every(row => row[2] === '표시 제한'));
+  assert.ok(result.rows.every(row => typeof row[2] === 'number'));
 });
 
 test('saved analysis conditions compare multi-column groups by value and accept legacy single-column groups', () => {

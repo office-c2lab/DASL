@@ -32,7 +32,7 @@ test('analysis targets use only preprocessed practice datasets and preserve sour
   assert.deepEqual(getAnalysisTargets(mission, []), []);
 });
 
-test('analysis ignores restricted columns and rejects invalid, empty and fully masked analysis conditions', () => {
+test('analysis permits classified numeric columns and rejects invalid, empty and fully masked conditions', () => {
   const [target] = getAnalysisTargets(mission, [input]);
   assert.deepEqual(getAnalysisColumns(target), ['인구']);
   const [stat] = runMissionAnalysis(target, ['인구']);
@@ -43,16 +43,16 @@ test('analysis ignores restricted columns and rejects invalid, empty and fully m
   assert.throws(() => runMissionAnalysis(target, ['지역']), /숫자 컬럼/);
   assert.throws(() => runMissionAnalysis(target, ['인구', '인구']), /숫자 컬럼/);
   const restricted = { ...target, source: { ...input, classifications: { 인구: 'sensitive' } } };
-  assert.deepEqual(getAnalysisColumns(restricted), []);
-  assert.throws(() => runMissionAnalysis(restricted, ['인구']), /숫자 컬럼/);
+  assert.deepEqual(getAnalysisColumns(restricted), ['인구']);
+  assert.equal(runMissionAnalysis(restricted, ['인구'])[0].mean, 20);
   const masked = { ...target, source: { ...input, rows: [['A', '표시 제한', null]] } };
   assert.throws(() => runMissionAnalysis(masked, ['인구']), /분석 가능한 값/);
 });
 
-test('individual data keeps small sample statistics suppressed', () => {
+test('individual data allows small sample statistics', () => {
   const [target] = getAnalysisTargets(mission, [{ ...input, dataUnit: 'individual' }]);
   const [stat] = runMissionAnalysis(target, ['인구']);
-  for (const field of ['count', 'min', 'max', 'mean']) assert.equal(stat[field], '표시 제한');
+  assert.deepEqual([stat.count, stat.min, stat.max, stat.mean], [3, 10, 30, 20]);
 });
 
 test('analysis selection, conditions and immutable run history persist separately per student and mission', async () => {

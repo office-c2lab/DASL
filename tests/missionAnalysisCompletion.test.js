@@ -1,3 +1,5 @@
+import { runOutlierAnalysis } from '../src/pages/student/missions/analysis/missionOutlierAnalysis.js';
+import { applyAnalysisFilters } from '../src/pages/student/missions/analysis/missionAnalysisConditions.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -13,8 +15,8 @@ import {
   normalizeAnalysisWorkspace,
 } from '../src/pages/student/missions/analysis/missionAnalysisState.js';
 
-test('removed outlier methods reset to IQR without reusing the previous completion', () => {
-  for (const method of ['zscore', 'range']) {
+test('removed outlier types reset to basic aggregation without reusing the previous completion', () => {
+  for (const method of ['iqr', 'zscore', 'range']) {
     const workspace = {
       analysisType: 'outlier',
       columns: ['값'],
@@ -24,8 +26,9 @@ test('removed outlier methods reset to IQR without reusing the previous completi
       viewedRunId: 'previous',
     };
     const normalized = normalizeAnalysisWorkspace(workspace);
-    assert.deepEqual(normalized.outlierSettings, { method: 'iqr' });
-    assert.deepEqual(normalized.columns, ['값']);
+    assert.equal(normalized.outlierSettings, undefined);
+    assert.equal(normalized.analysisType, 'basic');
+    assert.deepEqual(normalized.columns, []);
     assert.equal(normalized.activeRunId, null);
     assert.equal(normalized.viewedRunId, null);
     assert.equal(normalized.tab, 'settings');
@@ -223,7 +226,10 @@ test('regional criteria admit geographic names/codes and reject measures, dates 
     getRegionalColumnOptions({ source }).find(item => item.value === '인구').disabled,
     true
   );
-  assert.ok(getRegionalColumnError({ ...source, classifications: { 지역: 'sensitive' } }, '지역'));
+  assert.equal(
+    getRegionalColumnError({ ...source, classifications: { 지역: 'sensitive' } }, '지역'),
+    ''
+  );
 });
 
 test('regional gaps use full regional means, report range and keep suppression/zero references safe', () => {
@@ -284,14 +290,14 @@ test('outlier row numbers identify input rows before common filters and original
     [{ kind: 'filter', column: '값', operator: 'gte', value: 20 }]
   );
   const before = structuredClone(source);
-  const result = runMissionNoCodeAnalysis(
-    { kind: 'linked', source },
+  const filtered = applyAnalysisFilters(
     {
-      type: 'outlier',
-      columns: ['값'],
-      filters: [{ column: '값', operator: 'gt', value: 20 }],
-    }
+      kind: 'linked',
+      source: { ...source, analysisRowNumbers: source.rows.map((_, index) => index + 1) },
+    },
+    [{ column: '값', operator: 'gt', value: 20 }]
   );
+  const result = runOutlierAnalysis(filtered.source, '값');
   assert.deepEqual(result.columns.slice(0, 2), ['분석 대상 행', '원본 데이터 행']);
   assert.deepEqual(result.rows, [[6, 8, 100, 28, 36]]);
   assert.deepEqual(
@@ -435,4 +441,36 @@ test('completion rejects failed, empty, text-only, versionless and mismatched re
     ),
     false
   );
+});
+
+test('removed additional groups reset trend and regional workspaces without changing saved selections', () => {
+  for (const analysisType of ['trend', 'regional']) {
+    const original = {
+      analysisType,
+      dimension: '기준',
+      groupBy: ['구분'],
+      selection: { id: 'dataset', fingerprint: 'source' },
+      activeRunId: 'old-run',
+      viewedRunId: 'old-run',
+      tab: 'result',
+    };
+    const result = normalizeAnalysisWorkspace(original);
+    assert.deepEqual(result.groupBy, []);
+    assert.equal(result.dimension, analysisType === 'regional' ? '' : '기준');
+    assert.deepEqual(result.selection, original.selection);
+    assert.equal(result.activeRunId, null);
+    assert.equal(result.viewedRunId, null);
+    assert.equal(result.tab, 'settings');
+    assert.deepEqual(original.groupBy, ['구분']);
+    assert.equal(
+      analysisWorkspaceMatchesRun(original, {
+        targetId: 'dataset',
+        fingerprint: 'source',
+        analysisType,
+        dimension: '기준',
+        groupBy: ['구분'],
+      }),
+      false
+    );
+  }
 });

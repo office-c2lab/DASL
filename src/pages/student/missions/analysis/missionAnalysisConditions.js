@@ -4,20 +4,12 @@ import {
   parseProfilingNumber,
   profilingText,
 } from '../../../../services/profiling/profilingTypes.js';
-import {
-  getAnalysisColumnRestriction,
-  isPersonalAnalysisInput,
-  MINIMUM_ANALYSIS_GROUP_SIZE,
-  SUPPRESSED_ANALYSIS_CELL,
-} from './analysisPrivacy.js';
+import { SUPPRESSED_ANALYSIS_CELL } from './analysisPrivacy.js';
 import { analysisAggregateOptions } from './analysisStatistics.js';
 
 export const analysisColumnType = (source, column) =>
   source.types?.[column] ?? source.columnTypes?.[column] ?? 'text';
-export const analysisColumns = target =>
-  (target?.source.columns ?? []).filter(
-    column => !getAnalysisColumnRestriction(target.source, column)
-  );
+export const analysisColumns = target => target?.source.columns ?? [];
 export const analysisPeriodColumns = target =>
   analysisColumns(target).filter(
     column =>
@@ -198,7 +190,6 @@ export function runAnalysisAggregations(target, groupBy, metrics, { maxRows = 10
     if (!groups.has(key)) groups.set(key, { keys: values, rows: [] });
     groups.get(key).rows.push(row);
   }
-  const personal = target.kind === 'preprocessed' && isPersonalAnalysisInput(source);
   const rows = [...groups.values()].map(group => [
     ...group.keys.map(value => value ?? ''),
     ...metrics.map(metric => {
@@ -208,7 +199,6 @@ export function runAnalysisAggregations(target, groupBy, metrics, { maxRows = 10
       // Existing suppressed cells remain protected under further aggregation.
       if (raw.includes(SUPPRESSED_ANALYSIS_CELL)) return SUPPRESSED_ANALYSIS_CELL;
       const values = raw.filter(present);
-      if (personal && values.length < MINIMUM_ANALYSIS_GROUP_SIZE) return SUPPRESSED_ANALYSIS_CELL;
       if (metric.fn === 'count') return values.length;
       if (metric.fn === 'countDistinct')
         return new Set(

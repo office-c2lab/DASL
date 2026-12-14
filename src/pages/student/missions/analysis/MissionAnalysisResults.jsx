@@ -1,4 +1,3 @@
-import MissionRegionalGapSummary from './MissionRegionalGapSummary';
 import { useState } from 'react';
 import { getAnalysisResultName } from './missionAnalysisResultsList';
 import MissionSourceData from '../shared/MissionSourceData';
@@ -70,7 +69,6 @@ function AnalysisResultViews({ run, historical, confirmed, onChartSettingsChange
           최대 {table.rows.length.toLocaleString()}행까지 표시합니다. 분석 범위를 조정해 주세요.
         </p>
       )}
-      {run.result.regionalGaps && <MissionRegionalGapSummary gaps={run.result.regionalGaps} />}
       {run.analysisType === 'outlier' && (
         <p className="shrink-0 text-xs leading-5 text-muted">
           {run.result.rowNumbering

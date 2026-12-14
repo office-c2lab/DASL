@@ -128,7 +128,10 @@ export const useStudentAnalysisStore = create(
       },
       updateWorkspace: (key, patch) =>
         set(state => ({
-          workspaces: { ...state.workspaces, [key]: { ...state.workspaces[key], ...patch } },
+          workspaces: {
+            ...state.workspaces,
+            [key]: normalizeAnalysisWorkspace({ ...state.workspaces[key], ...patch }),
+          },
         })),
       saveRun: (key, run, { activate = true } = {}) => {
         const draftRun = structuredClone(run);
@@ -152,7 +155,7 @@ export const useStudentAnalysisStore = create(
     {
       name: 'dasl.studentMissionAnalysis',
       storage: createJSONStorage(() => sessionStorage),
-      version: 3,
+      version: 5,
       migrate: state => ({
         ...state,
         workspaces: Object.fromEntries(

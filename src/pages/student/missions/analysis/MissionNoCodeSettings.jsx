@@ -1,15 +1,12 @@
-import { getRegionalColumnOptions } from './missionRegionalAnalysis';
 import { useState } from 'react';
 import MissionAnalysisTypeGuideDialog from './MissionAnalysisTypeGuideDialog';
-import MissionOutlierSettings from './MissionOutlierSettings';
 import MissionBasicAggregationSettings from './MissionBasicAggregationSettings';
 import MissionAnalysisColumnPicker from './MissionAnalysisColumnPicker';
 import {
   ChartColumn,
   ChartNoAxesColumn,
   ChartLine,
-  ListTree,
-  ScanSearch,
+  Plus,
   Check,
   CircleHelp,
   Table2,
@@ -23,8 +20,6 @@ const icons = {
   basic: ChartColumn,
   distribution: ChartNoAxesColumn,
   trend: ChartLine,
-  regional: ListTree,
-  outlier: ScanSearch,
   query: Table2,
 };
 export default function MissionNoCodeSettings({
@@ -32,7 +27,6 @@ export default function MissionNoCodeSettings({
   type,
   columns,
   dimension,
-  allowedColumns,
   groupBy,
   aggregations,
   onGroupBy,
@@ -45,20 +39,6 @@ export default function MissionNoCodeSettings({
   const [guideOpen, setGuideOpen] = useState(false);
   const all = noCodeColumns(target);
   const periods = analysisPeriodColumns(target);
-  const select = ({ label, value, options, onChange, placeholder = '컬럼 선택' }) => (
-    <div className="min-w-0 space-y-2">
-      <p className="text-sm text-muted">{label}</p>
-      <CustomDropdown
-        ariaLabel={label}
-        value={value}
-        options={options}
-        onChange={onChange}
-        disabled={disabled}
-        placeholder={placeholder}
-        floating
-      />
-    </div>
-  );
   return (
     <div className="mission-no-code-settings space-y-5">
       <div className="flex items-center justify-between gap-3">
@@ -74,7 +54,7 @@ export default function MissionNoCodeSettings({
       {guideOpen && (
         <MissionAnalysisTypeGuideDialog initialType={type} onClose={() => setGuideOpen(false)} />
       )}
-      <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <fieldset className="grid min-w-0 grid-cols-[repeat(4,minmax(9rem,1fr))] gap-2 overflow-x-auto">
         <legend className="sr-only">분석 유형 선택</legend>
         {noCodeAnalysisTypes.map(item => {
           const Icon = icons[item.id];
@@ -82,7 +62,7 @@ export default function MissionNoCodeSettings({
           return (
             <label
               key={item.id}
-              className={`relative flex min-h-26 min-w-0 cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3 ${active ? 'border-primary bg-soft-blue' : 'border-border bg-surface'} ${disabled ? 'cursor-not-allowed' : ''}`}
+              className={`relative flex min-h-28 min-w-36 cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3 ${active ? 'border-primary bg-soft-blue' : 'border-border bg-surface'} ${disabled ? 'cursor-not-allowed' : ''}`}
             >
               <input
                 type="radio"
@@ -108,7 +88,27 @@ export default function MissionNoCodeSettings({
         })}
       </fieldset>
       <section className="space-y-4 border-t border-border pt-6" aria-label="노코드 분석 설정">
-        <h2 className="text-sm font-semibold text-text">분석 설정</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-text">분석 설정</h2>
+          {['basic', 'trend'].includes(type) && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() =>
+                onAggregations([
+                  ...(aggregations.length
+                    ? aggregations
+                    : [{ id: 'initial', column: '', fn: '', name: '' }]),
+                  { id: crypto.randomUUID(), column: '', fn: '', name: '' },
+                ])
+              }
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm text-xs text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"
+            >
+              <Plus size={14} aria-hidden="true" />
+              분석 항목 추가
+            </button>
+          )}
+        </div>
         {type === 'query' ? (
           <div className="space-y-3">
             <div className="">
@@ -118,56 +118,33 @@ export default function MissionNoCodeSettings({
                 value={columns}
                 onChange={onColumns}
                 disabled={disabled}
-                emptyHint="조회할 컬럼을 하나 이상 선택해 주세요."
               />
             </div>
-            <p className="text-sm leading-6 text-muted">
-              선택한 컬럼을 집계 없이 조회합니다. 최대 1,000행까지 표시하며, 필터 조건으로 조회
-              범위를 좁힐 수 있습니다.
-            </p>
           </div>
-        ) : ['basic', 'trend', 'regional'].includes(type) ? (
+        ) : ['basic', 'trend'].includes(type) ? (
           <MissionBasicAggregationSettings
             target={target}
             groupBy={type === 'basic' ? groupBy : dimension}
             aggregations={aggregations}
             onGroupBy={type === 'basic' ? onGroupBy : onDimension}
-            additionalGroups={type === 'basic' ? undefined : groupBy}
-            onAdditionalGroups={onGroupBy}
             onAggregations={onAggregations}
-            basisLabel={
-              type === 'trend' ? '기간 기준' : type === 'regional' ? '지역 기준' : '분석 기준'
-            }
-            basisOptions={
-              type === 'basic'
-                ? undefined
-                : type === 'trend'
-                  ? periods
-                  : getRegionalColumnOptions(target)
-            }
-            disabled={disabled}
-          />
-        ) : type === 'outlier' ? (
-          <MissionOutlierSettings
-            columns={columns}
-            allowedColumns={allowedColumns}
-            onColumns={onColumns}
+            basisLabel={type === 'trend' ? '기간 기준' : '분석 기준'}
+            basisOptions={type === 'trend' ? periods : undefined}
             disabled={disabled}
           />
         ) : (
-          <>
-            <div className="sm:w-1/2">
-              {select({
-                label: '분석 대상 컬럼',
-                value: columns[0] ?? '',
-                options: all,
-                onChange: value => onColumns([value]),
-              })}
-            </div>
-            <p className="text-xs leading-5 text-muted">
-              데이터 유형에 맞게 분포를 자동 계산합니다.
-            </p>
-          </>
+          <div className="flex flex-wrap items-center gap-2 text-sm leading-6 text-text">
+            <CustomDropdown
+              ariaLabel="분석 대상 컬럼"
+              value={columns[0] ?? ''}
+              options={all}
+              onChange={value => onColumns([value])}
+              disabled={disabled}
+              placeholder="분석할 컬럼"
+              className="w-full min-w-0 sm:w-auto sm:min-w-40 sm:max-w-60"
+            />
+            <span>의 분포를 확인합니다.</span>
+          </div>
         )}
       </section>
     </div>

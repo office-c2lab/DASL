@@ -20,35 +20,6 @@ const margin = { top: 20, right: 16, bottom: 8, left: 0 };
 const compact = value =>
   Number(value).toLocaleString('ko-KR', { notation: 'compact', maximumFractionDigits: 1 });
 
-function OutlierBoxPlot() {
-  return (
-    <div
-      role="img"
-      aria-label="사분위수 Q1과 Q3 사이의 상자, 중앙값, 수염과 그 밖에 있는 두 이상값 후보를 표시한 예시"
-      className="relative mx-auto h-48 w-full max-w-lg text-xs text-muted"
-    >
-      <div className="absolute top-20 left-[12%] h-px w-[56%] bg-muted" />
-      <div className="absolute top-16 left-[12%] h-8 border-l-2 border-muted" />
-      <div className="absolute top-16 left-[68%] h-8 border-l-2 border-muted" />
-      <div className="absolute top-12 left-[28%] h-16 w-[24%] rounded border-2 border-primary bg-soft-blue">
-        <div className="absolute inset-y-0 left-1/2 border-l-2 border-primary" />
-      </div>
-      <span className="absolute top-[7.25rem] left-[28%]">Q1</span>
-      <span className="absolute top-[7.25rem] left-[49%]">Q3</span>
-      <span className="absolute top-8 right-[4%] text-primary">이상값 후보</span>
-      {[82, 90].map(position => (
-        <span
-          key={position}
-          className="absolute top-[4.625rem] size-3 rounded-full border-2 border-surface bg-primary"
-          style={{ left: `${position}%` }}
-        />
-      ))}
-      <div className="absolute right-[3%] bottom-8 left-[3%] border-t border-border" />
-      <span className="absolute bottom-1 left-1/2 -translate-x-1/2">측정값</span>
-    </div>
-  );
-}
-
 export default function MissionAnalysisGuideExample({ type }) {
   if (type === 'query')
     return (
@@ -94,7 +65,6 @@ export default function MissionAnalysisGuideExample({ type }) {
         ))}
       </dl>
     );
-  if (type === 'outlier') return <OutlierBoxPlot />;
   return (
     <div className="h-56 min-w-0 w-full">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>

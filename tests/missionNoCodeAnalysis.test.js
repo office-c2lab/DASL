@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPreprocessingTable } from '../src/pages/student/missions/preprocessing/missionPreprocessing.js';
-import { runMissionNoCodeAnalysis } from '../src/pages/student/missions/analysis/missionNoCodeAnalysis.js';
+import {
+  noCodeAnalysisTypes,
+  runMissionNoCodeAnalysis,
+} from '../src/pages/student/missions/analysis/missionNoCodeAnalysis.js';
 
 const target = {
   kind: 'preprocessed',
@@ -36,7 +39,7 @@ test('whole-data queries return unaggregated columns and rows and apply common f
   );
 });
 
-test('whole-data queries cap output after filtering and retain disclosure restrictions', () => {
+test('whole-data queries cap output after filtering and allow classified individual data', () => {
   const large = {
     kind: 'linked',
     source: createPreprocessingTable(
@@ -57,24 +60,18 @@ test('whole-data queries cap output after filtering and retain disclosure restri
   assert.equal(filtered.rows[0][0], 1100);
   assert.equal(filtered.truncated, false);
   const personal = { ...target, source: { ...target.source, dataUnit: 'individual' } };
-  assert.throws(() => runMissionNoCodeAnalysis(personal, { type: 'query' }), /개인 단위/);
-  const restricted = { ...target, source: { ...target.source, roles: { 값: 'exclude' } } };
-  const visible = runMissionNoCodeAnalysis(restricted, { type: 'query' });
-  assert.deepEqual(visible.columns, ['지역', '기준연도', '비교값']);
-  assert.deepEqual(visible.rows[0], ['A', 2024, 20]);
-  assert.throws(
-    () =>
-      runMissionNoCodeAnalysis(
-        {
-          ...target,
-          source: {
-            ...target.source,
-            roles: Object.fromEntries(target.source.columns.map(column => [column, 'exclude'])),
-          },
-        },
-        { type: 'query' }
-      ),
-    /조회할 수 있는 컬럼/
+  assert.deepEqual(runMissionNoCodeAnalysis(personal, { type: 'query' }).rows, target.source.rows);
+  const classified = {
+    ...target,
+    source: {
+      ...target.source,
+      classifications: { 값: 'sensitive', 지역: 'identifier' },
+      roles: { 비교값: 'exclude' },
+    },
+  };
+  assert.deepEqual(
+    runMissionNoCodeAnalysis(classified, { type: 'query' }).columns,
+    target.source.columns
   );
 });
 
@@ -108,17 +105,12 @@ test('removed cross analysis is absent from choices and cannot execute', () => {
   assert.throws(() => run({ type: 'correlation', columns: ['값', '비교값'] }), /분석 유형/);
 });
 
-test('IQR reports original row positions without mutating the selected source', () => {
-  const source = createPreprocessingTable(['값'], [[10], [11], [12], [13], [14], [100]]);
-  const before = structuredClone(source);
-  const result = runMissionNoCodeAnalysis(
-    { kind: 'linked', source },
-    { type: 'outlier', columns: ['값'] }
+test('outlier analysis is absent from current choices and cannot execute', () => {
+  assert.equal(
+    noCodeAnalysisTypes.some(type => type.id === 'outlier'),
+    false
   );
-  assert.equal(result.rows.length, 1);
-  assert.deepEqual(result.rows[0].slice(0, 3), [6, 6, 100]);
-  assert.deepEqual(source, before);
-  assert.deepEqual(run({ type: 'outlier', columns: ['값'] }).rows, []);
+  assert.throws(() => run({ type: 'outlier', columns: ['값'] }), /분석 유형/);
 });
 
 test('trend and regional settings execute multiple selected metrics with common filters', () => {

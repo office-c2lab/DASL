@@ -1,13 +1,15 @@
 import { getAnalysisDatasetReadiness } from './analysisDatasetReadiness.js';
 import { getAnalysisNumericColumns, getAnalysisResultTable } from './missionAnalysisResultData.js';
-import { getOutlierSettings } from './missionOutlierAnalysis.js';
 import { analysisGroupColumns } from './missionAnalysisConditions.js';
 import { getSelectedMissionDataset } from '../dataset/studentMissionDatasetData.js';
 
 export function normalizeAnalysisWorkspace(workspace) {
   if (!workspace) return workspace;
-  const result = Object.fromEntries(Object.entries(workspace).filter(([key]) => key !== 'sql'));
-  return workspace.analysisMethod === 'sql' || workspace.analysisType === 'correlation'
+  const result = Object.fromEntries(
+    Object.entries(workspace).filter(([key]) => !['sql', 'outlierSettings'].includes(key))
+  );
+  return workspace.analysisMethod === 'sql' ||
+    ['correlation', 'outlier', 'regional'].includes(workspace.analysisType)
     ? {
         ...result,
         analysisMethod: 'basic',
@@ -21,15 +23,9 @@ export function normalizeAnalysisWorkspace(workspace) {
         viewedRunId: null,
         tab: 'settings',
       }
-    : workspace.analysisType === 'outlier' &&
-        getOutlierSettings(workspace.outlierSettings).method !== 'iqr'
-      ? {
-          ...result,
-          outlierSettings: { method: 'iqr' },
-          activeRunId: null,
-          viewedRunId: null,
-          tab: 'settings',
-        }
+    : ['trend', 'regional'].includes(workspace.analysisType) &&
+        analysisGroupColumns(workspace.groupBy).length
+      ? { ...result, groupBy: [], activeRunId: null, viewedRunId: null, tab: 'settings' }
       : result;
 }
 
@@ -44,12 +40,8 @@ export function analysisWorkspaceMatchesRun(workspace, run) {
   const method = workspace.analysisMethod ?? 'basic';
   if (method !== 'basic' || (run.method ?? 'basic') !== 'basic') return false;
   const type = workspace.analysisType ?? 'basic';
-  if (type === 'correlation') return false;
-  if (
-    type === 'outlier' &&
-    (getOutlierSettings(workspace.outlierSettings).method !== 'iqr' ||
-      getOutlierSettings(run.outlierSettings).method !== 'iqr')
-  )
+  if (['correlation', 'outlier', 'regional'].includes(type)) return false;
+  if (['trend', 'regional'].includes(type) && analysisGroupColumns(workspace.groupBy).length)
     return false;
   return (
     type === (run.analysisType ?? 'basic') &&
@@ -58,10 +50,7 @@ export function analysisWorkspaceMatchesRun(workspace, run) {
       JSON.stringify(analysisGroupColumns(run.groupBy)) &&
     JSON.stringify(workspace.columns ?? []) === JSON.stringify(run.columns ?? []) &&
     JSON.stringify(workspace.aggregations ?? []) === JSON.stringify(run.aggregations ?? []) &&
-    JSON.stringify(workspace.filters ?? []) === JSON.stringify(run.filters ?? []) &&
-    (type !== 'outlier' ||
-      JSON.stringify(getOutlierSettings(workspace.outlierSettings)) ===
-        JSON.stringify(getOutlierSettings(run.outlierSettings)))
+    JSON.stringify(workspace.filters ?? []) === JSON.stringify(run.filters ?? [])
   );
 }
 export function createAnalysisSourceSnapshot(target, datasets) {

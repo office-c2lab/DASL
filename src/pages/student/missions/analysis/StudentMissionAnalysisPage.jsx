@@ -4,7 +4,6 @@ import {
   getMissionAnalysisCompletion,
   getAnalysisRunReadiness,
 } from './missionAnalysisState';
-import { getOutlierSettings, validateOutlierSettings } from './missionOutlierAnalysis';
 import {
   validateAnalysisFilters,
   validateAnalysisMetricSettings,
@@ -35,7 +34,7 @@ import { useAuthStore } from '../../../../stores/useAuthStore';
 import { useStudentMissionStore } from '../../../../stores/useStudentMissionStore';
 import { useStudentAnalysisStore } from '../../../../stores/useStudentAnalysisStore';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
-import { getMissionAnalysisKey, getAnalysisTargets, getAnalysisColumns } from './missionAnalysis';
+import { getMissionAnalysisKey, getAnalysisTargets } from './missionAnalysis';
 import { getSelectedMissionDataset } from '../dataset/studentMissionDatasetData';
 import MissionAnalysisSettings from './MissionAnalysisSettings';
 import MissionAnalysisResults from './MissionAnalysisResults';
@@ -73,15 +72,14 @@ function AnalysisWorkspace({ mission }) {
   const analysisType = matches ? (workspace.analysisType ?? 'basic') : 'basic';
   const dimension = matches ? (workspace.dimension ?? '') : '';
   const filters = matches ? (workspace.filters ?? []) : [];
-  const groupBy = analysisGroupColumns(matches ? workspace.groupBy : undefined);
+  const groupBy =
+    analysisType === 'basic' ? analysisGroupColumns(matches ? workspace.groupBy : undefined) : [];
   const aggregations = matches ? (workspace.aggregations ?? []) : [];
-  const outlierSettings = getOutlierSettings(matches ? workspace.outlierSettings : undefined);
   let conditionsError = '';
   try {
     if (selected) {
       validateAnalysisFilters(selected, filters);
       if (analysisType === 'query') getNoCodeQueryColumns(selected, columns);
-      if (analysisType === 'outlier') validateOutlierSettings(outlierSettings);
       if (['basic', 'trend', 'regional'].includes(analysisType))
         validateAnalysisMetricSettings(selected, analysisType, groupBy, dimension, aggregations);
     }
@@ -112,7 +110,6 @@ function AnalysisWorkspace({ mission }) {
     analysisState
   );
   const resultReadiness = getAnalysisRunReadiness(currentRun);
-  const allowedColumns = getAnalysisColumns(selected);
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -133,7 +130,6 @@ function AnalysisWorkspace({ mission }) {
       filters,
       groupBy,
       aggregations,
-      outlierSettings,
       ...patch,
     });
     setError('');
@@ -166,7 +162,6 @@ function AnalysisWorkspace({ mission }) {
       filters: structuredClone(run.filters ?? []),
       groupBy: analysisGroupColumns(run.groupBy),
       aggregations: structuredClone(run.aggregations ?? []),
-      outlierSettings: getOutlierSettings(run.outlierSettings),
       activeRunId: dataChanged || run.status === 'error' ? null : run.id,
       tab: 'settings',
       viewedRunId: null,
@@ -189,7 +184,6 @@ function AnalysisWorkspace({ mission }) {
       dimension,
       groupBy,
       aggregations: structuredClone(aggregations),
-      outlierSettings: structuredClone(outlierSettings),
     };
     const isCurrent = () =>
       analysisWorkspaceMatchesRun(useStudentAnalysisStore.getState().workspaces[key], record);
@@ -205,7 +199,6 @@ function AnalysisWorkspace({ mission }) {
           ? aggregations
           : undefined,
         filters,
-        outlierSettings,
       });
       analysisState.saveRun(
         key,
@@ -258,7 +251,6 @@ function AnalysisWorkspace({ mission }) {
             filters,
             groupBy,
             aggregations,
-            outlierSettings,
           },
         }}
       >
@@ -338,7 +330,6 @@ function AnalysisWorkspace({ mission }) {
             <MissionAnalysisSettings
               target={selected}
               columns={columns}
-              allowedColumns={allowedColumns}
               analysisType={analysisType}
               dimension={dimension}
               filters={filters}

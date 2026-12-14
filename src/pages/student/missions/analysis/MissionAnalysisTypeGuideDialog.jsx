@@ -1,13 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import {
-  ChartColumn,
-  ChartNoAxesColumn,
-  ChartLine,
-  ListTree,
-  ScanSearch,
-  X,
-  Table2,
-} from 'lucide-react';
+import { ChartColumn, ChartNoAxesColumn, ChartLine, X, Table2 } from 'lucide-react';
 import ModalPortal from '../../../../components/dialogs/ModalPortal';
 import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import { noCodeAnalysisTypes } from './missionNoCodeAnalysis';
@@ -18,8 +10,6 @@ const icons = {
   basic: ChartColumn,
   distribution: ChartNoAxesColumn,
   trend: ChartLine,
-  regional: ListTree,
-  outlier: ScanSearch,
   query: Table2,
 };
 export default function MissionAnalysisTypeGuideDialog({ onClose, initialType = 'basic' }) {
@@ -30,7 +20,7 @@ export default function MissionAnalysisTypeGuideDialog({ onClose, initialType = 
   const descriptionId = useId();
   const contentId = useId();
   const [activeType, setActiveType] = useState(
-    missionAnalysisGuide[initialType] ? initialType : 'basic'
+    noCodeAnalysisTypes.some(item => item.id === initialType) ? initialType : 'basic'
   );
   const selected = noCodeAnalysisTypes.find(item => item.id === activeType);
   const guide = missionAnalysisGuide[activeType];

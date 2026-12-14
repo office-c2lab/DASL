@@ -1,5 +1,4 @@
 import { addRegionalGaps, getRegionalColumnError } from './missionRegionalAnalysis.js';
-import { runOutlierAnalysis } from './missionOutlierAnalysis.js';
 import {
   applyAnalysisFilters,
   analysisGrouping,
@@ -11,62 +10,41 @@ import {
   parseProfilingNumber,
   profilingText,
 } from '../../../../services/profiling/profilingTypes.js';
-import {
-  getAnalysisColumnRestriction,
-  isPersonalAnalysisInput,
-  SUPPRESSED_ANALYSIS_CELL,
-} from './analysisPrivacy.js';
+import { SUPPRESSED_ANALYSIS_CELL } from './analysisPrivacy.js';
 import { getAnalysisColumns, runMissionAnalysis } from './missionAnalysis.js';
 
 export const noCodeAnalysisTypes = [
   {
     id: 'query',
     label: '데이터 조회',
-    description: '데이터 조회 및 조건별 추출',
+    description: '원하는 데이터 조회',
     help: '조회할 컬럼을 여러 개 선택하여 최대 1,000행까지 조회합니다.',
   },
   {
     id: 'basic',
     label: '기본 집계',
-    description: '합계, 평균, 개수 등 통계 계산',
+    description: '합계, 평균 및 항목별 비교',
     help: '숫자 컬럼의 합계·평균·개수와 최솟값·최댓값을 확인합니다.',
   },
   {
     id: 'distribution',
     label: '데이터 분포',
-    description: '데이터 값의 분포 및 빈도 확인',
+    description: '값의 빈도와 분포 확인',
     help: '문자 값의 빈도 또는 숫자 구간별 분포를 확인합니다.',
   },
   {
     id: 'trend',
     label: '기간별 추이',
-    description: '시간에 따른 데이터 변화 분석',
+    description: '시간에 따른 변화 분석',
     help: '기간별로 숫자 지표의 합계와 평균을 비교합니다. 기준 시점과 단위를 확인해 주세요.',
-  },
-  {
-    id: 'regional',
-    label: '지역별 비교 및 격차',
-    description: '지역별 지표의 차이 비교',
-    help: '지역별 합계·평균과 전체 평균의 차이를 비교합니다.',
-  },
-  {
-    id: 'outlier',
-    label: '이상값 탐색',
-    description: '일반적인 범위를 벗어난 값 탐색',
-    help: '사분위수 범위(IQR)로 이상값을 확인합니다. 이상값을 자동으로 제거하지 않습니다.',
   },
 ];
 export const noCodeAnalysisLabel = type =>
   noCodeAnalysisTypes.find(item => item.id === type)?.label ?? (type ? '분석 결과' : '기본 집계');
-export const noCodeColumns = target =>
-  (target?.source.columns ?? []).filter(
-    column => !getAnalysisColumnRestriction(target.source, column)
-  );
+export const noCodeColumns = target => target?.source.columns ?? [];
 const isPresent = value => value !== SUPPRESSED_ANALYSIS_CELL && profilingText(value) !== '';
 export function getNoCodeQueryColumns(target, selectedColumns) {
   if (!target?.source) throw new Error('분석 대상 데이터셋을 선택해 주세요.');
-  if (target.kind === 'preprocessed' && isPersonalAnalysisInput(target.source))
-    throw new Error('개인 단위 데이터는 개인정보를 제외한 집계 자료를 조회해 주세요.');
   const columns = noCodeColumns(target);
   if (!columns.length)
     throw new Error('조회할 수 있는 컬럼이 없습니다. 컬럼 역할과 보안 분류를 확인해 주세요.');
@@ -87,15 +65,7 @@ function output(columns, rows) {
 
 export function runMissionNoCodeAnalysis(
   target,
-  {
-    type = 'basic',
-    columns,
-    dimension = '',
-    groupBy = '',
-    aggregations,
-    filters = [],
-    outlierSettings,
-  }
+  { type = 'basic', columns, dimension = '', groupBy = '', aggregations, filters = [] }
 ) {
   target = applyAnalysisFilters(
     {
@@ -123,7 +93,8 @@ export function runMissionNoCodeAnalysis(
   }
   const numeric = getAnalysisColumns(target);
   const allowed = noCodeColumns(target);
-  if (!noCodeAnalysisTypes.some(item => item.id === type))
+  // Retain the regional calculation for legacy results; it is no longer a selectable type.
+  if (type !== 'regional' && !noCodeAnalysisTypes.some(item => item.id === type))
     throw new Error('분석 유형을 선택해 주세요.');
   if (type === 'basic')
     return runMissionAnalysis(target, columns ?? []).map(stat => {
@@ -143,8 +114,6 @@ export function runMissionNoCodeAnalysis(
               : null,
       };
     });
-  if (target.kind === 'preprocessed' && isPersonalAnalysisInput(target.source))
-    throw new Error('개인 단위 데이터는 개인정보를 제외한 집계 자료를 분석해 주세요.');
   if (['trend', 'regional'].includes(type) && aggregations) {
     validateAnalysisMetricSettings(target, type, groupBy, dimension, aggregations);
     const result = runAnalysisAggregations(
@@ -196,7 +165,6 @@ export function runMissionNoCodeAnalysis(
       distribution.data.map(item => [item.label, item.count])
     );
   }
-  if (type === 'outlier') return runOutlierAnalysis(source, columns[0], outlierSettings);
   if (!allowed.includes(dimension)) throw new Error('비교 기준 컬럼을 선택해 주세요.');
   if (
     type === 'trend' &&

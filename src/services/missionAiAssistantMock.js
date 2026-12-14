@@ -1,5 +1,3 @@
-import { MINIMUM_ANALYSIS_GROUP_SIZE } from '../pages/student/missions/analysis/analysisPrivacy.js';
-
 export function getMissionAssistantScope(context) {
   return JSON.stringify([
     context.studentId,
@@ -47,7 +45,7 @@ export function buildMissionAssistantAnswer(context, question) {
     )
     .join('\n');
   if (/표시|억제|소규모|민감|식별|보안/.test(question))
-    return `최소 집계 기준은 ${MINIMUM_ANALYSIS_GROUP_SIZE}건이에요. 기준보다 작은 집계와 관련 셀은 ‘표시 제한’으로 남겨야 해요.\n\n집계 범위를 넓히거나 다른 지표를 검토해 보세요. 개인 식별 컬럼을 직접 연결하거나 표시 제한 값을 복원해서 사용하면 안 돼요.`;
+    return '데이터 분석에서는 데이터 단위나 민감도 분류에 따른 조회 제한과 최소 집계 건수 제한을 적용하지 않아요. 분석 목적에 맞는 컬럼과 집계 방법을 선택하고 결과의 의미를 확인해 주세요.';
   if (/구조|몇.*행|몇.*열|데이터셋|선택한 데이터/.test(question))
     return `현재 실습 대상으로 선택한 데이터는 다음과 같아요.\n\n${structure}\n\n미리보기에서 보고 있는 데이터와 실제 실습 대상이 같은지 확인해 주세요.`;
 

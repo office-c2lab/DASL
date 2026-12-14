@@ -4,7 +4,6 @@ import MissionNoCodeSettings from './MissionNoCodeSettings';
 export default function MissionAnalysisSettings({
   target,
   columns,
-  allowedColumns,
   analysisType,
   dimension,
   onType,
@@ -33,7 +32,6 @@ export default function MissionAnalysisSettings({
           type={analysisType}
           columns={columns}
           dimension={dimension}
-          allowedColumns={allowedColumns}
           onType={onType}
           onColumns={onColumns}
           onDimension={onDimension}

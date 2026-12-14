@@ -1,10 +1,4 @@
 import { getAnalysisBasicStatistics } from './analysisStatistics.js';
-import {
-  getAnalysisColumnRestriction,
-  isPersonalAnalysisInput,
-  MINIMUM_ANALYSIS_GROUP_SIZE,
-  SUPPRESSED_ANALYSIS_CELL,
-} from './analysisPrivacy.js';
 
 export const getMissionAnalysisKey = (studentId, missionId) =>
   JSON.stringify([studentId, missionId]);
@@ -22,10 +16,8 @@ export function getAnalysisTargets(_mission, inputs) {
 export function getAnalysisColumns(target) {
   if (!target) return [];
   const { source } = target;
-  return source.columns.filter(
-    column =>
-      !getAnalysisColumnRestriction(source, column) &&
-      ['integer', 'real'].includes(source.types?.[column] ?? source.columnTypes?.[column])
+  return source.columns.filter(column =>
+    ['integer', 'real'].includes(source.types?.[column] ?? source.columnTypes?.[column])
   );
 }
 
@@ -44,17 +36,5 @@ export function runMissionAnalysis(target, columns) {
   }).filter(stat => columns.includes(stat.column));
   if (!stats.some(stat => stat.mean !== null))
     throw new Error('분석 가능한 값이 없습니다. 결측값과 표시 제한을 확인해 주세요.');
-  return stats.map(stat =>
-    target.kind === 'preprocessed' &&
-    isPersonalAnalysisInput(target.source) &&
-    stat.count < MINIMUM_ANALYSIS_GROUP_SIZE
-      ? {
-          ...stat,
-          min: SUPPRESSED_ANALYSIS_CELL,
-          max: SUPPRESSED_ANALYSIS_CELL,
-          mean: SUPPRESSED_ANALYSIS_CELL,
-          count: SUPPRESSED_ANALYSIS_CELL,
-        }
-      : stat
-  );
+  return stats;
 }

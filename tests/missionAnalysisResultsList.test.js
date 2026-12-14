@@ -217,7 +217,7 @@ test('analysis result search matches names, source datasets, types and concise c
   assert.deepEqual(filterAnalysisResults([named, outlier], '인구'), [named]);
   assert.deepEqual(filterAnalysisResults([named, outlier], '시설 이용'), [outlier]);
   assert.deepEqual(filterAnalysisResults([named, outlier], '이상값'), [outlier]);
-  assert.ok(getAnalysisConditionSummary(outlier).includes('사용자 지정 범위'));
+  assert.ok(getAnalysisConditionSummary(outlier).includes('이전 이상값 탐색'));
   assert.deepEqual(filterAnalysisResults([named, outlier], '없는 결과'), []);
   assert.deepEqual(filterAnalysisResults([named, outlier], '   '), [named, outlier]);
 });

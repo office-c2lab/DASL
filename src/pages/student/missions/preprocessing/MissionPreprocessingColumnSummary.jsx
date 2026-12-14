@@ -38,11 +38,7 @@ export default function MissionPreprocessingColumnSummary({ table, column, crite
     <section aria-label="대상 컬럼 현황" className="rounded-lg bg-background p-3 text-xs">
       <dl className="text-muted">
         <div className="flex justify-between gap-2">
-          <dt>
-            {kind === 'missing'
-              ? '결측값'
-              : `이상값 (${criterion === 'zscore' ? 'Z-score' : 'IQR'})`}
-          </dt>
+          <dt>{kind === 'missing' ? '결측값' : '이상값 (IQR)'}</dt>
           <dd className="font-semibold text-text tabular-nums">
             {kind === 'missing'
               ? `${missing.toLocaleString()} / ${table.rows.length.toLocaleString()}행`

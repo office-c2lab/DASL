@@ -152,7 +152,7 @@ export const useStudentAnalysisStore = create(
     {
       name: 'dasl.studentMissionAnalysis',
       storage: createJSONStorage(() => sessionStorage),
-      version: 2,
+      version: 3,
       migrate: state => ({
         ...state,
         workspaces: Object.fromEntries(

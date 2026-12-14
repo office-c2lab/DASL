@@ -2,7 +2,6 @@ import useDatasetTable from '../../../hooks/useDatasetTable';
 import { profileTable } from './datasetFile';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
-import { formatVersion } from './datasetData';
 
 const DistributionChart = lazy(() => import('../../../components/charts/DistributionChart'));
 const cardClass = 'min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-5';
@@ -26,7 +25,7 @@ function Distribution({ profiles }) {
   if (!selected)
     return (
       <p className="text-sm text-muted">
-        분포 정보가 없습니다. 파일을 새 버전으로 등록하면 계산됩니다.
+        분포 정보를 확인할 수 없습니다. 등록된 원본 파일을 확인해 주세요.
       </p>
     );
   return (
@@ -55,21 +54,18 @@ function Distribution({ profiles }) {
 }
 
 export default function DatasetPreview({ dataset, profiling = false }) {
-  const [selectedVersionId, setSelectedVersionId] = useState('');
-  const version =
-    dataset.versions.find(item => item.id === (selectedVersionId || dataset.currentVersionId)) ||
-    dataset.versions.find(item => item.id === dataset.currentVersionId);
+  const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
   if (!version)
     return (
       <p className={`${profiling ? cardClass : ''} py-8 text-center text-sm text-muted`}>
         파일을 등록하면 데이터 미리보기와 프로파일링 결과를 확인할 수 있습니다.
       </p>
     );
-  const props = { dataset, version, onVersionChange: setSelectedVersionId, profiling };
-  return profiling ? <DatasetProfilingVersion {...props} /> : <DatasetVersionContent {...props} />;
+  const props = { dataset, version, profiling };
+  return profiling ? <DatasetProfilingContent {...props} /> : <DatasetPreviewContent {...props} />;
 }
 
-function DatasetProfilingVersion({ dataset, version, ...props }) {
+function DatasetProfilingContent({ dataset, version, ...props }) {
   const sourceDataset = useMemo(
     () => ({ ...dataset, currentVersionId: version.id }),
     [dataset, version.id]
@@ -84,15 +80,6 @@ function DatasetProfilingVersion({ dataset, version, ...props }) {
       <div className={`${cardClass} space-y-4`}>
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold">데이터 품질 요약</h2>
-          <CustomDropdown
-            ariaLabel="확인할 버전"
-            value={version.id}
-            onChange={props.onVersionChange}
-            options={[...dataset.versions]
-              .reverse()
-              .map(item => ({ value: item.id, label: formatVersion(item) }))}
-            className="w-40"
-          />
         </div>
         {source.loading ? (
           <p role="status" className="text-sm text-muted">
@@ -115,11 +102,11 @@ function DatasetProfilingVersion({ dataset, version, ...props }) {
       </div>
     );
   return (
-    <DatasetVersionContent dataset={dataset} version={{ ...version, ...computed }} {...props} />
+    <DatasetPreviewContent dataset={dataset} version={{ ...version, ...computed }} {...props} />
   );
 }
 
-function DatasetVersionContent({ dataset, version, onVersionChange, profiling }) {
+function DatasetPreviewContent({ version, profiling }) {
   const profiles = version.profiles || [];
   return (
     <div className="space-y-5">
@@ -137,16 +124,6 @@ function DatasetVersionContent({ dataset, version, onVersionChange, profiling })
               500자까지 표시합니다.
             </p>
           )}
-          <CustomDropdown
-            ariaLabel="확인할 버전"
-            value={version.id}
-            onChange={onVersionChange}
-            options={[...dataset.versions].reverse().map(item => ({
-              value: item.id,
-              label: `${formatVersion(item)}${item.id === dataset.currentVersionId ? ' · 현재 버전' : ''}`,
-            }))}
-            className="min-w-0 w-32 shrink sm:w-48"
-          />
         </div>
         {profiling && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

@@ -41,8 +41,6 @@ export default function MissionNoCodeSettings({
   onColumns,
   onDimension,
   disabled,
-  outlierSettings,
-  onOutlierSettings,
 }) {
   const [guideOpen, setGuideOpen] = useState(false);
   const all = noCodeColumns(target);
@@ -154,8 +152,6 @@ export default function MissionNoCodeSettings({
             columns={columns}
             allowedColumns={allowedColumns}
             onColumns={onColumns}
-            settings={outlierSettings}
-            onChange={onOutlierSettings}
             disabled={disabled}
           />
         ) : (

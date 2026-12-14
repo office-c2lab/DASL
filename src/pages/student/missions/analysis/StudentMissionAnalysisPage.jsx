@@ -327,17 +327,11 @@ function AnalysisWorkspace({ mission }) {
                 </p>
               )}
               <div className="flex min-h-0 flex-1 flex-col gap-3 pt-4">
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border">
-                  <MissionSourceData
-                    datasetName={selected.name}
-                    dataLabel="분석 대상 데이터"
-                    source={selected.source}
-                  />
-                  <p className="shrink-0 border-t border-border px-3 py-2 text-left text-xs text-muted tabular-nums">
-                    {selected.source.rows.length.toLocaleString('ko-KR')}행 ·{' '}
-                    {selected.source.columns.length}열
-                  </p>
-                </div>
+                <MissionSourceData
+                  datasetName={selected.name}
+                  dataLabel="분석 대상 데이터"
+                  source={selected.source}
+                />
               </div>
             </>
           ) : tab === 'settings' ? (
@@ -347,8 +341,6 @@ function AnalysisWorkspace({ mission }) {
               allowedColumns={allowedColumns}
               analysisType={analysisType}
               dimension={dimension}
-              outlierSettings={outlierSettings}
-              onOutlierSettings={next => update({ outlierSettings: next, activeRunId: null })}
               filters={filters}
               groupBy={groupBy}
               aggregations={aggregations}
@@ -399,7 +391,15 @@ function AnalysisWorkspace({ mission }) {
             />
           )}
           {tab !== 'history' && (
-            <footer className="mt-4 flex shrink-0 items-center justify-end gap-3 border-t border-border pt-4">
+            <footer
+              className={`flex shrink-0 items-center justify-end gap-3 ${tab === 'source' ? 'pt-5' : 'mt-4 border-t border-border pt-4'}`}
+            >
+              {tab === 'source' && selected && (
+                <p role="status" className="mr-auto min-w-0 text-xs text-muted tabular-nums">
+                  전체 {selected.source.rows.length.toLocaleString('ko-KR')}행 ·{' '}
+                  {selected.source.columns.length.toLocaleString('ko-KR')}개 컬럼
+                </p>
+              )}
               {viewedRun && (
                 <button
                   type="button"

@@ -13,7 +13,6 @@ import {
   getDatasetScope,
   makeVersion,
   formatFileSize,
-  formatVersion,
 } from './datasetData';
 import DatasetFileUpload from './components/DatasetFileUpload';
 import DatasetInstitutionField from './components/DatasetInstitutionField';
@@ -115,9 +114,9 @@ export default function DatasetForm({
         versions: dataset?.versions ?? [version],
         currentVersionId: dataset?.currentVersionId ?? version?.id ?? null,
       };
-      await onSave(saved);
+      const result = await onSave(saved, { fileData });
       toast.success(dataset ? '데이터셋 정보가 저장되었습니다.' : '데이터셋이 등록되었습니다.');
-      onSuccess(saved);
+      onSuccess(result ?? saved);
     } catch (error) {
       toast.error(error.message || '데이터셋을 저장할 수 없습니다.');
     } finally {
@@ -243,7 +242,7 @@ export default function DatasetForm({
               title="데이터 파일"
               description={
                 dataset
-                  ? '현재 사용 중인 파일과 버전 정보입니다. 파일 변경은 상세 화면의 버전 이력에서 새 버전을 등록해 주세요.'
+                  ? '새 파일을 선택한 뒤 저장하면 데이터 파일이 변경됩니다. 파일을 선택하지 않으면 현재 파일을 유지합니다.'
                   : '분석에 사용할 원본 파일을 업로드해 주세요. 파일을 선택하면 형식과 구조를 검증합니다.'
               }
             >
@@ -258,9 +257,6 @@ export default function DatasetForm({
                     <div className="min-w-0 flex-1">
                       <p className="break-all text-sm font-medium text-text">
                         {currentVersion?.fileName || '파일 미등록'}
-                      </p>
-                      <p className="mt-1 text-xs text-muted">
-                        현재 버전 {currentVersion ? formatVersion(currentVersion) : '미등록'}
                       </p>
                     </div>
                   </div>
@@ -282,6 +278,15 @@ export default function DatasetForm({
                       </div>
                     ))}
                   </dl>
+                  <DatasetFileUpload
+                    label="변경할 데이터 파일"
+                    value={fileData}
+                    onChange={setFileData}
+                    onBusyChange={setFileReading}
+                    disabled={busy}
+                    required={false}
+                    selectLabel="파일 변경"
+                  />
                 </div>
               ) : (
                 <DatasetFileUpload

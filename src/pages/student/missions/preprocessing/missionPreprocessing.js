@@ -169,13 +169,6 @@ export function detectPreprocessingOutliers(table, column, criterion = 'iqr') {
       q3 = quantile(sorted, 0.75);
     low = q1 - 1.5 * (q3 - q1);
     high = q3 + 1.5 * (q3 - q1);
-  } else if (criterion === 'zscore') {
-    const mean = sorted.reduce((sum, value) => sum + value / sorted.length, 0);
-    const deviation = Math.sqrt(
-      sorted.reduce((sum, value) => sum + (value - mean) ** 2 / sorted.length, 0)
-    );
-    low = mean - 3 * deviation;
-    high = mean + 3 * deviation;
   } else throw new Error('탐지 기준을 선택해 주세요.');
   if (!Number.isFinite(low) || !Number.isFinite(high))
     throw new Error('값의 범위가 너무 커서 이상값을 계산할 수 없습니다.');
@@ -364,7 +357,7 @@ export function applyPreprocessingOperation(table, operation) {
     if (method === 'check')
       next.markedCells = [...targets].map(index => `${table.rowIds[index]}:${columnIndex}`);
     affected = targets.size;
-    detail = `${operation.criterion === 'iqr' ? 'IQR' : 'Z-score'} · ${method === 'check' ? '이상값 확인만' : method === 'remove' ? '이상값 행 제거' : '경계값으로 대체'}`;
+    detail = `IQR · ${method === 'check' ? '이상값 확인만' : method === 'remove' ? '이상값 행 제거' : '경계값으로 대체'}`;
   } else if (kind === 'duplicate') {
     const indices =
       operation.column === '__all__' ? columns.map((_, index) => index) : [columnIndex];

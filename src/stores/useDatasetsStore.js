@@ -9,12 +9,8 @@ import {
 import { resolveInstitutionName } from '../pages/admin/datasets/datasetInstitutions';
 import { normalizeDatasetSecurity } from '../pages/admin/datasets/datasetSecurity';
 import { assertDatasetPurpose, getDatasetPurpose } from '../pages/admin/datasets/datasetPurpose';
-import {
-  getDatasetScope,
-  makeVersion,
-  normalizeDataset,
-  formatVersion,
-} from '../pages/admin/datasets/datasetData';
+import { replaceDatasetFile } from '../pages/admin/datasets/datasetFileReplacement';
+import { getDatasetScope, normalizeDataset } from '../pages/admin/datasets/datasetData';
 
 export const useDatasetsStore = create((_, get) => {
   function commit(transform) {
@@ -50,7 +46,7 @@ export const useDatasetsStore = create((_, get) => {
       if (!owned.source) throw new Error('출처 기관을 입력해 주세요.');
       commit(items => [owned, ...items]);
     },
-    updateDataset: changes => {
+    updateDataset: (changes, { fileData } = {}) => {
       const dataset = requireManage(changes.id);
       if (Object.hasOwn(changes, 'purpose') && changes.purpose !== getDatasetPurpose(dataset))
         throw new Error('데이터셋 용도는 변경할 수 없습니다.');
@@ -84,11 +80,14 @@ export const useDatasetsStore = create((_, get) => {
         editable.source = resolveInstitutionName(editable.source, get().datasets);
         if (!editable.source) throw new Error('출처 기관을 입력해 주세요.');
       }
-      commit(items =>
-        items.map(item =>
-          item.id === changes.id ? normalizeDataset({ ...item, ...editable }) : item
-        )
+      const updated = normalizeDataset(
+        replaceDatasetFile({ ...dataset, ...editable }, fileData, {
+          actor: getDatasetActor(useAuthStore.getState()).account,
+          expectedCurrentVersionId: changes.currentVersionId,
+        })
       );
+      commit(items => items.map(item => (item.id === changes.id ? updated : item)));
+      return updated;
     },
     toggleDataset: id => {
       requireManage(id);
@@ -104,51 +103,6 @@ export const useDatasetsStore = create((_, get) => {
           throw new Error('사용 중인 미션의 연결을 해제한 후 삭제해 주세요.');
         return items.filter(item => item.id !== id);
       });
-    },
-    addVersion: (id, fileData, note) => {
-      requireManage(id);
-      const actor = getDatasetActor(useAuthStore.getState()).account;
-      return commit(items =>
-        items.map(dataset => {
-          if (dataset.id !== id) return dataset;
-          const version = makeVersion(fileData, dataset.versions, actor, note);
-          return {
-            ...dataset,
-            fileFormat: version.fileFormat,
-            fileSize: version.fileSize,
-            rowCount: version.rowCount,
-            columnCount: version.columnCount,
-            version: version.version,
-            currentVersionId: version.id,
-            versions: [...dataset.versions, version],
-          };
-        })
-      );
-    },
-    restoreVersion: (id, versionId) => {
-      requireManage(id);
-      const actor = getDatasetActor(useAuthStore.getState()).account;
-      return commit(items =>
-        items.map(dataset => {
-          if (dataset.id !== id) return dataset;
-          const source = dataset.versions.find(version => version.id === versionId);
-          if (!source) throw new Error('선택한 버전을 찾을 수 없습니다.');
-          const version = {
-            ...makeVersion(source, dataset.versions, actor, `${formatVersion(source)}에서 복원`),
-            restoredFrom: source.id,
-          };
-          return {
-            ...dataset,
-            fileFormat: version.fileFormat,
-            fileSize: version.fileSize,
-            rowCount: version.rowCount,
-            columnCount: version.columnCount,
-            version: version.version,
-            currentVersionId: version.id,
-            versions: [...dataset.versions, version],
-          };
-        })
-      );
     },
   };
 });

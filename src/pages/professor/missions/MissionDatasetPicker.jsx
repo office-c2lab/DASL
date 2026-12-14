@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Database } from 'lucide-react';
 import SearchField from '../../../components/filters/SearchField';
 import SelectionCheckbox from '../../../components/forms/SelectionCheckbox';
-import { formatVersion } from '../../admin/datasets/datasetData';
 
 export default function MissionDatasetPicker({
   datasets,
@@ -10,7 +9,6 @@ export default function MissionDatasetPicker({
   onChange,
   disabled,
   label = '활용 데이터셋',
-  selectedVersions = {},
 }) {
   const [query, setQuery] = useState('');
   const keyword = query.trim().toLocaleLowerCase('ko-KR');
@@ -61,11 +59,6 @@ export default function MissionDatasetPicker({
           <tbody className="divide-y divide-border">
             {filtered.map(dataset => {
               const checked = selectedIds.includes(dataset.id);
-              const versionId =
-                checked && Object.hasOwn(selectedVersions, dataset.id)
-                  ? selectedVersions[dataset.id]
-                  : dataset.currentVersionId;
-              const current = dataset.versions.find(version => version.id === versionId);
               return (
                 <tr key={dataset.id} className={checked ? 'bg-soft-blue' : 'hover:bg-background'}>
                   <td className="w-16 px-4 py-3">
@@ -84,10 +77,9 @@ export default function MissionDatasetPicker({
                   </td>
                   <td className="px-4 py-3 font-medium text-text">
                     {dataset.name}
-                    <p className="mt-1 text-xs font-normal text-muted">
-                      {current ? formatVersion(current) : '사용 버전 없음'}
-                      {!dataset.active && ' · 비활성'}
-                    </p>
+                    {!dataset.active && (
+                      <p className="mt-1 text-xs font-normal text-muted">비활성</p>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-muted">{dataset.category}</td>
                 </tr>

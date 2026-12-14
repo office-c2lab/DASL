@@ -1,5 +1,3 @@
-import { formatVersion } from './datasetData';
-
 const missionStatuses = {
   active: { label: '진행 중', className: 'bg-soft-blue text-primary' },
   in_progress: { label: '진행 중', className: 'bg-soft-blue text-primary' },
@@ -16,7 +14,7 @@ export default function DatasetMissions({ dataset }) {
           <caption className="sr-only">데이터셋 사용 미션</caption>
           <thead className="text-xs text-muted">
             <tr>
-              {['미션 이름', '교수자', '사용 버전', '상태'].map(label => (
+              {['미션 이름', '교수자', '상태'].map(label => (
                 <th
                   key={label}
                   scope="col"
@@ -33,11 +31,6 @@ export default function DatasetMissions({ dataset }) {
                 <td className="py-3 pr-3">{mission.name}</td>
                 <td className="px-3 py-3">{mission.professor || '미등록'}</td>
                 <td className="px-3 py-3">
-                  {mission.versionNumber
-                    ? formatVersion({ number: mission.versionNumber })
-                    : '미등록'}
-                </td>
-                <td className="px-3 py-3">
                   {missionStatuses[mission.status] ? (
                     <span
                       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${missionStatuses[mission.status].className}`}
@@ -52,7 +45,7 @@ export default function DatasetMissions({ dataset }) {
             ))}
             {!dataset.missions.length && (
               <tr>
-                <td colSpan={4} className="py-10 text-center text-muted">
+                <td colSpan={3} className="py-10 text-center text-muted">
                   연결된 미션 정보가 없습니다.
                 </td>
               </tr>

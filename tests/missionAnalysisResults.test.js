@@ -100,21 +100,22 @@ test('outlier charts retain valid context, candidate flags and bounds even when 
   const result = runMissionNoCodeAnalysis(input, {
     type: 'outlier',
     columns: ['값'],
-    outlierSettings: { method: 'range', lower: 0, upper: 10 },
   });
   assert.equal(result.validCount, 4);
   assert.equal(result.candidateCount, 1);
-  assert.deepEqual(result.chart.bounds, [0, 10]);
+  assert.deepEqual(result.chart.bounds, [-37.875, 65.125]);
   assert.deepEqual(
     result.chart.points.map(point => point.outlier),
     [false, false, false, true]
   );
   assert.equal(result.chart.points[0].value, 0);
-  const noCandidates = runMissionNoCodeAnalysis(input, {
-    type: 'outlier',
-    columns: ['값'],
-    outlierSettings: { method: 'range', lower: 0, upper: 200 },
-  });
+  const noCandidates = runMissionNoCodeAnalysis(
+    { ...input, source: createPreprocessingTable(['값'], [[0], [1], [2], [3]]) },
+    {
+      type: 'outlier',
+      columns: ['값'],
+    }
+  );
   assert.equal(noCandidates.rows.length, 0);
   assert.equal(noCandidates.chart.points.length, 4);
 });

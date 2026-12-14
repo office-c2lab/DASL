@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import MissionPreprocessingColumnSummary from './MissionPreprocessingColumnSummary';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
@@ -163,11 +164,9 @@ export default function MissionPreprocessingSettings({
               criterion={settings.criterion}
             />
             {settings.kind === 'role' && select('컬럼 역할', 'role', roleOptions)}
-            {settings.kind === 'outlier' &&
-              select('탐지 기준', 'criterion', [
-                { value: 'iqr', label: 'IQR (사분위 범위)' },
-                { value: 'zscore', label: 'Z-score (표준편차 3배)' },
-              ])}
+            {settings.kind === 'outlier' && (
+              <p className="text-xs text-muted">탐지 기준: 사분위수 범위(IQR)의 1.5배</p>
+            )}
             {methods[settings.kind] &&
               select(
                 '처리 방법',
@@ -210,7 +209,7 @@ export default function MissionPreprocessingSettings({
             type="button"
             disabled={disabled || !columns.length}
             onClick={onApply}
-            className="min-h-10 w-full cursor-pointer rounded-full bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
+            className={`${primaryButtonClass} w-full`}
           >
             {editingOperation ? '작업 수정 적용' : '전처리 적용'}
           </button>

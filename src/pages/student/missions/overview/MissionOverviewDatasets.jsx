@@ -6,7 +6,6 @@ export default function MissionOverviewDatasets({ datasets }) {
     >
       <h2 id="mission-datasets-title" className="text-base font-semibold text-text sm:text-lg">
         활용 데이터셋{' '}
-        <span className="ml-1 text-sm font-normal text-disabled">{datasets.length}</span>
       </h2>
       {datasets.length ? (
         <ul className="mt-4 divide-y divide-border">

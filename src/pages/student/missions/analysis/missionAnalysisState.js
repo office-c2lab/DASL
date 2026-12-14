@@ -21,7 +21,16 @@ export function normalizeAnalysisWorkspace(workspace) {
         viewedRunId: null,
         tab: 'settings',
       }
-    : result;
+    : workspace.analysisType === 'outlier' &&
+        getOutlierSettings(workspace.outlierSettings).method !== 'iqr'
+      ? {
+          ...result,
+          outlierSettings: { method: 'iqr' },
+          activeRunId: null,
+          viewedRunId: null,
+          tab: 'settings',
+        }
+      : result;
 }
 
 export function analysisWorkspaceMatchesRun(workspace, run) {
@@ -36,6 +45,12 @@ export function analysisWorkspaceMatchesRun(workspace, run) {
   if (method !== 'basic' || (run.method ?? 'basic') !== 'basic') return false;
   const type = workspace.analysisType ?? 'basic';
   if (type === 'correlation') return false;
+  if (
+    type === 'outlier' &&
+    (getOutlierSettings(workspace.outlierSettings).method !== 'iqr' ||
+      getOutlierSettings(run.outlierSettings).method !== 'iqr')
+  )
+    return false;
   return (
     type === (run.analysisType ?? 'basic') &&
     (workspace.dimension ?? '') === (run.dimension ?? '') &&

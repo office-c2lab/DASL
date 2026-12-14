@@ -83,7 +83,7 @@ function ProfilingInspection({ entry }) {
         source ? (
           <SourceInspection dataset={source} />
         ) : (
-          <InspectionEmpty>작업에 사용한 원본 버전을 찾을 수 없습니다.</InspectionEmpty>
+          <InspectionEmpty>작업에 사용한 원본 데이터를 찾을 수 없습니다.</InspectionEmpty>
         )
       ) : entry.profiling ? (
         <>
@@ -188,11 +188,6 @@ function GovernanceInspection({ entry }) {
         const registration = getRegisteredGovernanceReview(review);
         return (
           <section key={versionId} className="space-y-6">
-            <p className="text-xs text-muted">
-              데이터 버전{' '}
-              {entry.dataset?.versions.find(version => version.id === versionId)?.version ??
-                versionId}
-            </p>
             {registration && <GovernanceRecord review={registration} title="등록된 판단 결과" />}
             {(!registration || review.editing) && (
               <GovernanceRecord review={review} title="작성 중 판단" />
@@ -284,7 +279,7 @@ function PreprocessingInspection({ entry }) {
   if (!entry.preprocessing)
     return <InspectionEmpty>저장된 전처리 작업이 없습니다.</InspectionEmpty>;
   if (!dataset)
-    return <InspectionEmpty>전처리에 사용한 원본 버전을 찾을 수 없습니다.</InspectionEmpty>;
+    return <InspectionEmpty>전처리에 사용한 원본 데이터를 찾을 수 없습니다.</InspectionEmpty>;
   return <PreprocessingData dataset={dataset} session={entry.preprocessing} />;
 }
 

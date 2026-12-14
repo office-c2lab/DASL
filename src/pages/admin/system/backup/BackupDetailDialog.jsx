@@ -83,11 +83,10 @@ export default function BackupDetailDialog({
       {record.contents && (
         <section aria-label="백업 데이터" className="rounded-xl bg-background p-4">
           <h3 className="mb-3 font-medium">백업 데이터</h3>
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {[
               ['사용자', record.contents.users],
               ['데이터셋', record.contents.datasets],
-              ['버전', record.contents.versions],
               ['원본 파일', record.contents.files],
             ].map(([label, value]) => (
               <div key={label}>

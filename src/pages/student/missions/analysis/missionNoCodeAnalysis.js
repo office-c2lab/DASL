@@ -53,7 +53,7 @@ export const noCodeAnalysisTypes = [
     id: 'outlier',
     label: '이상값 탐색',
     description: '일반적인 범위를 벗어난 값 탐색',
-    help: 'IQR, Z-score 또는 사용자 지정 범위로 이상값을 확인합니다. 이상값을 자동으로 제거하지 않습니다.',
+    help: '사분위수 범위(IQR)로 이상값을 확인합니다. 이상값을 자동으로 제거하지 않습니다.',
   },
 ];
 export const noCodeAnalysisLabel = type =>

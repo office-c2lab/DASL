@@ -11,6 +11,8 @@ export default function DatasetFileUpload({
   disabled = false,
   label = '데이터 파일',
   spacious = false,
+  required = true,
+  selectLabel = '파일 선택',
 }) {
   const id = useId();
   const inputRef = useRef(null);
@@ -55,9 +57,11 @@ export default function DatasetFileUpload({
     <div>
       <label htmlFor={id} className={spacious ? 'sr-only' : 'mb-2 block text-sm font-medium'}>
         {label}{' '}
-        <span className="text-primary" aria-hidden="true">
-          *
-        </span>
+        {required && (
+          <span className="text-primary" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
       <div
         onDragOver={event => {
@@ -88,7 +92,7 @@ export default function DatasetFileUpload({
           id={id}
           name="file"
           type="file"
-          aria-required="true"
+          aria-required={required}
           accept=".csv,.xlsx,.xls"
           disabled={disabled}
           onChange={event => selectFile(event.target.files[0])}
@@ -136,7 +140,7 @@ export default function DatasetFileUpload({
             onClick={() => inputRef.current.click()}
             className={`h-9 cursor-pointer rounded-lg px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 ${spacious ? 'bg-primary text-surface hover:bg-deep-blue' : 'border border-border bg-surface text-text hover:bg-background'}`}
           >
-            {value ? '파일 변경' : '파일 선택'}
+            {value ? '파일 변경' : selectLabel}
           </button>
           {value && (
             <button

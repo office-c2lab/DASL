@@ -154,9 +154,6 @@ export default function StudentMissionOverviewPage() {
           <section aria-labelledby="mission-deliverables-title" className={cardClass}>
             <h2 id="mission-deliverables-title" className={headingClass}>
               최종 제출 결과물{' '}
-              <span className="ml-1 text-sm font-normal text-disabled">
-                {overview.deliverables.length}
-              </span>
             </h2>
             <ul className="mt-4 divide-y divide-border text-sm leading-6">
               {overview.deliverables.map(item => (

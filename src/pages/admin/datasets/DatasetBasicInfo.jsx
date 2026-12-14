@@ -43,7 +43,7 @@ function SecurityValue({ value }) {
   );
 }
 
-export default function DatasetBasicInfo({ dataset, current, version }) {
+export default function DatasetBasicInfo({ dataset, current }) {
   const [downloading, setDownloading] = useState(false);
   const security = normalizeDatasetSecurity(dataset);
   const StatusIcon = dataset.active ? CircleCheck : CircleMinus;
@@ -106,7 +106,7 @@ export default function DatasetBasicInfo({ dataset, current, version }) {
       </DatasetFormSection>
       <DatasetFormSection
         title="파일 정보"
-        description="현재 등록된 데이터 파일과 버전 정보를 확인합니다."
+        description="현재 등록된 데이터 파일 정보를 확인합니다."
       >
         <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-4">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-soft-blue text-primary">
@@ -118,8 +118,6 @@ export default function DatasetBasicInfo({ dataset, current, version }) {
             </p>
             <p className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted">
               <span>{formatFileSize(dataset.fileSize ?? current?.fileSize)}</span>
-              <span aria-hidden="true">·</span>
-              <span>{version}</span>
             </p>
           </div>
           <button
@@ -145,7 +143,6 @@ export default function DatasetBasicInfo({ dataset, current, version }) {
             )}
           </button>
         </div>
-        <InfoRows rows={[['현재 버전', version]]} />
       </DatasetFormSection>
       <DatasetFormSection title="관리 정보" description="데이터셋의 등록 정보와 상태를 확인합니다.">
         <InfoRows

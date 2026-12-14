@@ -37,10 +37,7 @@ export default function BackupRestoreDialog({ record, onCancel, onConfirm, busy 
           ...(record.contents
             ? [
                 ['사용자', `${record.contents.users}명`],
-                [
-                  '데이터셋 · 버전',
-                  `${record.contents.datasets}개 · ${record.contents.versions}개`,
-                ],
+                ['데이터셋', `${record.contents.datasets}개`],
               ]
             : []),
         ].map(([label, value]) => (

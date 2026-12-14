@@ -37,12 +37,6 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
   const submittingRef = useRef(false);
   const actor = { role, account };
   const practiceDatasets = getMissionFormDatasets(datasets, actor, 'practice', context);
-  const selectedVersions = Object.fromEntries(
-    (context?.datasets ?? []).map(item => [
-      item.id,
-      context.mission.datasetVersions?.[item.id] ?? item.version?.id,
-    ])
-  );
   function change(key, value) {
     setDraft(previous => ({ ...previous, [key]: value }));
     setErrors([]);
@@ -200,7 +194,6 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
                 label="실습용 데이터셋"
                 datasets={practiceDatasets}
                 selectedIds={draft.datasetIds}
-                selectedVersions={selectedVersions}
                 onChange={value => change('datasetIds', value)}
                 disabled={saving}
               />

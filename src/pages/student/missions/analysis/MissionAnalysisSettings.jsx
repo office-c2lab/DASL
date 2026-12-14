@@ -17,8 +17,6 @@ export default function MissionAnalysisSettings({
   onGroupBy,
   onAggregations,
   onFilters,
-  outlierSettings,
-  onOutlierSettings,
 }) {
   return (
     <div
@@ -27,8 +25,6 @@ export default function MissionAnalysisSettings({
     >
       <div className="mission-no-code-settings mx-auto w-full max-w-4xl space-y-6">
         <MissionNoCodeSettings
-          outlierSettings={outlierSettings}
-          onOutlierSettings={onOutlierSettings}
           groupBy={groupBy}
           aggregations={aggregations}
           onGroupBy={onGroupBy}

@@ -13,6 +13,35 @@ import {
   normalizeAnalysisWorkspace,
 } from '../src/pages/student/missions/analysis/missionAnalysisState.js';
 
+test('removed outlier methods reset to IQR without reusing the previous completion', () => {
+  for (const method of ['zscore', 'range']) {
+    const workspace = {
+      analysisType: 'outlier',
+      columns: ['값'],
+      selection: { id: 'data', fingerprint: 'current' },
+      outlierSettings: { method, threshold: 3, lower: 0, upper: 10 },
+      activeRunId: 'previous',
+      viewedRunId: 'previous',
+    };
+    const normalized = normalizeAnalysisWorkspace(workspace);
+    assert.deepEqual(normalized.outlierSettings, { method: 'iqr' });
+    assert.deepEqual(normalized.columns, ['값']);
+    assert.equal(normalized.activeRunId, null);
+    assert.equal(normalized.viewedRunId, null);
+    assert.equal(normalized.tab, 'settings');
+    assert.equal(
+      analysisWorkspaceMatchesRun(workspace, {
+        targetId: 'data',
+        fingerprint: 'current',
+        analysisType: 'outlier',
+        columns: ['값'],
+        outlierSettings: workspace.outlierSettings,
+      }),
+      false
+    );
+  }
+});
+
 test('retired SQL workspaces reopen in visual analysis settings while preserving target selection', () => {
   const original = {
     analysisMethod: 'sql',
@@ -251,7 +280,7 @@ test('regional gaps use full regional means, report range and keep suppression/z
 test('outlier row numbers identify input rows before common filters and original rows before preprocessing', () => {
   const source = replayPreprocessing(
     ['값'],
-    [[1], [10], [20], [30], [100]],
+    [[1], [10], [20], [30], [31], [32], [33], [100]],
     [{ kind: 'filter', column: '값', operator: 'gte', value: 20 }]
   );
   const before = structuredClone(source);
@@ -261,14 +290,13 @@ test('outlier row numbers identify input rows before common filters and original
       type: 'outlier',
       columns: ['값'],
       filters: [{ column: '값', operator: 'gt', value: 20 }],
-      outlierSettings: { method: 'range', lower: 0, upper: 50 },
     }
   );
   assert.deepEqual(result.columns.slice(0, 2), ['분석 대상 행', '원본 데이터 행']);
-  assert.deepEqual(result.rows, [[3, 5, 100, 0, 50]]);
+  assert.deepEqual(result.rows, [[6, 8, 100, 28, 36]]);
   assert.deepEqual(
     result.chart.points.map(point => point.label),
-    ['2', '3']
+    ['2', '3', '4', '5', '6']
   );
   assert.deepEqual(source, before);
 });

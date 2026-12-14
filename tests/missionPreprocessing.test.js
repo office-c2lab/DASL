@@ -91,7 +91,8 @@ test('outlier checking marks cells without modifying rows; removal and clipping 
     ['값'],
     Array.from({ length: 5 }, () => [3])
   );
-  assert.equal(apply({ ...op, criterion: 'zscore' }, constant).history[0].affected, 0);
+  assert.equal(apply(op, constant).history[0].affected, 0);
+  assert.throws(() => apply({ ...op, criterion: 'zscore' }, constant), /탐지 기준/);
 });
 
 test('duplicates can be inspected or removed by all columns or one column, keeping the first row', () => {

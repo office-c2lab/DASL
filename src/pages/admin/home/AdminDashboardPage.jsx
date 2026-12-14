@@ -5,8 +5,8 @@ import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import { useUsersStore } from '../../../stores/useUsersStore';
 import { useBackupsStore } from '../../../stores/useBackupsStore';
-import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
 import { backupStatuses, backupCycleLabel, formatBackupDate } from '../system/backup/backupData';
+import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
 import { formatLogDate, logResults, systemLogs } from '../system/system-logs/systemLogData';
 import SystemLogDetailDialog from '../system/system-logs/SystemLogDetailDialog';
 import { createAccessHistory, getAdminDashboardData } from './dashboardData';
@@ -61,16 +61,16 @@ export default function AdminDashboardPage() {
   const users = useUsersStore(state => state.users);
   const settings = useBackupsStore(state => state.settings);
   const backups = useBackupsStore(state => state.backups);
+  const latestBackup = [...backups].sort(
+    (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+  )[0];
+  const latestStatus = latestBackup && backupStatuses[latestBackup.status];
   const missions = useProfessorMissionsStore(state => state.missions);
   const dashboard = getAdminDashboardData(datasets, users, missions);
   const accountStatus = [
     { name: '활성 계정', value: dashboard.activeAccountCount, color: 'var(--color-primary)' },
     { name: '비활성 계정', value: dashboard.inactiveAccountCount, color: 'var(--color-border)' },
   ];
-  const latestBackup = [...backups].sort(
-    (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-  )[0];
-  const latestStatus = latestBackup && backupStatuses[latestBackup.status];
   const recentLogs = [...systemLogs]
     .sort((a, b) => new Date(b.occurredAt) - new Date(a.occurredAt))
     .slice(0, 5);

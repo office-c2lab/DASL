@@ -29,8 +29,6 @@ import MissionEditPage from '../pages/professor/missions/MissionEditPage';
 import MissionAssignmentPage from '../pages/professor/students/assignments/MissionAssignmentPage';
 import PracticeProgressPage from '../pages/professor/students/progress/PracticeProgressPage';
 import PracticeInspectionPage from '../pages/professor/students/progress/PracticeInspectionPage';
-import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
-import DataSecurityPolicyPage from '../pages/admin/system/security-policy/DataSecurityPolicyPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
 import StudentMissionsPage from '../pages/student/missions/list/StudentMissionsPage';
 import StudentResultsPage from '../pages/student/results/StudentResultsPage';
@@ -58,8 +56,6 @@ const managementPages = {
   '/professor/missions': <MissionManagementPage key="management" />,
   '/professor/students/assignments': <MissionManagementPage key="assignments" assignmentMode />,
   '/professor/students/progress': <PracticeProgressPage />,
-  '/admin/system/backup': <BackupManagementPage />,
-  '/admin/system/data-security-policy': <DataSecurityPolicyPage />,
   '/admin/system/logs': <SystemLogPage />,
 };
 

@@ -6,7 +6,7 @@ import {
   GraduationCap,
   House,
   MessageSquare,
-  Settings,
+  ScrollText,
   Users,
 } from 'lucide-react';
 import { getDatasetListPath } from './datasetNavigation';
@@ -48,15 +48,7 @@ export const roleNavigation = {
       ],
     },
     { to: getDatasetListPath('admin'), label: '데이터셋 관리', icon: Database, end: false },
-    {
-      label: '시스템 관리',
-      icon: Settings,
-      children: [
-        { to: '/admin/system/data-security-policy', label: '데이터 보안 정책' },
-        { to: '/admin/system/backup', label: '데이터 백업 및 복구' },
-        { to: '/admin/system/logs', label: '시스템 로그' },
-      ],
-    },
+    { to: '/admin/system/logs', label: '시스템 로그', icon: ScrollText },
   ],
 };
 

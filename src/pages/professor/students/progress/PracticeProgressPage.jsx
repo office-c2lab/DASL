@@ -16,7 +16,10 @@ import { missionStatuses } from '../../../student/missions/shared/studentMission
 import { paginateUsers } from '../../../admin/users/userList';
 import { getProfessorPracticeRows, filterProfessorPracticeRows } from './practiceProgress';
 import PracticeProgressBar from './PracticeProgressBar';
-import { getProfessorPracticePath } from '../../../../routes/professorPracticeNavigation';
+import {
+  getPracticeListLabel,
+  getProfessorPracticePath,
+} from '../../../../routes/professorPracticeNavigation';
 
 export default function PracticeProgressPage() {
   const location = useLocation();
@@ -64,7 +67,7 @@ export default function PracticeProgressPage() {
     setPage(1);
   }
   return (
-    <section aria-label="실습 현황" className="space-y-6">
+    <section aria-label={getPracticeListLabel(role)} className="space-y-6">
       <ListFilterBar
         categories={[
           { key: 'all', label: '전체' },
@@ -116,7 +119,7 @@ export default function PracticeProgressPage() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-250 table-fixed text-left text-sm">
-            <caption className="sr-only">학생별 실습 현황</caption>
+            <caption className="sr-only">학생별 {getPracticeListLabel(role)}</caption>
             <colgroup>
               {['12%', '18%', '40%', '16%', '14%'].map(width => (
                 <col key={width} style={{ width }} />

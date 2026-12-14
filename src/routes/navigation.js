@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { getDatasetNavigation } from './datasetNavigation';
+import { getPracticeListLabel, professorPracticeListPath } from './professorPracticeNavigation';
 
 export const roleNavigation = {
   student: [
@@ -27,11 +28,9 @@ export const roleNavigation = {
       children: [
         { to: '/professor/users/students', label: '학생 관리' },
         { to: '/professor/students/assignments', label: '미션 배정', end: false },
-        { to: '/professor/students/progress', label: '실습 현황', end: false },
+        { to: professorPracticeListPath, label: getPracticeListLabel('professor'), end: false },
       ],
     },
-    { to: '/professor/feedback', label: '결과 검토 및 피드백', icon: MessageSquare },
-    { to: '/professor/results', label: '실습 결과 관리', icon: ClipboardCheck },
   ],
   admin: [
     { to: '/admin/home', label: '홈 대시보드', icon: House },

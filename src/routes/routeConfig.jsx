@@ -46,6 +46,7 @@ import RoleHomeRedirect from './RoleHomeRedirect';
 import { getRoleHomePath, rolePages } from './navigation';
 import { datasetPurposeKeys } from './datasetNavigation';
 import DatasetListRedirect from './DatasetListRedirect';
+import { professorPracticeListPath } from './professorPracticeNavigation';
 
 const managementPages = {
   '/student/missions': <StudentMissionsPage />,
@@ -168,6 +169,14 @@ function createRoleRoutes(role, LoginPage) {
                 ]),
                 ...(role === 'professor'
                   ? [
+                      {
+                        path: 'feedback',
+                        element: <Navigate to={professorPracticeListPath} replace />,
+                      },
+                      {
+                        path: 'results',
+                        element: <Navigate to={professorPracticeListPath} replace />,
+                      },
                       {
                         path: 'students',
                         element: <Navigate to="/professor/users/students" replace />,

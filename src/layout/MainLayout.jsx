@@ -15,7 +15,7 @@ export default function MainLayout() {
     >
       <StudentPracticeResume />
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(value => !value)} />
-      <div className="min-w-0 flex-1">
+      <div className="dasl-main-content min-w-0 flex-1">
         <main
           id="main-content"
           className={`mx-auto w-full px-4 py-6 sm:px-12 sm:py-10 ${wide ? 'max-w-none' : 'max-w-6xl'}`}

@@ -6,6 +6,8 @@ import { useStudentMissionStore } from '../stores/useStudentMissionStore';
 import { studentMissions } from '../pages/student/missions/shared/studentMissionData';
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
 import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
+import { useMissionAssignmentsStore } from '../stores/useMissionAssignmentsStore';
+import { getSavedPracticeFeedback } from '../pages/professor/students/progress/practiceFeedback';
 
 export default function useStudentMissions() {
   const studentId = useAuthStore(
@@ -15,14 +17,22 @@ export default function useStudentMissions() {
   const missionState = useStudentMissionStore();
   const analysisState = useStudentAnalysisStore();
   const submissions = useStudentSubmissionStore(state => state.submissions);
-  return studentMissions.map(mission =>
-    getMissionPracticeState(
+  const data = useMissionAssignmentsStore(state => state.data);
+  return studentMissions.map(mission => {
+    const practice = getMissionPracticeState(
       mission,
       studentId,
       getMissionDatasets(mission.id, datasets, studentId, missionState.studentDatasets),
       missionState,
       analysisState,
       { submissions }
-    )
-  );
+    );
+    const checkpoint = data.studentPracticeSnapshots?.[JSON.stringify([studentId, mission.id])];
+    const submittedAt =
+      submissions[JSON.stringify([studentId, mission.id])]?.[0]?.submittedAt ??
+      checkpoint?.progress?.submittedAt ??
+      practice.submittedAt;
+    const feedback = getSavedPracticeFeedback(data, studentId, mission.id, submittedAt);
+    return feedback ? { ...practice, status: 'reviewed', submittedAt, feedback } : practice;
+  });
 }

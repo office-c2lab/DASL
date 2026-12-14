@@ -12,6 +12,7 @@ export default function ReviewPanelActions({
   disabled = false,
   message = '',
   label = '검토 작업',
+  compact = false,
 }) {
   const messageId = useId();
   const mode = getReviewMode({ registered, editing });
@@ -22,7 +23,7 @@ export default function ReviewPanelActions({
           {message}
         </p>
       )}
-      <div className="flex gap-2">
+      <div className={`flex gap-2 ${compact ? 'justify-end' : ''}`}>
         {(mode === 'edit' || (mode === 'create' && pending)) && onCancel && (
           <button
             type="button"
@@ -48,7 +49,7 @@ export default function ReviewPanelActions({
           }
           disabled={disabled}
           aria-describedby={message ? messageId : undefined}
-          className="inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-disabled"
+          className={`inline-flex h-9 ${compact ? 'w-auto' : 'w-full'} cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-disabled`}
         >
           {getReviewSubmitLabel(mode)}
         </button>

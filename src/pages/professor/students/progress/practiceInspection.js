@@ -2,11 +2,14 @@ import { getProfessorPracticeRows } from './practiceProgress.js';
 import { getMissionDatasets } from '../../../student/missions/dataset/studentMissionDatasetData.js';
 
 export function getPracticeInspection(data, actor, studentId, missionId, work = {}) {
-  const row = getProfessorPracticeRows(data, actor).find(
-    item => item.student.id === studentId && item.mission.id === missionId
-  );
-  if (!row) return null;
   const key = JSON.stringify([studentId, missionId]);
+  const submission = work.submissionState?.submissions?.[key]?.[0];
+  const row = getProfessorPracticeRows(data, actor, () =>
+    submission
+      ? { status: 'submitted', hasSubmission: true, submittedAt: submission.submittedAt }
+      : null
+  ).find(item => item.student.id === studentId && item.mission.id === missionId);
+  if (!row) return null;
   const checkpoint = data.studentPracticeSnapshots?.[key];
   const {
     missionState = {},

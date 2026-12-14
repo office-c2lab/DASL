@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import './ReviewPanel.css';
 
@@ -11,6 +12,7 @@ export default function ReviewPanel({
   onClose,
   children,
   footer,
+  placement = 'responsive',
 }) {
   const titleId = useId();
   const panelRef = useRef(null);
@@ -34,16 +36,17 @@ export default function ReviewPanel({
       if (target?.isConnected) target.focus({ preventScroll: true });
     };
   }, [id]);
-  return (
+  const panel = (
     <aside
       id={id}
+      data-placement={placement}
       ref={panelRef}
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}
       aria-label={ariaLabel}
       tabIndex={-1}
-      className="review-panel fixed inset-y-0 right-0 z-40 flex w-full max-w-sm min-h-0 min-w-0 flex-col overflow-hidden border border-border bg-surface text-text shadow-xl shadow-navy/10 outline-none xl:static xl:z-auto xl:h-full xl:w-auto xl:max-w-none xl:rounded-2xl xl:shadow-none"
+      className={`review-panel fixed inset-y-0 right-0 z-40 flex w-full max-w-sm min-h-0 min-w-0 flex-col overflow-hidden border border-border bg-surface text-text shadow-xl shadow-navy/10 outline-none ${placement === 'viewport' ? '' : 'xl:static xl:z-auto xl:h-full xl:w-auto xl:max-w-none xl:rounded-2xl xl:shadow-none'}`}
     >
       <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div className="min-w-0">
@@ -65,4 +68,5 @@ export default function ReviewPanel({
       {footer}
     </aside>
   );
+  return placement === 'viewport' ? createPortal(panel, document.body) : panel;
 }

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { getAnalysisResultName } from './missionAnalysisResultsList';
 import MissionSourceData from '../shared/MissionSourceData';
 import MissionAnalysisStatistics from './MissionAnalysisStatistics';
 import MissionAnalysisChart from './MissionAnalysisChart';
@@ -11,7 +10,7 @@ import {
   getAnalysisResultTable,
 } from './missionAnalysisResultData';
 
-function AnalysisResultViews({ run, historical, confirmed, onChartSettingsChange }) {
+function AnalysisResultViews({ run, historical, onChartSettingsChange }) {
   const [tab, setTab] = useState('data');
   const [localSettings, setLocalSettings] = useState(() => getAnalysisChartSettings(run));
   const settings = onChartSettingsChange ? getAnalysisChartSettings(run) : localSettings;
@@ -22,13 +21,6 @@ function AnalysisResultViews({ run, historical, confirmed, onChartSettingsChange
   const table = getAnalysisResultTable(run);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-hidden pt-4">
-      {historical && (
-        <p role="status" className="shrink-0 text-xs text-primary">
-          과거 실행 결과를 조회하고 있습니다. 현재 분석 조건과 확정 상태는 변경되지 않습니다.
-        </p>
-      )}
-      {confirmed && <p className="shrink-0 text-xs font-medium text-primary">현재 확정 결과</p>}
-      <h2 className="shrink-0 text-sm font-semibold text-text">{getAnalysisResultName(run)}</h2>
       <div
         aria-label="분석 결과 보기"
         className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border pb-3"
@@ -49,10 +41,12 @@ function AnalysisResultViews({ run, historical, confirmed, onChartSettingsChange
             </button>
           ))}
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-3">
-          <p className="text-xs text-muted">
-            {table.rows.length.toLocaleString()}행 · {table.columns.length}열
+        {historical && (
+          <p role="status" className="min-w-0 flex-1 text-xs leading-5 text-muted">
+            과거 실행 결과를 조회하고 있습니다. 현재 분석 조건과 확정 상태는 변경되지 않습니다.
           </p>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-3">
           {tab === 'chart' && (
             <CustomDropdown
               ariaLabel="그래프 유형"
@@ -116,18 +110,12 @@ function AnalysisResultViews({ run, historical, confirmed, onChartSettingsChange
     </div>
   );
 }
-export default function MissionAnalysisResults({
-  run,
-  historical = false,
-  confirmed = false,
-  onChartSettingsChange,
-}) {
+export default function MissionAnalysisResults({ run, historical = false, onChartSettingsChange }) {
   return run?.result ? (
     <AnalysisResultViews
       key={run.id}
       run={run}
       historical={historical}
-      confirmed={confirmed}
       onChartSettingsChange={onChartSettingsChange}
     />
   ) : (

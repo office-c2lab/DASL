@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 import {
   analysisWorkspaceMatchesRun,
   createAnalysisSourceSnapshot,
@@ -39,6 +39,7 @@ import { getMissionAnalysisKey, getAnalysisTargets } from './missionAnalysis';
 import { getSelectedMissionDataset } from '../dataset/studentMissionDatasetData';
 import MissionAnalysisSettings from './MissionAnalysisSettings';
 import MissionAnalysisResults from './MissionAnalysisResults';
+import { getAnalysisResultTable } from './missionAnalysisResultData';
 import MissionAnalysisHistory from './MissionAnalysisHistory';
 import ConfirmDialog from '../../../../components/dialogs/ConfirmDialog';
 import { getAnalysisResultName, getCompletedAnalysisRuns } from './missionAnalysisResultsList';
@@ -104,6 +105,7 @@ function AnalysisWorkspace({ mission }) {
   );
   const viewedRun = history.find(run => run.id === workspace?.viewedRunId && run.result);
   const displayedRun = viewedRun ?? currentRun;
+  const resultTable = getAnalysisResultTable(displayedRun);
   const completedRun = getMissionAnalysisCompletion(
     datasets,
     studentId,
@@ -365,11 +367,10 @@ function AnalysisWorkspace({ mission }) {
           ) : tab === 'result' ? (
             <MissionAnalysisResults
               run={displayedRun}
+              historical={Boolean(viewedRun)}
               onChartSettingsChange={patch =>
                 analysisState.updateChartSettings(key, displayedRun.id, patch)
               }
-              historical={Boolean(viewedRun)}
-              confirmed={displayedRun?.id === completedRun?.id}
             />
           ) : (
             <MissionAnalysisHistory
@@ -386,12 +387,18 @@ function AnalysisWorkspace({ mission }) {
           )}
           {tab !== 'history' && (
             <footer
-              className={`flex shrink-0 items-center justify-end gap-3 ${tab === 'source' ? 'pt-5' : 'mt-4 border-t border-border pt-4'}`}
+              className={`flex shrink-0 flex-wrap items-center justify-end gap-3 ${tab === 'source' ? 'pt-5' : 'mt-4 border-t border-border pt-4'}`}
             >
               {tab === 'source' && selected && (
                 <p role="status" className="mr-auto min-w-0 text-xs text-muted tabular-nums">
                   전체 {selected.source.rows.length.toLocaleString('ko-KR')}행 ·{' '}
                   {selected.source.columns.length.toLocaleString('ko-KR')}개 컬럼
+                </p>
+              )}
+              {tab === 'result' && displayedRun?.result && (
+                <p role="status" className="mr-auto min-w-0 text-xs text-muted tabular-nums">
+                  {resultTable.rows.length.toLocaleString('ko-KR')}행 ·{' '}
+                  {resultTable.columns.length.toLocaleString('ko-KR')}열
                 </p>
               )}
               {viewedRun && (

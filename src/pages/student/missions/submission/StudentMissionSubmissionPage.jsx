@@ -211,11 +211,6 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
               </div>
             ) : (
               <>
-                {displayed && (
-                  <p role="status" className="pt-4 text-xs text-primary">
-                    {formatDate(displayed.submittedAt)}에 제출한 결과물입니다.
-                  </p>
-                )}
                 <MissionReportContent
                   savedDashboard={displayedDashboard}
                   report={displayedReport}
@@ -229,11 +224,18 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
           </div>
           {tab !== 'history' && (
             <footer className="mt-4 flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
-              {canModify && !viewed && (edit || canSubmit) && (
-                <p role="status" className="mr-auto text-xs text-muted">
-                  {reason ||
-                    (revision && !edit ? '수정한 보고서는 아직 다시 제출하지 않았습니다.' : '')}
-                </p>
+              {(displayed || (canModify && !viewed && (edit || canSubmit))) && (
+                <div className="mr-auto min-w-0 basis-full space-y-1 text-xs leading-5 text-muted sm:flex-1 sm:basis-auto">
+                  {displayed && (
+                    <p role="status">{formatDate(displayed.submittedAt)}에 제출한 결과물입니다.</p>
+                  )}
+                  {canModify && !viewed && (edit || canSubmit) && (
+                    <p role="status">
+                      {reason ||
+                        (revision && !edit ? '수정한 보고서는 아직 다시 제출하지 않았습니다.' : '')}
+                    </p>
+                  )}
+                </div>
               )}
               {edit && !viewed ? (
                 <>

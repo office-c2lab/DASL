@@ -1,10 +1,11 @@
+import { v4 as uuidv4 } from "uuid";
 import { getMissionOverview } from '../../student/missions/overview/studentMissionOverviewData.js';
 import { getMissionRegistrationDatasets } from './missionRegistration.js';
 
 export function createMissionDraft(detail) {
   const mission = detail?.mission;
   const overview = detail?.overview ?? getMissionOverview({ id: '', description: '' });
-  const row = values => ({ ...values, id: crypto.randomUUID() });
+  const row = values => ({ ...values, id: uuidv4() });
   return {
     title: mission?.title ?? '',
     category: mission?.category ?? '',

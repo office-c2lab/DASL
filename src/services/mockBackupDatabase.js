@@ -1,3 +1,5 @@
+import { subtle } from './cryptoCompat.js';
+import { v4 as uuidv4 } from "uuid";
 let opening;
 function database() {
   if (!opening)
@@ -52,9 +54,9 @@ export async function deleteMockArtifact(store, id) {
 }
 
 export async function storeDatasetFile(file) {
-  const id = crypto.randomUUID();
+  const id = uuidv4();
   const checksum = [
-    ...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())),
+    ...new Uint8Array(await subtle.digest('SHA-256', await file.arrayBuffer())),
   ]
     .map(value => value.toString(16).padStart(2, '0'))
     .join('');

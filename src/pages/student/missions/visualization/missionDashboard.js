@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import {
   getAnalysisDefaultAxes,
   getAnalysisNumericColumns,
@@ -48,7 +49,7 @@ export function createDashboardWidget(type, run) {
   const numeric = getAnalysisNumericColumns(table);
   const y = numeric.find(option => !/연도|년도|year/i.test(option.label))?.value ?? axes.yColumn;
   return {
-    id: crypto.randomUUID(),
+    id: uuidv4(),
     type,
     runId: run.id,
     title:
@@ -173,7 +174,7 @@ export function insertDashboardComponent(
     0
   );
   const widget = {
-    id: crypto.randomUUID(),
+    id: uuidv4(),
     type,
     autoHeight: type === 'heading' || type === 'text',
     title: component.label,

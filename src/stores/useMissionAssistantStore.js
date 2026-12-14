@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { createMissionAssistantMockAnswer } from '../services/missionAiAssistantMock.js';
@@ -47,8 +48,8 @@ export const useMissionAssistantStore = create(
                   pendingQuestion: '',
                   messages: [
                     ...previous.messages,
-                    { id: crypto.randomUUID(), role: 'user', content: prompt },
-                    { id: crypto.randomUUID(), role: 'assistant', content },
+                    { id: uuidv4(), role: 'user', content: prompt },
+                    { id: uuidv4(), role: 'assistant', content },
                   ],
                 },
               },

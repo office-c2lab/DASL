@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { FileSpreadsheet } from 'lucide-react';
@@ -76,7 +77,7 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
       const saved = {
         ...dataset,
         ...securityValues,
-        id: dataset?.id ?? crypto.randomUUID(),
+        id: dataset?.id ?? uuidv4(),
         name,
         source,
         sourceUrl: String(values.get('sourceUrl')).trim(),

@@ -1,10 +1,11 @@
+import { subtle } from './cryptoCompat.js';
 import { createHistoricalDomain, mockFileContents } from '../mocks/mockData';
 import { getMockDomain, replaceMockDomain, validateMockDomain } from './mockDataRepository';
 import { readMockArtifact, writeMockArtifacts } from './mockBackupDatabase';
 
 const encoder = new TextEncoder();
 const digest = async bytes =>
-  [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+  [...new Uint8Array(await subtle.digest('SHA-256', bytes))]
     .map(value => value.toString(16).padStart(2, '0'))
     .join('');
 function archiveError(message, code = 'BACKUP_INTEGRITY') {

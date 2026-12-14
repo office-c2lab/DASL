@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { useState } from 'react';
 import MissionAnalysisTypeGuideDialog from './MissionAnalysisTypeGuideDialog';
 import MissionBasicAggregationSettings from './MissionBasicAggregationSettings';
@@ -86,7 +87,7 @@ export default function MissionNoCodeSettings({
                   ...(aggregations.length
                     ? aggregations
                     : [{ id: 'initial', column: '', fn: '', name: '' }]),
-                  { id: crypto.randomUUID(), column: '', fn: '', name: '' },
+                  { id: uuidv4(), column: '', fn: '', name: '' },
                 ])
               }
               className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm text-xs text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"

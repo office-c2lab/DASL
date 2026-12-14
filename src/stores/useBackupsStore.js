@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { create } from 'zustand';
 import { useAuthStore } from './useAuthStore';
 import { isRestoreMaintenance, useRestoreSystemStore } from './useRestoreSystemStore';
@@ -469,7 +470,7 @@ export const useBackupsStore = create((set, get) => {
         const actor = administrator();
         if (isRunning()) throw new Error('진행 중인 작업이 완료된 후 실행해 주세요.');
         if (typeof memo !== 'string') throw new Error('메모를 확인해 주세요.');
-        const id = crypto.randomUUID();
+        const id = uuidv4();
         const now = new Date();
         const record = {
           id,
@@ -529,7 +530,7 @@ export const useBackupsStore = create((set, get) => {
         throw new Error('복구할 백업 파일이 없습니다. 새 백업을 생성해 주세요.');
       const now = new Date().toISOString();
       const safetyBackup = {
-        id: crypto.randomUUID(),
+        id: uuidv4(),
         name: `${makeBackupName(new Date(now))}_before_restore`,
         type: 'auto',
         status: 'running',
@@ -546,7 +547,7 @@ export const useBackupsStore = create((set, get) => {
       const latestSize =
         get().backups.find(row => row.status === 'completed' && row.size)?.size ?? 0;
       const record = {
-        id: crypto.randomUUID(),
+        id: uuidv4(),
         backupId: id,
         name: backup.name,
         type: backup.type,

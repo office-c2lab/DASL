@@ -1,3 +1,4 @@
+import { subtle } from './cryptoCompat.js';
 import { readMockArtifact } from './mockBackupDatabase.js';
 import { parseDatasetFile } from '../pages/admin/datasets/datasetFile.js';
 
@@ -10,7 +11,7 @@ export async function loadDatasetTable(dataset, { readFile = readMockArtifact } 
     throw new Error('원본 파일을 찾을 수 없습니다. 담당 교수자에게 확인해 주세요.');
   if (artifact.checksum) {
     const hash = [
-      ...new Uint8Array(await crypto.subtle.digest('SHA-256', await artifact.blob.arrayBuffer())),
+      ...new Uint8Array(await subtle.digest('SHA-256', await artifact.blob.arrayBuffer())),
     ]
       .map(value => value.toString(16).padStart(2, '0'))
       .join('');

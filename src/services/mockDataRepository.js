@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import {
   createMockDomain,
   mockCredential,
@@ -224,7 +225,7 @@ function seedDomain() {
   validateMockDomain(result);
   return {
     version: 1,
-    revision: crypto.randomUUID(),
+    revision: uuidv4(),
     seededCatalogs: [professorStudentsSeed, professorPracticeSeed],
     data: removeDatasetPurposes(removeLinkageDomainData(result)),
   };
@@ -249,7 +250,7 @@ export function getMockDomain() {
     );
     if (upgraded !== cached) {
       validateMockDomain(upgraded.data);
-      upgraded.revision = crypto.randomUUID();
+      upgraded.revision = uuidv4();
       localStorage.setItem(mockDomainKey, JSON.stringify(upgraded));
       cached = upgraded;
     }
@@ -268,7 +269,7 @@ export function replaceMockDomain(data, { internal = false } = {}) {
   validateMockDomain(data);
   const envelope = {
     version: 1,
-    revision: crypto.randomUUID(),
+    revision: uuidv4(),
     seededCatalogs: [professorStudentsSeed, professorPracticeSeed, practiceWorkSeed],
     data: removeDatasetPurposes(removeLinkageDomainData(structuredClone(data))),
   };

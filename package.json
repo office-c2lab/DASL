@@ -14,6 +14,7 @@
     "test:missions": "node --test tests/mission*.test.js"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.0",
     "@tanstack/react-query": "^5.108.4",
     "axios": "^1.21.1",
     "lucide-react": "^1.85.0",
@@ -24,6 +25,7 @@
     "react-router-dom": "^7.18.7",
     "recharts": "^3.11.3",
     "sonner": "^2.0.8",
+    "uuid": "^14.0.3",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zustand": "^5.1.0"
   },

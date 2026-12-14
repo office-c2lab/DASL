@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { hasReviewTarget } from './missionReviewEvidence';
 import { getAnalysisReviewTarget, isAnalysisReviewTarget } from './missionReviewScope';
 import {
@@ -102,7 +103,7 @@ export default function MissionQualityAssessment({
       finishEdit(storageKey);
       toast.success('품질 검토 결과가 수정되었습니다.');
     } else {
-      if (!addIssue(storageKey, { id: crypto.randomUUID(), ...changes })) {
+      if (!addIssue(storageKey, { id: uuidv4(), ...changes })) {
         toast.error('현재 분석 결과와 검토 대상을 확인해 주세요.');
         return;
       }

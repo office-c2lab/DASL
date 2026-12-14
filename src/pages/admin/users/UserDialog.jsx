@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -77,7 +78,7 @@ export default function UserDialog({
           ...user,
           ...draft,
           ...(userRole === 'student' && canEditProfessors ? { professorIds } : {}),
-          id: user?.id ?? crypto.randomUUID(),
+          id: user?.id ?? uuidv4(),
           role: userRole,
           status,
           createdAt: user?.createdAt ?? new Date().toISOString(),

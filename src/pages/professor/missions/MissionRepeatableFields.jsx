@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { Plus, Trash2 } from 'lucide-react';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import MissionFormField from './MissionFormField';
@@ -65,7 +66,7 @@ export default function MissionRepeatableFields({
           onChange([
             ...rows,
             {
-              id: crypto.randomUUID(),
+              id: uuidv4(),
               ...(single ? { value: '' } : { title: '', description: '' }),
             },
           ])

@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import {
@@ -97,7 +98,7 @@ export const useStudentSubmissionStore = create(
         )
           return false;
         const submission = {
-          id: crypto.randomUUID(),
+          id: uuidv4(),
           title: getSubmissionTitle({ savedDashboard: resultDashboard }),
           submittedAt: new Date().toISOString(),
           report: structuredClone(report),

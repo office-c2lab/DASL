@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { stripDatasetPurpose } from '../../../services/datasetCatalogMigration.js';
 import { mockDatasets } from '../../../mocks/mockData';
 import { institutionKey } from './datasetInstitutions';
@@ -77,7 +78,7 @@ export function makeVersion(fileData, versions, actor, note = '') {
   const number = Math.max(0, ...versions.map(version => version.number)) + 1;
   return {
     ...fileData,
-    id: crypto.randomUUID(),
+    id: uuidv4(),
     number,
     version: `${number}.0`,
     createdAt: new Date().toISOString(),

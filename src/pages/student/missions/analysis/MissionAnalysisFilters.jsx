@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { Plus, X } from 'lucide-react';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import {
@@ -33,7 +34,7 @@ export default function MissionAnalysisFilters({ target, filters, onChange, disa
           onClick={() =>
             onChange([
               ...filters,
-              { id: crypto.randomUUID(), column: '', operator: 'eq', value: '' },
+              { id: uuidv4(), column: '', operator: 'eq', value: '' },
             ])
           }
           className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"

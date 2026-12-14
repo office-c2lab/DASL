@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { removeRetiredPracticeState } from '../services/practiceFlowMigration.js';
 import {
   ANALYSIS_REVIEW_COLUMN,
@@ -623,7 +624,7 @@ export const useStudentMissionStore = create(
         const source = { versionId, fileAssetId, columns: [...columns] };
         if (!history.length && previous)
           history.push({
-            id: crypto.randomUUID(),
+            id: uuidv4(),
             ...source,
             actorId: (() => {
               try {
@@ -644,7 +645,7 @@ export const useStudentMissionStore = create(
           JSON.stringify(latest.after) !== JSON.stringify(registration)
         )
           history.push({
-            id: crypto.randomUUID(),
+            id: uuidv4(),
             ...source,
             actorId: (() => {
               try {

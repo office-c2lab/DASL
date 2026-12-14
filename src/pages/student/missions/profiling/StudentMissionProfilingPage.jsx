@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import ReviewTriggerButton from '../../../../components/review/ReviewTriggerButton';
 import { getAnalysisReviewTarget, isAnalysisReviewTarget } from './missionReviewScope';
 import { hasPendingQualityDraft } from './missionReviewState';
@@ -121,7 +122,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
     setBusy(true);
     try {
       const computed = runMissionProfiling(dataset, columns, checks, source.table);
-      saveRun(storageKey, { ...computed, id: crypto.randomUUID() });
+      saveRun(storageKey, { ...computed, id: uuidv4() });
       setView(checks.length === 1 && checks.includes('distribution') ? 'distribution' : 'result');
       toast.success('프로파일링이 완료되었습니다.');
     } catch (error) {

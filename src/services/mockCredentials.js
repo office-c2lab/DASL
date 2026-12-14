@@ -1,13 +1,15 @@
+import { subtle } from './cryptoCompat.js';
+import { v4 as uuidv4 } from "uuid";
 const encoder = new TextEncoder();
 const hex = bytes =>
   [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 
 async function derive(password, salt, iterations) {
-  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, [
+  const key = await subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, [
     'deriveBits',
   ]);
   return hex(
-    await crypto.subtle.deriveBits(
+    await subtle.deriveBits(
       { name: 'PBKDF2', hash: 'SHA-256', salt: encoder.encode(salt), iterations },
       key,
       256
@@ -18,7 +20,7 @@ async function derive(password, salt, iterations) {
 export async function createMockCredential(password) {
   if (typeof password !== 'string' || !password.trim())
     throw new Error('비밀번호를 입력해 주세요.');
-  const salt = crypto.randomUUID();
+  const salt = uuidv4();
   return {
     algorithm: 'PBKDF2',
     iterations: 100000,

@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import {
   analysisWorkspaceMatchesRun,
   createAnalysisSourceSnapshot,
@@ -172,7 +173,7 @@ function AnalysisWorkspace({ mission }) {
   function execute() {
     if (readOnly || !selected || busy) return;
     const record = {
-      id: crypto.randomUUID(),
+      id: uuidv4(),
       savedAt: new Date().toISOString(),
       targetId: selected.id,
       targetName: selected.name,

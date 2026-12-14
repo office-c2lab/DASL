@@ -1,10 +1,11 @@
+import { v4 as uuidv4 } from "uuid";
 export function replaceDatasetFile(
   dataset,
   fileData,
   {
     actor,
     expectedCurrentVersionId,
-    id = crypto.randomUUID(),
+    id = uuidv4(),
     createdAt = new Date().toISOString(),
   } = {}
 ) {

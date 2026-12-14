@@ -30,6 +30,7 @@ import MissionAssignmentPage from '../pages/professor/students/assignments/Missi
 import PracticeProgressPage from '../pages/professor/students/progress/PracticeProgressPage';
 import PracticeInspectionPage from '../pages/professor/students/progress/PracticeInspectionPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
+import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
 import StudentMissionsPage from '../pages/student/missions/list/StudentMissionsPage';
 import StudentResultsPage from '../pages/student/results/StudentResultsPage';
 import StudentFeedbackPage from '../pages/student/feedback/StudentFeedbackPage';
@@ -57,6 +58,7 @@ const managementPages = {
   '/professor/students/assignments': <MissionManagementPage key="assignments" assignmentMode />,
   '/professor/students/progress': <PracticeProgressPage />,
   '/admin/system/logs': <SystemLogPage />,
+  '/admin/system/backup': <BackupManagementPage />,
 };
 
 function createRoleRoutes(role, LoginPage) {

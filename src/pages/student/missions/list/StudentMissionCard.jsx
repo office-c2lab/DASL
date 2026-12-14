@@ -1,7 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
-import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
+import {
+  primaryButtonClass,
+  deepPrimaryButtonClass,
+} from '../../../../components/buttons/buttonStyles';
 import { missionStatuses } from '../shared/studentMissionData';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
 
@@ -78,7 +81,7 @@ export default function StudentMissionCard({ mission, resultView = false }) {
               toast.info(status.preparationMessage);
             }
           }}
-          className={`${primaryButtonClass} mt-2 w-full gap-2`}
+          className={`${inProgress && !resultView ? deepPrimaryButtonClass : primaryButtonClass} mt-2 w-full gap-2`}
         >
           {action}
         </button>

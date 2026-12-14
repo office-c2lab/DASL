@@ -16,7 +16,7 @@ export default function PageActionBar({
         className="fixed right-[var(--modal-scrollbar-width,0px)] bottom-0 left-(--dasl-sidebar-width) z-20 border-t border-border bg-surface"
       >
         <div
-          className={`mx-auto flex w-full items-center justify-end gap-2 px-4 py-3 sm:px-12 ${wide ? 'max-w-none' : 'max-w-6xl'}`}
+          className={`mx-auto flex w-full items-center justify-between gap-2 px-4 py-3 sm:px-12 ${wide ? 'max-w-none' : 'max-w-6xl'}`}
         >
           {children}
         </div>

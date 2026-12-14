@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { getDatasetPurpose } from '../../admin/datasets/datasetPurpose';
 import { getDatasetListPath } from '../../../routes/datasetNavigation';
 
 export default function MissionDetailDatasets({ datasets, label }) {
@@ -30,7 +29,7 @@ export default function MissionDetailDatasets({ datasets, label }) {
                       item.dataset.name
                     ) : (
                       <Link
-                        to={`${getDatasetListPath('professor', getDatasetPurpose(item.dataset))}/${encodeURIComponent(item.id)}`}
+                        to={`${getDatasetListPath('professor')}/${encodeURIComponent(item.id)}`}
                         className="hover:text-primary"
                       >
                         {item.dataset.name}

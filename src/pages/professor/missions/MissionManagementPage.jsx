@@ -234,7 +234,7 @@ export default function MissionManagementPage({ assignmentMode = false }) {
                     <td className="px-5 py-3">
                       {Array.isArray(mission.datasetIds) ? (
                         <div className="space-y-1 text-xs">
-                          <p>실습용 {mission.datasetIds.length}개</p>
+                          <p>데이터셋 {mission.datasetIds.length}개</p>
                         </div>
                       ) : (
                         `${mission.datasetCount}개`

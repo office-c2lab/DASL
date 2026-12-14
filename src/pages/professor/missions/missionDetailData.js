@@ -13,17 +13,14 @@ export function getProfessorMissionDetail(missions, missionId, datasets, actor) 
     ...(mission.overview ?? (example ? getMissionOverview(example) : {})),
     deliverables: missionDeliverables,
   };
-  const assigned = (
-    Array.isArray(mission.datasetIds)
-      ? mission.datasetIds.map(id => ({ id, dataset: datasets.find(dataset => dataset.id === id) }))
-      : getMissionDatasets(mission.id, datasets).map(dataset => ({ id: dataset.id, dataset }))
-  ).map(item => ({ ...item, purpose: 'practice' }));
-  const resolved = assigned.map(({ id, dataset, purpose }) => {
-    if (!canViewDataset(dataset, actor)) return { id, purpose, unavailable: true };
+  const assigned = Array.isArray(mission.datasetIds)
+    ? mission.datasetIds.map(id => ({ id, dataset: datasets.find(dataset => dataset.id === id) }))
+    : getMissionDatasets(mission.id, datasets).map(dataset => ({ id: dataset.id, dataset }));
+  const resolved = assigned.map(({ id, dataset }) => {
+    if (!canViewDataset(dataset, actor)) return { id, unavailable: true };
     const versionId = mission.datasetVersions?.[id] ?? dataset.currentVersionId;
     return {
       id,
-      purpose,
       dataset,
       version: dataset.versions.find(version => version.id === versionId),
     };

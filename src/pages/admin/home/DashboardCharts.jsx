@@ -3,9 +3,6 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -41,32 +38,19 @@ function ChartTooltip({ active, payload, label }) {
 
 export function AccessChart({ data }) {
   const id = useId().replaceAll(':', '');
-  const latest = data.at(-1);
   return (
     <div className="min-w-0" role="img" aria-label="학생과 교수자의 일별 접속 현황">
-      <div className="mb-5 flex items-center gap-4 sm:gap-6">
+      <ul aria-label="접속 현황 범례" className="mb-5 flex items-center gap-4 text-xs text-muted">
         {[
-          { label: '학생', value: latest?.students ?? 0, color: 'bg-primary' },
-          { label: '교수자', value: latest?.professors ?? 0, color: 'bg-disabled' },
+          { label: '학생', color: 'bg-primary' },
+          { label: '교수자', color: 'bg-disabled' },
         ].map(item => (
-          <div key={item.label} className="flex shrink-0 items-center gap-2">
-            <p className="flex items-center gap-1.5 text-xs text-muted">
-              <span className={`size-2 rounded-full ${item.color}`} aria-hidden="true" />
-              {item.label}
-            </p>
-            <p className="text-lg font-semibold tracking-tight tabular-nums">
-              {item.value}
-              <span className="ml-1 text-xs font-normal text-muted">명</span>
-            </p>
-          </div>
+          <li key={item.label} className="flex items-center gap-1.5">
+            <span className={`size-2 rounded-full ${item.color}`} aria-hidden="true" />
+            {item.label}
+          </li>
         ))}
-        <p
-          className="ml-auto min-w-0 truncate text-xs text-muted"
-          title={`최근일 접속자 · ${latest?.date}`}
-        >
-          최근일 접속자 · {latest?.date}
-        </p>
-      </div>
+      </ul>
       <div className="h-64 min-w-0">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <AreaChart
@@ -143,56 +127,6 @@ export function AccessChart({ data }) {
             />
           </AreaChart>
         </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-export function SectorChart({ data, total }) {
-  const sectors = total
-    ? data
-    : [{ name: '등록된 데이터셋 없음', value: 1, color: 'var(--color-border)' }];
-  return (
-    <div
-      className="relative mx-auto h-56 w-full max-w-64"
-      role="img"
-      aria-label={`전체 데이터셋 ${total}개, ${data.map(item => `${item.name} ${item.value}개`).join(', ')}`}
-    >
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <PieChart accessibilityLayer>
-          <Pie
-            data={sectors}
-            dataKey="value"
-            nameKey="name"
-            innerRadius="72%"
-            outerRadius="94%"
-            startAngle={90}
-            endAngle={-270}
-            paddingAngle={total ? 4 : 0}
-            cornerRadius={5}
-            stroke="none"
-            isAnimationActive={false}
-          >
-            {sectors.map(item => (
-              <Cell key={item.name} fill={item.color} />
-            ))}
-          </Pie>
-          {total > 0 && (
-            <Tooltip
-              content={<ChartTooltip />}
-              wrapperStyle={{ zIndex: 10 }}
-              isAnimationActive={false}
-            />
-          )}
-        </PieChart>
-      </ResponsiveContainer>
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <p className="text-xs text-muted">전체 데이터셋</p>
-        <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums">
-          {total.toLocaleString('ko-KR')}
-          <span className="ml-1 text-sm font-normal text-muted">개</span>
-        </p>
-        <p className="mt-2 text-xs text-disabled">{data.length}개 분야</p>
       </div>
     </div>
   );

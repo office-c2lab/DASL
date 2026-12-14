@@ -5,11 +5,10 @@ import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import { getDatasetListPath } from '../../../routes/datasetNavigation';
 import { canManageDataset, canViewDataset } from './datasetAccess';
-import { datasetPurposes, getDatasetPurpose } from './datasetPurpose';
 import DatasetForm from './DatasetForm';
 
-export default function DatasetEditPage({ purpose }) {
-  const { actor, listPath } = useDatasetAccess(purpose);
+export default function DatasetEditPage() {
+  const { actor, listPath } = useDatasetAccess();
   const { datasetId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -17,7 +16,7 @@ export default function DatasetEditPage({ purpose }) {
   const updateDataset = useDatasetsStore(state => state.updateDataset);
   const listState = { datasetListState: location.state?.datasetListState };
   const detailPath = dataset
-    ? `${getDatasetListPath(actor.role, getDatasetPurpose(dataset))}/${encodeURIComponent(dataset.id)}`
+    ? `${getDatasetListPath(actor.role)}/${encodeURIComponent(dataset.id)}`
     : listPath;
 
   if (!canManageDataset(dataset, actor))
@@ -39,13 +38,12 @@ export default function DatasetEditPage({ purpose }) {
 
   function returnToDetail(saved = dataset) {
     navigate(
-      `${getDatasetListPath(actor.role, getDatasetPurpose(saved))}/${encodeURIComponent(saved.id)}${location.search}`,
+      `${getDatasetListPath(actor.role)}/${encodeURIComponent(saved.id)}${location.search}`,
       {
         replace: true,
         state: {
           datasetListState: {
             ...location.state?.datasetListState,
-            purpose: getDatasetPurpose(saved),
           },
         },
       }
@@ -65,7 +63,7 @@ export default function DatasetEditPage({ purpose }) {
         </Link>
         <div className="min-w-0 flex-1">
           <h1 id="dataset-edit-title" className="pt-1 text-xl font-semibold text-text">
-            {datasetPurposes[getDatasetPurpose(dataset)]} 수정
+            데이터셋 수정
           </h1>
           <p className="mt-2 break-words text-sm leading-6 text-muted">
             {dataset.name}의 기본 정보와 활용 범위를 수정합니다.

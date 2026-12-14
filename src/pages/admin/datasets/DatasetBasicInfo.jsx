@@ -11,7 +11,6 @@ import {
 import { toast } from 'sonner';
 import DatasetFormSection from './components/DatasetFormSection';
 import { formatDatasetDate, formatFileSize } from './datasetData';
-import { datasetPurposes, getDatasetPurpose } from './datasetPurpose';
 import { datasetSecurityLabel, normalizeDatasetSecurity } from './datasetSecurity';
 import { readMockArtifact } from '../../../services/mockBackupDatabase';
 
@@ -80,7 +79,6 @@ export default function DatasetBasicInfo({ dataset, current }) {
         <InfoRows
           rows={[
             ['데이터셋 이름', dataset.name],
-            ['데이터셋 용도', datasetPurposes[getDatasetPurpose(dataset)]],
             ['소유 범위', dataset.scope === 'public' ? '공용' : '교수자 소유'],
             ['분야', dataset.category],
             ['데이터 유형', dataset.type],

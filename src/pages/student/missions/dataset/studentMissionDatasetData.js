@@ -12,14 +12,7 @@ const missionDatasetIds = {
 
 export function getMissionDatasets(missionId, registeredDatasets) {
   return (missionDatasetIds[missionId] ?? [])
-    .map(id =>
-      registeredDatasets.find(
-        dataset =>
-          dataset.id === id &&
-          dataset.active &&
-          (!dataset.purpose || dataset.purpose === 'practice')
-      )
-    )
+    .map(id => registeredDatasets.find(dataset => dataset.id === id && dataset.active))
     .filter(Boolean);
 }
 

@@ -42,7 +42,7 @@ import RequireLogin from './RequireLogin';
 import RequireRole from './RequireRole';
 import RoleHomeRedirect from './RoleHomeRedirect';
 import { getRoleHomePath, rolePages } from './navigation';
-import { datasetPurposeKeys } from './datasetNavigation';
+import { getDatasetListPath } from './datasetNavigation';
 import DatasetListRedirect from './DatasetListRedirect';
 import { professorPracticeListPath } from './professorPracticeNavigation';
 
@@ -53,19 +53,11 @@ const managementPages = {
   '/admin/users/students': <StudentManagementPage />,
   '/professor/users/students': <StudentManagementPage />,
   '/admin/users/professors': <ProfessorManagementPage />,
-  ...Object.fromEntries(
-    datasetPurposeKeys.flatMap(purpose => [
-      [`/admin/datasets/${purpose}`, <DatasetManagementPage key={purpose} purpose={purpose} />],
-      [
-        `/professor/datasets/${purpose}`,
-        <ProfessorDatasetManagementPage key={purpose} purpose={purpose} />,
-      ],
-    ])
-  ),
+  '/admin/datasets': <DatasetManagementPage />,
+  '/professor/datasets': <ProfessorDatasetManagementPage />,
   '/professor/missions': <MissionManagementPage key="management" />,
   '/professor/students/assignments': <MissionManagementPage key="assignments" assignmentMode />,
   '/professor/students/progress': <PracticeProgressPage />,
-  '/admin/students/progress': <PracticeProgressPage />,
   '/admin/system/backup': <BackupManagementPage />,
   '/admin/system/data-security-policy': <DataSecurityPolicyPage />,
   '/admin/system/logs': <SystemLogPage />,
@@ -134,33 +126,24 @@ function createRoleRoutes(role, LoginPage) {
             : []),
           ...(['admin', 'professor'].includes(role)
             ? [
-                {
-                  path: 'students/progress/:studentId/:missionId',
-                  element: <PracticeInspectionPage />,
-                },
-                { path: 'datasets', element: <DatasetListRedirect role={role} /> },
                 { path: 'datasets/new', element: <DatasetRegistrationPage /> },
-                ...datasetPurposeKeys.flatMap(purpose => [
-                  {
-                    path: `datasets/${purpose}/new`,
-                    element: <DatasetRegistrationPage key={purpose} purpose={purpose} />,
-                  },
-                  {
-                    path: `datasets/${purpose}/:datasetId/edit`,
-                    element: <DatasetEditPage key={purpose} purpose={purpose} />,
-                  },
-                  {
-                    path: `datasets/${purpose}/:datasetId`,
-                    element:
-                      role === 'professor' ? (
-                        <ProfessorDatasetDetailPage key={purpose} purpose={purpose} />
-                      ) : (
-                        <DatasetDetailPage key={purpose} purpose={purpose} />
-                      ),
-                  },
-                ]),
+                { path: 'datasets/practice', element: <DatasetListRedirect role={role} /> },
+                {
+                  path: 'datasets/practice/new',
+                  element: <Navigate to={`${getDatasetListPath(role)}/new`} replace />,
+                },
+                { path: 'datasets/practice/:datasetId/edit', element: <DatasetEditPage /> },
+                {
+                  path: 'datasets/practice/:datasetId',
+                  element:
+                    role === 'professor' ? <ProfessorDatasetDetailPage /> : <DatasetDetailPage />,
+                },
                 ...(role === 'professor'
                   ? [
+                      {
+                        path: 'students/progress/:studentId/:missionId',
+                        element: <PracticeInspectionPage />,
+                      },
                       {
                         path: 'feedback',
                         element: <Navigate to={professorPracticeListPath} replace />,

@@ -7,6 +7,7 @@ import {
 } from '../mocks/mockData';
 import { mergePracticeWorkMocks, practiceWorkSeed } from '../mocks/practiceWorkMockData';
 import { removeLinkageDomainData } from './practiceFlowMigration';
+import { removeDatasetPurposes } from './datasetCatalogMigration';
 import {
   mergeProfessorStudentMocks,
   professorStudentsSeed,
@@ -225,7 +226,7 @@ function seedDomain() {
     version: 1,
     revision: crypto.randomUUID(),
     seededCatalogs: [professorStudentsSeed, professorPracticeSeed],
-    data: removeLinkageDomainData(result),
+    data: removeDatasetPurposes(removeLinkageDomainData(result)),
   };
 }
 
@@ -237,7 +238,7 @@ export function getMockDomain() {
     localStorage.setItem(mockDomainKey, JSON.stringify(cached));
   }
   if (!isRestoreMaintenance(useRestoreSystemStore.getState().operation)) {
-    const migratedData = removeLinkageDomainData(cached.data);
+    const migratedData = removeDatasetPurposes(removeLinkageDomainData(cached.data));
     const migrated = migratedData === cached.data ? cached : { ...cached, data: migratedData };
     const upgraded = mergePracticeWorkMocks(
       mergeProfessorPracticeMocks(
@@ -269,7 +270,7 @@ export function replaceMockDomain(data, { internal = false } = {}) {
     version: 1,
     revision: crypto.randomUUID(),
     seededCatalogs: [professorStudentsSeed, professorPracticeSeed, practiceWorkSeed],
-    data: removeLinkageDomainData(structuredClone(data)),
+    data: removeDatasetPurposes(removeLinkageDomainData(structuredClone(data))),
   };
   localStorage.setItem(mockDomainKey, JSON.stringify(envelope));
   cached = envelope;

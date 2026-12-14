@@ -36,7 +36,7 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
   const errorRef = useRef(null);
   const submittingRef = useRef(false);
   const actor = { role, account };
-  const practiceDatasets = getMissionFormDatasets(datasets, actor, 'practice', context);
+  const practiceDatasets = getMissionFormDatasets(datasets, actor, context);
   function change(key, value) {
     setDraft(previous => ({ ...previous, [key]: value }));
     setErrors([]);
@@ -185,13 +185,13 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
           <MissionFormSection title="데이터셋">
             <div className="space-y-3">
               <h3 className="text-sm font-medium text-text">
-                실습용 데이터셋{' '}
+                데이터셋{' '}
                 <span className="text-primary" aria-hidden="true">
                   *
                 </span>
               </h3>
               <MissionDatasetPicker
-                label="실습용 데이터셋"
+                label="데이터셋"
                 datasets={practiceDatasets}
                 selectedIds={draft.datasetIds}
                 onChange={value => change('datasetIds', value)}

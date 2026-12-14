@@ -18,19 +18,29 @@ export function createAccessHistory(days = 7, accounts = {}, now = new Date()) {
   });
 }
 
-const sectorColors = ['primary', 'light-blue', 'deep-blue', 'disabled', 'muted', 'border'];
-
-export function datasetSectors(datasets) {
-  const counts = new Map();
+export function getAdminDashboardData(datasets, users, missionCatalog) {
+  const missions = new Map();
   for (const dataset of datasets) {
-    const category = dataset.category || '기타';
-    counts.set(category, (counts.get(category) ?? 0) + 1);
+    for (const mission of dataset.missions ?? []) missions.set(mission.id, mission);
   }
-  return [...counts]
-    .sort((a, b) => b[1] - a[1])
-    .map(([name, value], index) => ({
-      name,
-      value,
-      color: `var(--color-${sectorColors[index % sectorColors.length]})`,
-    }));
+  for (const mission of missionCatalog) missions.set(mission.id, mission);
+  const activeUsers = users.filter(user => user.status === 'active').length;
+  const activeDatasets = datasets.filter(dataset => dataset.active).length;
+  const assignedDatasetIds = new Set(missionCatalog.flatMap(mission => mission.datasetIds ?? []));
+  return {
+    accountCount: users.length,
+    activeAccountCount: activeUsers,
+    inactiveAccountCount: users.length - activeUsers,
+    activeAccountRate: users.length ? Math.round((activeUsers / users.length) * 1000) / 10 : 0,
+    datasetCount: datasets.length,
+    activeDatasetCount: activeDatasets,
+    inactiveDatasetCount: datasets.length - activeDatasets,
+    usedDatasetCount: datasets.filter(
+      dataset => dataset.missions?.length || assignedDatasetIds.has(dataset.id)
+    ).length,
+    missionCount: missions.size,
+    operatingMissionCount: [...missions.values()].filter(mission =>
+      mission.visibility ? mission.visibility === 'public' : mission.status === 'active'
+    ).length,
+  };
 }

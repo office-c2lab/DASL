@@ -156,7 +156,7 @@ test('changing assignments updates dataset relations and pins only new assignmen
   const saved = updateProfessorMission(source, 'mission', draft, actor, 'updated');
   assert.equal(saved.datasets[0].missions.length, 0);
   assert.equal(saved.datasets[2].missions[0].id, 'mission');
-  assert.equal(saved.datasets[2].missions[0].purpose, 'practice');
+  assert.equal(saved.datasets[2].missions[0].purpose, undefined);
   assert.deepEqual(saved.datasets[1].missions, []);
   assert.deepEqual(saved.professorMissions[0].datasetVersions, { new: 'v2' });
   assert.equal(saved.professorMissions[0].datasetCount, 1);
@@ -170,7 +170,7 @@ test('existing inactive or unavailable assignments remain selected while new ina
   const existing = detail(source);
   const draft = createMissionDraft(existing);
   assert.ok(
-    getMissionFormDatasets(source.datasets, actor, 'practice', existing).some(
+    getMissionFormDatasets(source.datasets, actor, existing).some(
       dataset => dataset.id === 'practice'
     )
   );
@@ -233,6 +233,6 @@ test('editing example missions preserves only the assigned practice dataset vers
     actor
   );
   assert.equal(resolved.datasets.length, 1);
-  assert.equal(resolved.datasets[0].purpose, 'practice');
+  assert.equal(resolved.datasets[0].purpose, undefined);
   assert.equal(resolved.datasets[0].version.id, existing.datasets[0].version.id);
 });

@@ -19,7 +19,6 @@ import { formatFileSize } from './datasetData';
 import DatasetBasicInfo from './DatasetBasicInfo';
 import DatasetPreview from './DatasetPreview';
 import DatasetMissions from './DatasetMissions';
-import { getDatasetPurpose } from './datasetPurpose';
 import { getDatasetListPath } from '../../../routes/datasetNavigation';
 
 const tabs = [
@@ -29,8 +28,8 @@ const tabs = [
   { key: 'missions', label: '사용 미션' },
 ];
 
-export default function DatasetDetailPage({ purpose }) {
-  const { actor, listPath } = useDatasetAccess(purpose);
+export default function DatasetDetailPage() {
+  const { actor, listPath } = useDatasetAccess();
   const { datasetId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -50,15 +49,14 @@ export default function DatasetDetailPage({ purpose }) {
         </Link>
       </section>
     );
-  const actualPurpose = getDatasetPurpose(dataset);
-  const canonicalPath = `${getDatasetListPath(actor.role, actualPurpose)}/${encodeURIComponent(dataset.id)}`;
+  const canonicalPath = `${getDatasetListPath(actor.role)}/${encodeURIComponent(dataset.id)}`;
   if (location.pathname !== canonicalPath)
     return (
       <Navigate
         to={`${canonicalPath}${location.search}`}
         replace
         state={{
-          datasetListState: { ...location.state?.datasetListState, purpose: actualPurpose },
+          datasetListState: location.state?.datasetListState,
         }}
       />
     );

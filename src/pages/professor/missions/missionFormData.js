@@ -14,11 +14,7 @@ export function createMissionDraft(detail) {
     department: mission ? (overview.department ?? '') : '',
     role: mission ? (overview.role ?? '') : '',
     visibility: mission?.visibility === 'public' ? 'public' : 'private',
-    datasetIds: [
-      ...(mission?.datasetIds ??
-        detail?.datasets.filter(item => item.purpose === 'practice').map(item => item.id) ??
-        []),
-    ],
+    datasetIds: [...(mission?.datasetIds ?? detail?.datasets.map(item => item.id) ?? [])],
     goals:
       overview.goals?.length && mission
         ? overview.goals.map(value => row({ value }))
@@ -29,13 +25,13 @@ export function createMissionDraft(detail) {
   };
 }
 
-export function getMissionFormDatasets(datasets, actor, purpose, detail) {
-  const available = getMissionRegistrationDatasets(datasets, actor, purpose);
+export function getMissionFormDatasets(datasets, actor, detail) {
+  const available = getMissionRegistrationDatasets(datasets, actor);
   const ids = new Set(available.map(dataset => dataset.id));
   return [
     ...available,
     ...(detail?.datasets ?? [])
-      .filter(item => item.purpose === purpose && item.dataset && !ids.has(item.id))
+      .filter(item => item.dataset && !ids.has(item.id))
       .map(item => item.dataset),
   ];
 }

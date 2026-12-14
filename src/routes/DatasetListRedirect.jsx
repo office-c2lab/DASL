@@ -4,10 +4,6 @@ import { getDatasetListPath } from './datasetNavigation';
 export default function DatasetListRedirect({ role }) {
   const location = useLocation();
   return (
-    <Navigate
-      to={getDatasetListPath(role, location.state?.datasetListState?.purpose)}
-      state={location.state}
-      replace
-    />
+    <Navigate to={`${getDatasetListPath(role)}${location.search}`} state={location.state} replace />
   );
 }

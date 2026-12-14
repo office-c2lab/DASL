@@ -7,13 +7,7 @@ import StatusToggle from '../../../components/forms/StatusToggle';
 import PageActionBar from '../../../layout/PageActionBar';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import { useAuthStore } from '../../../stores/useAuthStore';
-import {
-  datasetCategories,
-  datasetTypes,
-  getDatasetScope,
-  makeVersion,
-  formatFileSize,
-} from './datasetData';
+import { datasetCategories, datasetTypes, getDatasetScope, makeVersion } from './datasetData';
 import DatasetFileUpload from './components/DatasetFileUpload';
 import DatasetInstitutionField from './components/DatasetInstitutionField';
 import { useDatasetsStore } from '../../../stores/useDatasetsStore';
@@ -22,20 +16,13 @@ import { canViewDataset } from './datasetAccess';
 import { getDatasetInstitutions } from './datasetInstitutions';
 import DatasetSecurityFields from './components/DatasetSecurityFields';
 import { normalizeDatasetSecurity } from './datasetSecurity';
-import { getDatasetPurpose } from './datasetPurpose';
 
 const inputClass =
   'h-12 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary';
 const primaryButton =
   'inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:opacity-60';
 
-export default function DatasetForm({
-  dataset,
-  onSave,
-  onClose,
-  onSuccess = onClose,
-  initialPurpose = 'practice',
-}) {
+export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onClose }) {
   const formId = useId();
   const { actor } = useDatasetAccess();
   const datasets = useDatasetsStore(state => state.datasets);
@@ -44,7 +31,6 @@ export default function DatasetForm({
   const account = useAuthStore(state => state.profile.username || state.name);
   const [category, setCategory] = useState(dataset?.category ?? '');
   const [type, setType] = useState(dataset?.type ?? '');
-  const purpose = dataset ? getDatasetPurpose(dataset) : initialPurpose;
   const [active, setActive] = useState(dataset?.active ?? true);
   const [security, setSecurity] = useState(() => normalizeDatasetSecurity(dataset));
   const [busy, setBusy] = useState(false);
@@ -97,7 +83,6 @@ export default function DatasetForm({
         description: String(values.get('description')).trim(),
         category,
         type,
-        purpose,
         active: dataset ? active : true,
         scope: dataset?.scope ?? getDatasetScope(role),
         ownerRole: dataset?.ownerRole ?? role,
@@ -260,24 +245,6 @@ export default function DatasetForm({
                       </p>
                     </div>
                   </div>
-                  <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                    {[
-                      ['파일 크기', formatFileSize(dataset.fileSize ?? currentVersion?.fileSize)],
-                      [
-                        '전체 행',
-                        (dataset.rowCount ?? currentVersion?.rowCount)?.toLocaleString('ko-KR') ??
-                          '미등록',
-                      ],
-                      ['전체 컬럼', dataset.columnCount ?? currentVersion?.columnCount ?? '미등록'],
-                    ].map(([label, value]) => (
-                      <div key={label} className="min-w-0 border-l border-border pl-4">
-                        <dt className="text-xs text-muted">{label}</dt>
-                        <dd className="mt-1.5 break-words text-sm font-semibold text-text">
-                          {value}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
                   <DatasetFileUpload
                     label="변경할 데이터 파일"
                     value={fileData}

@@ -143,7 +143,7 @@ test('copied practice assignments survive source deletion and another copy', () 
     copyFrom: 'copy',
   });
   assert.deepEqual(again.professorMissions[0].datasetVersions, { practice: 'v1' });
-  assert.ok(resolved.datasets.every(item => item.purpose === 'practice' && !item.reference));
+  assert.ok(resolved.datasets.every(item => item.purpose === undefined && !item.reference));
 });
 
 test('deleting a mission removes only its catalog and dataset relations', () => {

@@ -45,7 +45,6 @@ export const roleNavigation = {
       children: [
         { to: '/admin/users/students', label: '학생 관리' },
         { to: '/admin/users/professors', label: '교수자 관리' },
-        { to: '/admin/students/progress', label: '실습 현황', end: false },
       ],
     },
     { to: getDatasetListPath('admin'), label: '데이터셋 관리', icon: Database, end: false },

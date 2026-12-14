@@ -51,9 +51,8 @@ const datasets = [
   { id: 'inactive', scope: 'public', active: false, versions: [version], currentVersionId: 'v3' },
   { id: 'no-version', scope: 'public', active: true, versions: [] },
   {
-    id: 'linkage',
-    name: '연계 자료',
-    purpose: 'linkage',
+    id: 'additional',
+    name: '추가 자료',
     scope: 'public',
     active: true,
     versions: [version],
@@ -84,7 +83,7 @@ const identity = { id: 'new-mission', createdAt: '2026-12-10T00:00:00Z' };
 test('mission dataset selection permits active public and own datasets with a current version', () => {
   assert.deepEqual(
     getMissionRegistrationDatasets(datasets, actor).map(dataset => dataset.id),
-    ['public', 'mine']
+    ['public', 'mine', 'additional']
   );
 });
 
@@ -117,7 +116,7 @@ test('mission registration stores the student overview fields and pins unique da
   assert.deepEqual(datasets[0].missions, []);
 });
 
-test('registration ignores obsolete linkage assignments and stores only practice dataset relations', () => {
+test('registration ignores obsolete linkage assignments and stores only selected dataset relations', () => {
   const result = registerProfessorMission(
     { datasets, professorMissions: [] },
     draft({ datasetIds: ['public'], linkageDatasetIds: ['linkage'] }),
@@ -128,11 +127,11 @@ test('registration ignores obsolete linkage assignments and stores only practice
   assert.equal(mission.linkageDatasetIds, undefined);
   assert.equal(mission.datasetCount, 1);
   assert.deepEqual(mission.datasetVersions, { public: 'v3' });
-  assert.deepEqual(result.datasets.find(dataset => dataset.id === 'linkage').missions, []);
+  assert.deepEqual(result.datasets.find(dataset => dataset.id === 'additional').missions, []);
 });
 
-test('a mission requires practice data and rejects inaccessible or retired datasets', () => {
-  for (const datasetIds of [[], ['other'], ['inactive'], ['deleted'], ['linkage']])
+test('a mission requires datasets and rejects inaccessible or missing datasets', () => {
+  for (const datasetIds of [[], ['other'], ['inactive'], ['deleted']])
     assert.throws(() =>
       registerProfessorMission({ datasets }, draft({ datasetIds }), actor, identity)
     );
@@ -225,13 +224,6 @@ test('registered missions and visibility counts remain isolated by owner', () =>
   assert.throws(
     () => setProfessorMissionVisibility(missions, identity.id, true, { ...actor, role: 'student' }),
     /본인 미션/
-  );
-});
-
-test('retired dataset purposes cannot be selected for mission registration', () => {
-  assert.deepEqual(getMissionRegistrationDatasets(datasets, actor, 'linkage'), []);
-  assert.throws(() =>
-    registerProfessorMission({ datasets }, draft({ datasetIds: ['linkage'] }), actor, identity)
   );
 });
 

@@ -12,10 +12,9 @@ import { datasetCategories, datasetTypes, filterDatasets, formatDatasetDate } fr
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
 import { canManageDataset, canViewDataset, ownsDataset } from './datasetAccess';
 import { getDatasetInstitutions } from './datasetInstitutions';
-import { datasetPurposes, getDatasetPurpose } from './datasetPurpose';
 
-export default function DatasetManagementPage({ purpose = 'practice' }) {
-  const { actor, listPath, isProfessor } = useDatasetAccess(purpose);
+export default function DatasetManagementPage() {
+  const { actor, listPath, isProfessor } = useDatasetAccess();
   const location = useLocation();
   const navigate = useNavigate();
   const restored = location.state?.datasetListState;
@@ -33,7 +32,7 @@ export default function DatasetManagementPage({ purpose = 'practice' }) {
   const [query, setQuery] = useState(restored?.query ?? '');
   const [page, setPage] = useState(restored?.page ?? 1);
   const [scope, setScope] = useState(restored?.scope ?? 'all');
-  const listState = { datasetListState: { filters, searchInput, query, page, scope, purpose } };
+  const listState = { datasetListState: { filters, searchInput, query, page, scope } };
   function rememberList() {
     navigate(location.pathname, { replace: true, state: listState });
   }
@@ -41,9 +40,7 @@ export default function DatasetManagementPage({ purpose = 'practice' }) {
     rememberList();
     navigate(`${listPath}/${encodeURIComponent(dataset.id)}`, { state: listState });
   }
-  const accessibleDatasets = datasets.filter(
-    dataset => canViewDataset(dataset, actor) && getDatasetPurpose(dataset) === purpose
-  );
+  const accessibleDatasets = datasets.filter(dataset => canViewDataset(dataset, actor));
   const institutions = getDatasetInstitutions(accessibleDatasets);
   const visibleDatasets = accessibleDatasets.filter(
     dataset =>
@@ -54,7 +51,6 @@ export default function DatasetManagementPage({ purpose = 'practice' }) {
   const filtered = filterDatasets(visibleDatasets, {
     ...filters,
     query,
-    purpose,
   });
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
   const currentPage = Math.min(page, totalPages);
@@ -74,7 +70,7 @@ export default function DatasetManagementPage({ purpose = 'practice' }) {
   }
 
   return (
-    <section aria-label={datasetPurposes[purpose]} className="space-y-6">
+    <section aria-label="데이터셋 관리" className="space-y-6">
       <ListFilterBar
         categories={
           isProfessor

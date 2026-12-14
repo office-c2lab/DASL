@@ -74,10 +74,10 @@ test('mission detail does not expose inaccessible datasets or silently replace a
     ownerAccount: 'professor02',
   };
   assert.deepEqual(getProfessorMissionDetail([mission], mission.id, [restricted], actor).datasets, [
-    { id: dataset.id, purpose: 'practice', unavailable: true },
+    { id: dataset.id, unavailable: true },
   ]);
   assert.deepEqual(getProfessorMissionDetail([mission], mission.id, [], actor).datasets, [
-    { id: dataset.id, purpose: 'practice', unavailable: true },
+    { id: dataset.id, unavailable: true },
   ]);
   const newerOnly = { ...dataset, versions: [dataset.versions[1]] };
   assert.equal(
@@ -103,8 +103,8 @@ test('existing example missions resolve their student overview and prepared data
     detail.datasets.some(item => item.reference),
     false
   );
-  assert.equal(detail.datasets[0].purpose, 'practice');
-  assert.ok(detail.datasets.every(item => item.purpose === 'practice'));
+  assert.equal(detail.datasets[0].purpose, undefined);
+  assert.ok(detail.datasets.every(item => item.purpose === undefined));
 });
 
 test('old linkage assignments are excluded from mission detail', () => {
@@ -112,5 +112,5 @@ test('old linkage assignments are excluded from mission detail', () => {
   const legacy = { ...mission, linkageDatasetIds: ['linkage'] };
   const detail = getProfessorMissionDetail([legacy], mission.id, [dataset, retired], actor);
   assert.equal(detail.datasets.length, 1);
-  assert.equal(detail.datasets[0].purpose, 'practice');
+  assert.equal(detail.datasets[0].purpose, undefined);
 });

@@ -4,12 +4,10 @@ import useDatasetAccess from '../../../hooks/useDatasetAccess';
 import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import DatasetForm from './DatasetForm';
 import { getDatasetListPath } from '../../../routes/datasetNavigation';
-import { datasetPurposes } from './datasetPurpose';
 
-export default function DatasetRegistrationPage({ purpose }) {
+export default function DatasetRegistrationPage() {
   const location = useLocation();
-  const selectedPurpose = purpose ?? location.state?.datasetListState?.purpose ?? 'practice';
-  const { actor, listPath, isProfessor } = useDatasetAccess(selectedPurpose);
+  const { actor, listPath, isProfessor } = useDatasetAccess();
   const navigate = useNavigate();
   const addDataset = useDatasetsStore(state => state.addDataset);
   const listState = { datasetListState: location.state?.datasetListState };
@@ -27,7 +25,7 @@ export default function DatasetRegistrationPage({ purpose }) {
         </Link>
         <div className="min-w-0 flex-1">
           <h1 id="dataset-registration-title" className="pt-1 text-xl font-semibold text-text">
-            {datasetPurposes.practice} 등록
+            데이터셋 등록
           </h1>
           <p className="mt-2 text-sm leading-6 text-muted">
             {isProfessor
@@ -43,14 +41,13 @@ export default function DatasetRegistrationPage({ purpose }) {
         </p>
       </header>
       <DatasetForm
-        initialPurpose="practice"
         onSave={addDataset}
         onClose={() => navigate(listPath, { state: listState })}
-        onSuccess={dataset =>
-          navigate(getDatasetListPath(actor.role, dataset.purpose), {
+        onSuccess={() =>
+          navigate(getDatasetListPath(actor.role), {
             replace: true,
             state: {
-              datasetListState: { scope: isProfessor ? 'mine' : 'all', purpose: dataset.purpose },
+              datasetListState: { scope: isProfessor ? 'mine' : 'all' },
             },
           })
         }

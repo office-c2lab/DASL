@@ -8,7 +8,6 @@ import {
 } from '../services/mockDataRepository';
 import { resolveInstitutionName } from '../pages/admin/datasets/datasetInstitutions';
 import { normalizeDatasetSecurity } from '../pages/admin/datasets/datasetSecurity';
-import { assertDatasetPurpose, getDatasetPurpose } from '../pages/admin/datasets/datasetPurpose';
 import { replaceDatasetFile } from '../pages/admin/datasets/datasetFileReplacement';
 import { getDatasetScope, normalizeDataset } from '../pages/admin/datasets/datasetData';
 
@@ -27,7 +26,6 @@ export const useDatasetsStore = create((_, get) => {
   return {
     datasets: getMockDomain().datasets,
     addDataset: dataset => {
-      assertDatasetPurpose(getDatasetPurpose(dataset));
       const actor = getDatasetActor(useAuthStore.getState());
       if (!['admin', 'professor'].includes(actor.role) || !actor.account)
         throw new Error('로그인 정보를 확인해 주세요.');
@@ -48,8 +46,6 @@ export const useDatasetsStore = create((_, get) => {
     },
     updateDataset: (changes, { fileData } = {}) => {
       const dataset = requireManage(changes.id);
-      if (Object.hasOwn(changes, 'purpose') && changes.purpose !== getDatasetPurpose(dataset))
-        throw new Error('데이터셋 용도는 변경할 수 없습니다.');
       const editable = Object.fromEntries(
         [
           'name',

@@ -1,6 +1,5 @@
 import { missionSteps } from '../../student/missions/shared/studentMissionData.js';
 import { canViewDataset } from '../../admin/datasets/datasetAccess.js';
-import { getDatasetPurpose } from '../../admin/datasets/datasetPurpose.js';
 import { managementMissions } from './missionManagementData.js';
 import { getProfessorMissionDetail } from './missionDetailData.js';
 import { missionDeliverables } from '../../student/missions/shared/missionDeliverables.js';
@@ -10,12 +9,10 @@ export const missionCategories = [
   '기타',
 ];
 
-export function getMissionRegistrationDatasets(datasets, actor, purpose) {
+export function getMissionRegistrationDatasets(datasets, actor) {
   return datasets.filter(
     dataset =>
       canViewDataset(dataset, actor) &&
-      (!purpose || purpose === 'practice') &&
-      getDatasetPurpose(dataset) === 'practice' &&
       dataset.active &&
       dataset.versions?.some(version => version.id === dataset.currentVersionId)
   );
@@ -25,12 +22,7 @@ export function getMissionCopyAssignments(detail, datasets, actor) {
   const eligible = new Set(
     getMissionRegistrationDatasets(datasets, actor).map(dataset => dataset.id)
   );
-  return (detail?.datasets ?? []).filter(
-    item =>
-      item.version &&
-      (item.reference ||
-        (eligible.has(item.id) && getDatasetPurpose(item.dataset) === item.purpose))
-  );
+  return (detail?.datasets ?? []).filter(item => item.version && eligible.has(item.id));
 }
 
 export function deleteProfessorMission(data, id, actor, submissions = {}) {
@@ -131,15 +123,9 @@ export function validateMissionRegistration(draft, datasets, actor, retained = [
     ...getMissionRegistrationDatasets(datasets, actor).map(dataset => dataset.id),
     ...retained.map(item => item.id),
   ]);
-  if (!mission.datasetIds.length) errors.push('실습용 데이터셋을 한 개 이상 선택해 주세요.');
+  if (!mission.datasetIds.length) errors.push('데이터셋을 한 개 이상 선택해 주세요.');
   if (mission.datasetIds.some(id => !available.has(id)))
     errors.push('선택한 데이터셋의 활성 상태와 접근 권한을 다시 확인해 주세요.');
-  const practiceIds = new Set([
-    ...getMissionRegistrationDatasets(datasets, actor, 'practice').map(dataset => dataset.id),
-    ...retained.filter(item => item.purpose === 'practice').map(item => item.id),
-  ]);
-  if (mission.datasetIds.some(id => available.has(id) && !practiceIds.has(id)))
-    errors.push('실습용 데이터셋을 선택해 주세요.');
   return errors;
 }
 
@@ -153,10 +139,7 @@ export function updateProfessorMission(data, id, draft, actor, updatedAt) {
   const selectedIds = content.datasetIds;
   const datasetVersions = Object.fromEntries(
     selectedIds.map(datasetId => {
-      const purpose = 'practice';
-      const retained = detail.datasets.find(
-        item => item.id === datasetId && item.purpose === purpose
-      );
+      const retained = detail.datasets.find(item => item.id === datasetId);
       return [
         datasetId,
         retained
@@ -193,7 +176,6 @@ export function updateProfessorMission(data, id, draft, actor, updatedAt) {
             name: updated.title,
             professor: updated.professor,
             professorAccount: updated.ownerAccount,
-            purpose: 'practice',
             versionNumber: version?.version ?? previous?.versionNumber ?? null,
             status: previous?.status ?? 'active',
           },
@@ -220,8 +202,7 @@ export function registerProfessorMission(data, draft, actor, { id, createdAt, co
   const allDatasetIds = content.datasetIds;
   const datasetVersions = Object.fromEntries(
     allDatasetIds.map(datasetId => {
-      const purpose = 'practice';
-      const original = retained.find(item => item.id === datasetId && item.purpose === purpose);
+      const original = retained.find(item => item.id === datasetId);
       return [
         datasetId,
         original?.version.id ??
@@ -254,7 +235,6 @@ export function registerProfessorMission(data, draft, actor, { id, createdAt, co
                 name: mission.title,
                 professor: mission.professor,
                 professorAccount: actor.account,
-                purpose: 'practice',
                 versionNumber: dataset.versions.find(
                   version => version.id === datasetVersions[dataset.id]
                 ).version,

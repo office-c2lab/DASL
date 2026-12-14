@@ -61,6 +61,7 @@ function AnalysisWorkspace({ mission }) {
   const history = (analysisState.runs[key] ?? []).filter(
     run => run.sourceSnapshot?.datasetId === dataset?.id
   );
+  const resultHistory = getCompletedAnalysisRuns(history, analysisState.completions[key]);
   const selected = targets[0];
   const matches =
     selected &&
@@ -277,6 +278,9 @@ function AnalysisWorkspace({ mission }) {
                   className={`shrink-0 cursor-pointer border-b-2 pb-3 text-xs font-medium sm:text-sm ${tab === value ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'} disabled:cursor-not-allowed disabled:text-disabled`}
                 >
                   {label}
+                  {value === 'history' && (
+                    <span className="ml-1.5 tabular-nums">{resultHistory.length}</span>
+                  )}
                 </button>
               ))}
             </div>
@@ -368,14 +372,12 @@ function AnalysisWorkspace({ mission }) {
             />
           ) : (
             <MissionAnalysisHistory
-              history={getCompletedAnalysisRuns(history, analysisState.completions[key])}
+              history={resultHistory}
               onView={run =>
                 analysisState.updateWorkspace(key, { viewedRunId: run.id, tab: 'result' })
               }
-              confirmedRunId={completedRun?.id}
               disabled={readOnly || busy}
               onDelete={run => setDeleteRunIds([run.id])}
-              onDeleteSelected={setDeleteRunIds}
               onRename={(run, name) =>
                 !readOnly && !busy && analysisState.renameRun(key, run.id, name)
               }

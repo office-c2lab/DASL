@@ -2,26 +2,13 @@ import { useState } from 'react';
 import MissionAnalysisTypeGuideDialog from './MissionAnalysisTypeGuideDialog';
 import MissionBasicAggregationSettings from './MissionBasicAggregationSettings';
 import MissionAnalysisColumnPicker from './MissionAnalysisColumnPicker';
-import {
-  ChartColumn,
-  ChartNoAxesColumn,
-  ChartLine,
-  Plus,
-  Check,
-  CircleHelp,
-  Table2,
-} from 'lucide-react';
+import { Plus, Check, CircleHelp } from 'lucide-react';
+import { analysisTypeIcons } from './missionAnalysisIcons';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import { noCodeAnalysisTypes, noCodeColumns } from './missionNoCodeAnalysis';
 import { analysisPeriodColumns } from './missionAnalysisConditions';
 import './MissionNoCodeSettings.css';
 
-const icons = {
-  basic: ChartColumn,
-  distribution: ChartNoAxesColumn,
-  trend: ChartLine,
-  query: Table2,
-};
 export default function MissionNoCodeSettings({
   target,
   type,
@@ -57,7 +44,7 @@ export default function MissionNoCodeSettings({
       <fieldset className="grid min-w-0 grid-cols-[repeat(4,minmax(9rem,1fr))] gap-2 overflow-x-auto">
         <legend className="sr-only">분석 유형 선택</legend>
         {noCodeAnalysisTypes.map(item => {
-          const Icon = icons[item.id];
+          const Icon = analysisTypeIcons[item.id];
           const active = type === item.id;
           return (
             <label

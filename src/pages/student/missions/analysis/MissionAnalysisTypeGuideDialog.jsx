@@ -1,17 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ChartColumn, ChartNoAxesColumn, ChartLine, X, Table2 } from 'lucide-react';
+import { X } from 'lucide-react';
+import { analysisTypeIcons } from './missionAnalysisIcons';
 import ModalPortal from '../../../../components/dialogs/ModalPortal';
 import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import { noCodeAnalysisTypes } from './missionNoCodeAnalysis';
 import { missionAnalysisGuide } from './missionAnalysisGuide';
 import MissionAnalysisGuideExample from './MissionAnalysisGuideExample';
 
-const icons = {
-  basic: ChartColumn,
-  distribution: ChartNoAxesColumn,
-  trend: ChartLine,
-  query: Table2,
-};
 export default function MissionAnalysisTypeGuideDialog({ onClose, initialType = 'basic' }) {
   const dialogRef = useRef(null);
   const confirmRef = useRef(null);
@@ -75,7 +70,7 @@ export default function MissionAnalysisTypeGuideDialog({ onClose, initialType = 
             className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-background p-2 sm:w-max sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:border-r sm:border-b-0"
           >
             {noCodeAnalysisTypes.map(item => {
-              const Icon = icons[item.id];
+              const Icon = analysisTypeIcons[item.id];
               return (
                 <button
                   key={item.id}

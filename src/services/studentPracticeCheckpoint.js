@@ -12,6 +12,7 @@ import {
   saveStudentCheckpoint,
   hasStudentMissionWork,
   mergeRestoredMissionWork,
+  replaceRestoredMissionWork,
 } from '../pages/student/missions/shared/practiceCheckpoint';
 
 const stores = {
@@ -79,9 +80,36 @@ export function restoreStudentPracticeCheckpoint(missionId) {
       user.status === 'active' &&
       user.username === auth.profile?.username
   );
-  if (!student || hasStudentMissionWork(getWork(), student.id, missionId)) return;
+  if (!student) return;
+  const key = JSON.stringify([student.id, missionId]);
+  const resetId = data.practiceWorkResets?.[key];
+  const markerKey = `dasl.practiceReset:${key}`;
+  const needsReset = Boolean(resetId && sessionStorage.getItem(markerKey) !== resetId);
+  if (!needsReset && hasStudentMissionWork(getWork(), student.id, missionId)) return;
   const saved = data.studentPracticeSnapshots?.[JSON.stringify([student.id, missionId])];
   if (!saved) return;
   for (const [name, store] of Object.entries(stores))
-    store.setState(mergeRestoredMissionWork(store.getState(), saved.work[name] ?? {}));
+    store.setState(
+      needsReset
+        ? replaceRestoredMissionWork(
+            store.getState(),
+            saved.work[name] ?? {},
+            student.id,
+            missionId
+          )
+        : mergeRestoredMissionWork(store.getState(), saved.work[name] ?? {})
+    );
+  if (needsReset) sessionStorage.setItem(markerKey, resetId);
+}
+
+export function restorePendingStudentPracticeResets() {
+  const auth = useAuthStore.getState();
+  if (!auth.isLoggedIn || auth.role !== 'student') return;
+  const studentId = auth.profile?.userId;
+  const data = getMockDomain();
+  for (const [key, resetId] of Object.entries(data.practiceWorkResets ?? {})) {
+    const [ownerId, missionId] = JSON.parse(key);
+    if (ownerId === studentId && sessionStorage.getItem(`dasl.practiceReset:${key}`) !== resetId)
+      restoreStudentPracticeCheckpoint(missionId);
+  }
 }

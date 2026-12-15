@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 import {
   createMockDomain,
   mockCredential,
@@ -6,7 +6,14 @@ import {
   mockUsers,
   mockFileContents,
 } from '../mocks/mockData';
-import { mergePracticeWorkMocks, practiceWorkSeed } from '../mocks/practiceWorkMockData';
+import {
+  mergePracticeWorkMocks,
+  practiceWorkSeed,
+  mergeSubmissionStateMocks,
+  submissionExamplesSeed,
+  mergeSubmissionArtifactMocks,
+  submissionArtifactsSeed,
+} from '../mocks/practiceWorkMockData';
 import { removeLinkageDomainData } from './practiceFlowMigration';
 import { removeDatasetPurposes } from './datasetCatalogMigration';
 import {
@@ -241,11 +248,15 @@ export function getMockDomain() {
   if (!isRestoreMaintenance(useRestoreSystemStore.getState().operation)) {
     const migratedData = removeDatasetPurposes(removeLinkageDomainData(cached.data));
     const migrated = migratedData === cached.data ? cached : { ...cached, data: migratedData };
-    const upgraded = mergePracticeWorkMocks(
+    const workExamples = mergePracticeWorkMocks(
       mergeProfessorPracticeMocks(
         mergeProfessorStudentMocks(migrated, managementMissions),
         managementMissions
       ),
+      mockFileContents
+    );
+    const upgraded = mergeSubmissionArtifactMocks(
+      mergeSubmissionStateMocks(workExamples, mockFileContents),
       mockFileContents
     );
     if (upgraded !== cached) {
@@ -270,7 +281,13 @@ export function replaceMockDomain(data, { internal = false } = {}) {
   const envelope = {
     version: 1,
     revision: uuidv4(),
-    seededCatalogs: [professorStudentsSeed, professorPracticeSeed, practiceWorkSeed],
+    seededCatalogs: [
+      professorStudentsSeed,
+      professorPracticeSeed,
+      practiceWorkSeed,
+      submissionExamplesSeed,
+      submissionArtifactsSeed,
+    ],
     data: removeDatasetPurposes(removeLinkageDomainData(structuredClone(data))),
   };
   localStorage.setItem(mockDomainKey, JSON.stringify(envelope));

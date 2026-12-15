@@ -1,7 +1,8 @@
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import {
+  emptyReport,
   getSubmissionError,
   getSubmissionTitle,
 } from '../pages/student/missions/submission/missionSubmission.js';
@@ -73,8 +74,7 @@ export const useStudentSubmissionStore = create(
           drafts: {
             ...state.drafts,
             [key]: {
-              interpretation: '',
-              implications: '',
+              ...emptyReport,
               ...(!datasetId || state.drafts[key]?.datasetId === datasetId
                 ? state.drafts[key]
                 : {}),
@@ -84,7 +84,7 @@ export const useStudentSubmissionStore = create(
         }));
         return true;
       },
-      submit: (key, savedDashboard) => {
+      submit: (key, savedDashboard, { artifacts } = {}) => {
         const state = get();
         const datasetId = datasetOf(savedDashboard);
         const revision = belongs(state.revisions[key], datasetId) ? state.revisions[key] : null;
@@ -94,6 +94,7 @@ export const useStudentSubmissionStore = create(
           belongs(state.edits[key], datasetId) ||
           (state.submissions[key]?.some(item => belongs(item, datasetId)) && !revision) ||
           (datasetId && report?.datasetId && report.datasetId !== datasetId) ||
+          (artifacts && artifacts.dataset?.id !== datasetId) ||
           getSubmissionError(report, resultDashboard)
         )
           return false;
@@ -103,6 +104,7 @@ export const useStudentSubmissionStore = create(
           submittedAt: new Date().toISOString(),
           report: structuredClone(report),
           savedDashboard: structuredClone(resultDashboard),
+          ...(artifacts ? { artifacts: structuredClone(artifacts) } : {}),
         };
         set({
           submissions: {

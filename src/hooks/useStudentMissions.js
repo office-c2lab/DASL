@@ -7,6 +7,7 @@ import { studentMissions } from '../pages/student/missions/shared/studentMission
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
 import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
 import { useMissionAssignmentsStore } from '../stores/useMissionAssignmentsStore';
+import { hasStudentMissionWork } from '../pages/student/missions/shared/practiceCheckpoint';
 import { getSavedPracticeFeedback } from '../pages/professor/students/progress/practiceFeedback';
 
 export default function useStudentMissions() {
@@ -19,7 +20,7 @@ export default function useStudentMissions() {
   const submissions = useStudentSubmissionStore(state => state.submissions);
   const data = useMissionAssignmentsStore(state => state.data);
   return studentMissions.map(mission => {
-    const practice = getMissionPracticeState(
+    const livePractice = getMissionPracticeState(
       mission,
       studentId,
       getMissionDatasets(mission.id, datasets),
@@ -28,6 +29,15 @@ export default function useStudentMissions() {
       { submissions }
     );
     const checkpoint = data.studentPracticeSnapshots?.[JSON.stringify([studentId, mission.id])];
+    const practice =
+      checkpoint?.progress &&
+      !hasStudentMissionWork(
+        { missionState, analysisState, submissionState: { submissions } },
+        studentId,
+        mission.id
+      )
+        ? { ...mission, ...checkpoint.progress }
+        : livePractice;
     const submittedAt =
       submissions[JSON.stringify([studentId, mission.id])]?.[0]?.submittedAt ??
       checkpoint?.progress?.submittedAt ??

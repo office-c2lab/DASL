@@ -122,3 +122,21 @@ export function mergeRestoredMissionWork(current, saved) {
   }
   return structuredClone(result);
 }
+
+export function replaceRestoredMissionWork(current, saved, studentId, missionId) {
+  const cleared = {};
+  for (const [field, values] of Object.entries(current)) {
+    if (!values || typeof values !== 'object' || Array.isArray(values)) continue;
+    if (field === 'datasetSelections') {
+      const selected = Object.fromEntries(
+        Object.entries(values[studentId] ?? {}).filter(([id]) => id !== missionId)
+      );
+      cleared[field] = { ...values, [studentId]: selected };
+    } else {
+      cleared[field] = Object.fromEntries(
+        Object.entries(values).filter(([key]) => !belongsToMission(key, studentId, missionId))
+      );
+    }
+  }
+  return { ...cleared, ...mergeRestoredMissionWork({ ...current, ...cleared }, saved) };
+}

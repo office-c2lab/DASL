@@ -1,4 +1,5 @@
 import Papa from 'papaparse';
+import { createSubmissionArtifacts } from '../pages/student/missions/submission/submissionArtifacts.js';
 import { managementMissions } from '../pages/professor/missions/missionManagementData.js';
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData.js';
 import { runMissionProfiling } from '../pages/student/missions/profiling/missionProfiling.js';
@@ -14,7 +15,7 @@ import { getAnalysisTargets } from '../pages/student/missions/analysis/missionAn
 import { createAnalysisSourceSnapshot } from '../pages/student/missions/analysis/missionAnalysisState.js';
 
 export const practiceWorkSeed = 'practice-work-examples-v2';
-const savedAt = '2026-12-11T05:00:00Z';
+const defaultSavedAt = '2026-12-11T05:00:00Z';
 const stages = [
   'profiling',
   'governance',
@@ -24,7 +25,7 @@ const stages = [
   'submission',
 ];
 
-function makeSnapshot(data, assignment, mission, files) {
+function makeSnapshot(data, assignment, mission, files, { savedAt = defaultSavedAt } = {}) {
   const progress = assignment.practiceProgress;
   const completed = progress.completedSteps;
   const studentId = assignment.studentId;
@@ -131,6 +132,8 @@ function makeSnapshot(data, assignment, mission, files) {
         fingerprint: readiness.fingerprint,
         classifications,
         dataUnit: 'aggregate',
+        fileAssetId: version.fileAssetId,
+        preprocessingOperations: operations,
       },
     ];
     if (completed >= 3) {
@@ -222,6 +225,10 @@ function makeSnapshot(data, assignment, mission, files) {
         };
         if (completed >= 5) {
           const report = {
+            datasetId: dataset.id,
+            sharingDecision: 'public',
+            sharingReason:
+              '개인을 직접 식별할 수 없는 지역 단위 집계 결과이며, 재식별 위험을 검토하였습니다.',
             interpretation: `${dataset.name}의 지역별 평균 지표를 생활환경 참고 지표와 비교했습니다. 지역마다 지표의 규모와 분포에 차이가 있으며, 단순 순위보다 기준연도와 집계 범위를 함께 살펴볼 필요가 있습니다.`,
             implications:
               '상대적으로 지표가 낮은 지역을 우선 점검하고, 인구 규모와 시설 접근성을 함께 고려한 지원 방안을 검토합니다. 집계 자료만으로 개인이나 개별 시설의 특성을 판단하지 않습니다.',
@@ -246,6 +253,18 @@ function makeSnapshot(data, assignment, mission, files) {
       }
     }
   }
+  const submitted = work.submissionState.submissions?.[key]?.[0];
+  if (submitted)
+    submitted.artifacts = createSubmissionArtifacts({
+      mission,
+      student: data.users.find(user => user.id === studentId) ?? { id: studentId },
+      professorName: data.users.find(user => user.username === mission.ownerAccount)?.name,
+      dataset,
+      missionState,
+      analysisState: work.analysisState,
+      savedDashboard: submitted.savedDashboard,
+      sourceTable: table,
+    });
   return {
     source: practiceWorkSeed,
     studentId,
@@ -299,6 +318,180 @@ export function mergePracticeWorkMocks(envelope, files) {
   return {
     ...envelope,
     seededCatalogs: [...(envelope.seededCatalogs ?? []), practiceWorkSeed],
+    data: { ...data, studentPracticeSnapshots: snapshots },
+  };
+}
+
+export const submissionExamplesSeed = 'submission-state-examples-v2';
+export const submissionStateExamples = [
+  { missionId: 'chuncheon-population', status: 'inProgress', completedSteps: 5 },
+  { missionId: 'regional-living-linkage', status: 'submitted', completedSteps: 6 },
+  { missionId: 'public-facilities', status: 'reviewed', completedSteps: 6 },
+];
+
+export function mergeSubmissionStateMocks(envelope, files) {
+  if (envelope.seededCatalogs?.includes(submissionExamplesSeed)) return envelope;
+  const data = envelope.data;
+  const snapshots = { ...data.studentPracticeSnapshots };
+  const assignments = [...(data.professorMissionAssignments ?? [])];
+  const reviews = { ...data.practiceReviews };
+  const reviewDrafts = { ...data.practiceReviewDrafts };
+  const workResets = { ...data.practiceWorkResets };
+  const professorStudents = structuredClone(data.professorStudents ?? {});
+  for (const studentId of ['user-student07', 'user-student01']) {
+    if (
+      !data.users.some(
+        user => user.id === studentId && user.role === 'student' && user.status === 'active'
+      )
+    )
+      continue;
+    for (const example of submissionStateExamples) {
+      const key = JSON.stringify([studentId, example.missionId]);
+      const previous = snapshots[key];
+      // The requested reset applies once to Kim Minjun's account; other students keep their work.
+      if (
+        studentId !== 'user-student01' &&
+        ((previous && !previous.source?.startsWith('practice-work-examples-')) ||
+          data.practiceReviews?.[key])
+      )
+        continue;
+      const mission = (data.professorMissions ?? managementMissions).find(
+        item => item.id === example.missionId
+      );
+      const professor = data.users.find(
+        user =>
+          user.role === 'professor' &&
+          user.status === 'active' &&
+          user.username === mission?.ownerAccount
+      );
+      if (!mission || mission.visibility !== 'public' || !professor) continue;
+      const existing = assignments.find(
+        item =>
+          item.studentId === studentId &&
+          item.missionId === mission.id &&
+          item.professorId === professor.id
+      );
+      const assignment = {
+        ...existing,
+        id: existing?.id ?? `assignment:${professor.id}:${studentId}:${mission.id}`,
+        professorId: professor.id,
+        studentId,
+        missionId: mission.id,
+        assignedAt: existing?.assignedAt ?? '2026-12-14T00:00:00Z',
+        practiceProgress: { status: example.status, completedSteps: example.completedSteps },
+      };
+      let snapshot;
+      try {
+        snapshot = makeSnapshot(data, assignment, mission, files, {
+          savedAt: '2026-12-14T11:30:00Z',
+        });
+      } catch {
+        continue;
+      }
+      if (!snapshot) continue;
+      snapshot.source = submissionExamplesSeed;
+      if (snapshot.review)
+        snapshot.review = {
+          ...snapshot.review,
+          professorAccount: professor.username,
+          reviewedAt: '2026-12-14T12:00:00Z',
+          content:
+            '데이터의 구조와 품질을 적절하게 검토하였으며, 지역별 특성에 대한 분석도 충실하게 수행하였습니다.\n\n분석 결과를 시각화한 대시보드는 지역 간 차이를 이해하기 쉽게 구성되어 있습니다.\n\n다만 인구 규모와 지역별 지표의 관계를 조금 더 구체적으로 해석하고, 이를 바탕으로 개선 방향을 제안하면 더욱 완성도 높은 분석이 될 것으로 생각합니다.',
+        };
+      snapshots[key] = snapshot;
+      if (studentId === 'user-student01') {
+        workResets[key] = submissionExamplesSeed;
+        delete reviews[key];
+        delete reviewDrafts[key];
+      }
+      if (snapshot.review)
+        reviews[key] = { ...snapshot.review, submittedAt: snapshot.progress.submittedAt };
+      if (existing) assignments[assignments.indexOf(existing)] = assignment;
+      else assignments.push(assignment);
+      professorStudents[professor.id] = [
+        ...new Set([...(professorStudents[professor.id] ?? []), studentId]),
+      ];
+    }
+  }
+  return {
+    ...envelope,
+    seededCatalogs: [...(envelope.seededCatalogs ?? []), submissionExamplesSeed],
+    data: {
+      ...data,
+      professorStudents,
+      practiceReviews: reviews,
+      practiceReviewDrafts: reviewDrafts,
+      practiceWorkResets: workResets,
+      professorMissionAssignments: assignments,
+      studentPracticeSnapshots: snapshots,
+    },
+  };
+}
+
+export const submissionArtifactsSeed = 'submission-artifact-examples-v2';
+export function mergeSubmissionArtifactMocks(envelope, files) {
+  if (envelope.seededCatalogs?.includes(submissionArtifactsSeed)) return envelope;
+  const data = envelope.data;
+  const snapshots = { ...data.studentPracticeSnapshots };
+  for (const [key, snapshot] of Object.entries(snapshots)) {
+    if (!/^(practice-work-examples-|submission-state-examples-)/.test(snapshot.source ?? ''))
+      continue;
+    const entries = snapshot.work?.submissionState?.submissions?.[key];
+    if (
+      !entries?.some(
+        entry => entry.id?.startsWith('mock-work:') && (entry.artifacts?.schemaVersion ?? 0) < 2
+      )
+    )
+      continue;
+    const mission = (data.professorMissions ?? managementMissions).find(
+      item => item.id === snapshot.missionId
+    );
+    if (!mission) continue;
+    const submissions = entries.map(submission => {
+      if (
+        (submission.artifacts?.schemaVersion ?? 0) >= 2 ||
+        !submission.id?.startsWith('mock-work:')
+      )
+        return submission;
+      const source = submission.savedDashboard?.runs?.[0]?.sourceSnapshot;
+      const dataset = data.datasets.find(item => item.id === source?.datasetId);
+      if (!dataset) return submission;
+      const version = dataset.versions.find(item => item.id === source.versionId);
+      const file = files.get(version?.fileAssetId);
+      try {
+        return {
+          ...submission,
+          artifacts: createSubmissionArtifacts({
+            mission,
+            student: data.users.find(user => user.id === snapshot.studentId) ?? {
+              id: snapshot.studentId,
+            },
+            professorName: data.users.find(user => user.username === mission.ownerAccount)?.name,
+            dataset,
+            missionState: snapshot.work.missionState,
+            analysisState: snapshot.work.analysisState,
+            savedDashboard: submission.savedDashboard,
+            sourceTable: file ? Papa.parse(file.content, { skipEmptyLines: 'greedy' }).data : null,
+          }),
+        };
+      } catch {
+        return submission;
+      }
+    });
+    snapshots[key] = {
+      ...snapshot,
+      work: {
+        ...snapshot.work,
+        submissionState: {
+          ...snapshot.work.submissionState,
+          submissions: { ...snapshot.work.submissionState.submissions, [key]: submissions },
+        },
+      },
+    };
+  }
+  return {
+    ...envelope,
+    seededCatalogs: [...(envelope.seededCatalogs ?? []), submissionArtifactsSeed],
     data: { ...data, studentPracticeSnapshots: snapshots },
   };
 }

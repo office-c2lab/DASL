@@ -1,13 +1,26 @@
+import { getSavedPracticeFeedback } from '../src/pages/professor/students/progress/practiceFeedback.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mergePracticeWorkMocks, practiceWorkSeed } from '../src/mocks/practiceWorkMockData.js';
+import {
+  mergePracticeWorkMocks,
+  practiceWorkSeed,
+  mergeSubmissionStateMocks,
+  submissionExamplesSeed,
+  submissionStateExamples,
+  mergeSubmissionArtifactMocks,
+  submissionArtifactsSeed,
+} from '../src/mocks/practiceWorkMockData.js';
 import {
   getPracticeInspection,
   getInspectionSource,
 } from '../src/pages/professor/students/progress/practiceInspection.js';
 import { getMissionPracticeState } from '../src/pages/student/missions/shared/missionProgress.js';
 import { getMissionDatasets } from '../src/pages/student/missions/dataset/studentMissionDatasetData.js';
-import { getSubmissionError } from '../src/pages/student/missions/submission/missionSubmission.js';
+import {
+  getSubmissionReviewState,
+  getSubmissionError,
+  getSubmissionEntryAccess,
+} from '../src/pages/student/missions/submission/missionSubmission.js';
 import { getDatasetMissionProgress } from '../src/pages/student/missions/dataset/datasetMissionProgress.js';
 
 const missionId = 'chuncheon-population';
@@ -210,4 +223,183 @@ test('unavailable or customized source versions do not break the saved domain', 
   const result = mergePracticeWorkMocks({ data }, new Map());
   assert.deepEqual(result.data.studentPracticeSnapshots, {});
   assert.strictEqual(result.data.users, data.users);
+});
+
+test('submission state mocks provide draft, pending and reviewed examples for the preview student', () => {
+  const { data, files } = fixture();
+  const studentId = 'user-student07';
+  data.users.push({ id: studentId, role: 'student', status: 'active', username: 'student07' });
+  data.professorMissions = submissionStateExamples.map(example => ({
+    id: example.missionId,
+    title: example.missionId,
+    ownerAccount: professor.username,
+    visibility: 'public',
+    datasetIds: ['population'],
+  }));
+  const original = structuredClone(data);
+  const seeded = mergeSubmissionStateMocks({ data }, files);
+  assert.ok(seeded.seededCatalogs.includes(submissionExamplesSeed));
+  for (const [index, example] of submissionStateExamples.entries()) {
+    const key = JSON.stringify([studentId, example.missionId]);
+    const snapshot = seeded.data.studentPracticeSnapshots[key];
+    assert.ok(snapshot);
+    assert.equal(snapshot.source, submissionExamplesSeed);
+    assert.equal(
+      snapshot.work.missionState.datasetSelections[studentId][example.missionId],
+      'population'
+    );
+    assert.ok(snapshot.work.dashboardState.saved[key]);
+    const savedDashboard = snapshot.work.dashboardState.saved[key];
+    assert.equal(
+      getSubmissionEntryAccess({
+        savedDashboard,
+        completedRun: { id: savedDashboard.completedRunId },
+      }).allowed,
+      true
+    );
+    const submission = snapshot.work.submissionState.submissions?.[key]?.[0];
+    const feedback = getSavedPracticeFeedback(
+      seeded.data,
+      studentId,
+      example.missionId,
+      submission?.submittedAt
+    );
+    assert.equal(
+      getSubmissionReviewState(submission, feedback).id,
+      ['unsubmitted', 'pending', 'reviewed'][index]
+    );
+    const report = submission?.report ?? snapshot.work.submissionState.drafts[key];
+    assert.equal(report.datasetId, 'population');
+    assert.equal(getSubmissionError(report, snapshot.work.dashboardState.saved[key]), '');
+    if (feedback) {
+      assert.ok(feedback.content);
+      assert.equal(feedback.professorAccount, professor.username);
+      const persisted = {
+        ...seeded.data,
+        studentPracticeSnapshots: {
+          ...seeded.data.studentPracticeSnapshots,
+          [key]: { ...snapshot, review: undefined, source: undefined },
+        },
+      };
+      assert.deepEqual(
+        getSavedPracticeFeedback(persisted, studentId, example.missionId, submission.submittedAt),
+        feedback
+      );
+      assert.ok(feedback.reviewedAt > submission.submittedAt);
+      assert.equal(
+        getSavedPracticeFeedback(seeded.data, studentId, example.missionId, 'another-submission'),
+        null
+      );
+    }
+  }
+  assert.deepEqual(data, original);
+  assert.equal(mergeSubmissionStateMocks(seeded, files), seeded);
+});
+
+test('submission state mocks preserve actual student work and saved professor reviews', () => {
+  const { data, files } = fixture();
+  const studentId = 'user-student07';
+  data.users.push({ id: studentId, role: 'student', status: 'active', username: 'student07' });
+  data.professorMissions = submissionStateExamples.map(example => ({
+    id: example.missionId,
+    title: example.missionId,
+    ownerAccount: professor.username,
+    visibility: 'public',
+    datasetIds: ['population'],
+  }));
+  const key = JSON.stringify([studentId, submissionStateExamples[0].missionId]);
+  const savedWork = {
+    savedAt: '2026-12-14T13:00:00Z',
+    work: { submissionState: { drafts: { [key]: { interpretation: '직접 작성한 내용' } } } },
+  };
+  data.studentPracticeSnapshots = { [key]: savedWork };
+  const reviewedKey = JSON.stringify([studentId, submissionStateExamples[1].missionId]);
+  data.practiceReviews = { [reviewedKey]: { content: '등록된 검토 의견' } };
+  const seeded = mergeSubmissionStateMocks({ data }, files);
+  assert.equal(seeded.data.studentPracticeSnapshots[key], savedWork);
+  assert.equal(seeded.data.studentPracticeSnapshots[reviewedKey], undefined);
+  assert.deepEqual(seeded.data.practiceReviews[reviewedKey], data.practiceReviews[reviewedKey]);
+});
+
+test('Kim Minjun mock reset overwrites the three requested missions once and replaces old feedback', () => {
+  const { data, files } = fixture();
+  const studentId = 'user-student01';
+  data.users.push({
+    id: studentId,
+    name: '김민준',
+    username: 'student01',
+    role: 'student',
+    status: 'active',
+  });
+  data.professorMissions = submissionStateExamples.map(example => ({
+    id: example.missionId,
+    title: example.missionId,
+    ownerAccount: professor.username,
+    visibility: 'public',
+    datasetIds: ['population'],
+  }));
+  data.studentPracticeSnapshots = {};
+  data.practiceReviews = {};
+  data.practiceReviewDrafts = {};
+  for (const example of submissionStateExamples) {
+    const key = JSON.stringify([studentId, example.missionId]);
+    data.studentPracticeSnapshots[key] = {
+      work: { submissionState: { submissions: { [key]: [{ id: 'previous' }] } } },
+    };
+    data.practiceReviews[key] = { content: 'old review' };
+    data.practiceReviewDrafts[key] = { content: 'old draft' };
+  }
+  const unrelatedKey = JSON.stringify([studentId, 'unrelated']);
+  const unrelated = { work: { submissionState: { drafts: { [unrelatedKey]: 'keep' } } } };
+  data.studentPracticeSnapshots[unrelatedKey] = unrelated;
+  const original = structuredClone(data);
+  const seeded = mergeSubmissionStateMocks(
+    { data, seededCatalogs: ['submission-state-examples-v1'] },
+    files
+  );
+  for (const [index, example] of submissionStateExamples.entries()) {
+    const key = JSON.stringify([studentId, example.missionId]);
+    const snapshot = seeded.data.studentPracticeSnapshots[key];
+    assert.equal(snapshot.source, submissionExamplesSeed);
+    assert.equal(seeded.data.practiceWorkResets[key], submissionExamplesSeed);
+    assert.equal(seeded.data.practiceReviewDrafts[key], undefined);
+    const submission = snapshot.work.submissionState.submissions?.[key]?.[0];
+    const feedback = getSavedPracticeFeedback(
+      seeded.data,
+      studentId,
+      example.missionId,
+      submission?.submittedAt
+    );
+    assert.equal(
+      getSubmissionReviewState(submission, feedback).id,
+      ['unsubmitted', 'pending', 'reviewed'][index]
+    );
+    if (index < 2) assert.equal(seeded.data.practiceReviews[key], undefined);
+    else assert.notEqual(feedback.content, 'old review');
+  }
+  assert.equal(seeded.data.studentPracticeSnapshots[unrelatedKey], unrelated);
+  assert.deepEqual(data, original);
+  assert.equal(mergeSubmissionStateMocks(seeded, files), seeded);
+});
+
+test('legacy mock submissions gain frozen artifact records without changing their report or submission date', () => {
+  const { data, files } = fixture();
+  const envelope = mergePracticeWorkMocks({ data }, files);
+  const key = JSON.stringify(['s4', missionId]);
+  const submission =
+    envelope.data.studentPracticeSnapshots[key].work.submissionState.submissions[key][0];
+  delete submission.artifacts;
+  const originalReport = structuredClone(submission.report);
+  const submittedAt = submission.submittedAt;
+  const upgraded = mergeSubmissionArtifactMocks(envelope, files);
+  const frozen =
+    upgraded.data.studentPracticeSnapshots[key].work.submissionState.submissions[key][0];
+  assert.equal(frozen.submittedAt, submittedAt);
+  assert.deepEqual(frozen.report, originalReport);
+  assert.equal(frozen.artifacts.schemaVersion, 2);
+  assert.ok(frozen.artifacts.preprocessing.history.length);
+  assert.equal(frozen.artifacts.dataset.id, 'population');
+  assert.equal(submission.artifacts, undefined);
+  assert.ok(upgraded.seededCatalogs.includes(submissionArtifactsSeed));
+  assert.equal(mergeSubmissionArtifactMocks(upgraded, files), upgraded);
 });

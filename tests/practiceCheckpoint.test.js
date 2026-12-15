@@ -4,6 +4,7 @@ import {
   sliceStudentMissionWork,
   saveStudentCheckpoint,
   mergeRestoredMissionWork,
+  replaceRestoredMissionWork,
   hasStudentMissionWork,
 } from '../src/pages/student/missions/shared/practiceCheckpoint.js';
 import { getPracticeInspection } from '../src/pages/professor/students/progress/practiceInspection.js';
@@ -145,4 +146,49 @@ test('resuming merges saved work without removing other students or missions', (
   assert.equal(merged.qualityIssues.unrelated[0].notes, 'keep');
   assert.equal(hasStudentMissionWork({ missionState: merged }, 'student', 'mission'), true);
   assert.equal(hasStudentMissionWork({}, 'student', 'mission'), false);
+});
+
+test('an authorized example reset replaces one mission and clears stale submitted and edited work', () => {
+  const otherKey = JSON.stringify(['student', 'another-mission']);
+  const anotherStudentKey = JSON.stringify(['another-student', 'mission']);
+  const current = {
+    drafts: { [key]: { interpretation: 'old' }, [otherKey]: { interpretation: 'keep' } },
+    submissions: {
+      [key]: [{ id: 'old-submission' }],
+      [anotherStudentKey]: [{ id: 'keep-submission' }],
+    },
+    edits: { [key]: { report: { interpretation: 'old-edit' } } },
+    revisions: { [key]: { report: { interpretation: 'old-revision' } } },
+  };
+  const original = structuredClone(current);
+  const result = replaceRestoredMissionWork(
+    current,
+    { drafts: { [key]: { interpretation: 'new mock' } } },
+    'student',
+    'mission'
+  );
+  assert.deepEqual(result.drafts[key], { interpretation: 'new mock' });
+  assert.equal(result.submissions[key], undefined);
+  assert.equal(result.edits[key], undefined);
+  assert.equal(result.revisions[key], undefined);
+  assert.deepEqual(result.submissions[anotherStudentKey], current.submissions[anotherStudentKey]);
+  assert.deepEqual(result.drafts[otherKey], current.drafts[otherKey]);
+  assert.deepEqual(current, original);
+  const selection = replaceRestoredMissionWork(
+    {
+      datasetSelections: {
+        student: { mission: 'old-dataset', other: 'keep' },
+        another: { mission: 'keep' },
+      },
+      profilingRuns: { [datasetKey]: { id: 'old-run' } },
+    },
+    { datasetSelections: { student: { mission: 'mock-dataset' } } },
+    'student',
+    'mission'
+  );
+  assert.deepEqual(selection.datasetSelections, {
+    student: { mission: 'mock-dataset', other: 'keep' },
+    another: { mission: 'keep' },
+  });
+  assert.equal(selection.profilingRuns[datasetKey], undefined);
 });

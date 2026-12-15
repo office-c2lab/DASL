@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 import {
   getAnalysisDefaultAxes,
   getAnalysisNumericColumns,
@@ -223,15 +223,20 @@ export function getDashboardStatistic(widget, run) {
     widget.statistic === 'avg' ? values.reduce((a, b) => a + b / values.length, 0) : sum;
   return Number.isFinite(result) ? result : null;
 }
-export function getDashboardError(dashboard, runs) {
-  if (!dashboard.title.trim()) return '대시보드 제목을 입력해 주세요.';
-  if (!dashboard.widgets.length) return '위젯을 하나 이상 추가해 주세요.';
+export function getDashboardError(dashboard, runs = []) {
+  if (typeof dashboard?.title !== 'string' || !dashboard.title.trim())
+    return '대시보드 제목을 입력해 주세요.';
+  if (!Array.isArray(dashboard.widgets) || !dashboard.widgets.length)
+    return '위젯을 하나 이상 추가해 주세요.';
   for (const widget of dashboard.widgets) {
-    if (!widget.title.trim()) return '위젯 제목을 입력해 주세요.';
+    if (!widget || typeof widget !== 'object') return '위젯 설정을 확인해 주세요.';
     if (isDashboardComponent(widget.type)) {
-      if (widget.type === 'heading' && !widget.text?.trim()) return '제목 내용을 입력해 주세요.';
+      if (widget.type === 'heading' && (typeof widget.text !== 'string' || !widget.text.trim()))
+        return '제목 내용을 입력해 주세요.';
       continue;
     }
+    if (typeof widget.title !== 'string' || !widget.title.trim())
+      return '위젯 제목을 입력해 주세요.';
     const run = runs.find(item => item.id === widget.runId);
     if (!run) return '위젯의 분석 결과를 다시 선택해 주세요.';
     if (widget.type === 'table') continue;

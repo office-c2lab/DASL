@@ -277,3 +277,27 @@ test('manual text heights remain available while charts and dividers never auto-
   assert.equal(hasDashboardAutoHeight(createDashboardWidget('line', run)), false);
   assert.equal(hasDashboardAutoHeight({ type: 'divider' }), false);
 });
+
+test('legacy and mock text components without optional titles do not crash dashboard validation', () => {
+  const dashboard = {
+    title: '제출한 대시보드',
+    widgets: [
+      { id: 'heading', type: 'heading', text: '지역별 분석 결과' },
+      { id: 'text', type: 'text', text: '저장된 분석 설명' },
+      { id: 'divider', type: 'divider' },
+    ],
+  };
+  const original = structuredClone(dashboard);
+  assert.equal(getDashboardError(dashboard, []), '');
+  assert.deepEqual(dashboard, original);
+  assert.match(
+    getDashboardError({ ...dashboard, widgets: [{ type: 'heading' }] }, []),
+    /제목 내용/
+  );
+  assert.match(getDashboardError({ widgets: [] }, []), /대시보드 제목/);
+  assert.match(getDashboardError({ title: '대시보드' }, []), /위젯/);
+  assert.match(
+    getDashboardError({ title: '대시보드', widgets: [{ type: 'bar' }] }, []),
+    /위젯 제목/
+  );
+});

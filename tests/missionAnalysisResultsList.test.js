@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { filterAnalysisResults } from '../src/pages/student/missions/analysis/missionAnalysisResultsList.js';
 import assert from 'node:assert/strict';
 import { getCompletedAnalysisRuns } from '../src/pages/student/missions/analysis/missionAnalysisResultsList.js';
 import {
@@ -291,4 +292,10 @@ test('legacy current completions remain visible and retain completion when anoth
     getCompletedAnalysisRuns(state().runs[key], state().completions[key]).map(item => item.id),
     [run.id, next.id]
   );
+});
+
+test('missing search text is treated as an empty query', () => {
+  const runs = [{ id: 'saved', resultName: '저장된 분석 결과' }];
+  assert.equal(filterAnalysisResults(runs, undefined), runs);
+  assert.equal(filterAnalysisResults(runs, null), runs);
 });

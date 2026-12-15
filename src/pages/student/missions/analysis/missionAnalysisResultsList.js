@@ -44,7 +44,9 @@ export function getAnalysisConditionSummary(run) {
   return `${text}${run.filters?.length ? ` · 필터 ${run.filters.length}개` : ''}`;
 }
 export function filterAnalysisResults(runs, search) {
-  const query = search.trim().toLocaleLowerCase('ko-KR');
+  const query = String(search ?? '')
+    .trim()
+    .toLocaleLowerCase('ko-KR');
   return query
     ? runs.filter(run =>
         [

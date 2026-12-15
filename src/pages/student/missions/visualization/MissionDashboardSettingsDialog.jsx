@@ -24,7 +24,7 @@ export default function MissionDashboardSettingsDialog({
   const widget = draft.widgets.find(item => item.id === widgetId);
   const error = widget
     ? getDashboardError({ ...draft, widgets: [widget] }, runs)
-    : !draft.title.trim()
+    : typeof draft.title !== 'string' || !draft.title.trim()
       ? '대시보드 제목을 입력해 주세요.'
       : '';
   useEffect(() => {

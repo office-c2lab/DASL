@@ -1,66 +1,149 @@
 import MissionDashboardCanvas from '../visualization/MissionDashboardCanvas';
+import { useId } from 'react';
+import SelectionCheckbox from '../../../../components/forms/SelectionCheckbox';
+import { reportSharingOptions } from './missionSubmission';
 
 export default function MissionReportContent({
   savedDashboard,
   report,
   onChange,
   readOnly = false,
+  view = 'all',
 }) {
+  const sharingGroupId = useId();
+  const originalLayout = view === 'all';
+  const fields = [
+    [
+      'interpretation',
+      '분석 결과 해석',
+      '대시보드 및 분석 결과에서 확인한 주요 특징과 의미를 작성해 주세요.',
+    ],
+    [
+      'implications',
+      '주요 시사점',
+      '분석 결과를 바탕으로 도출한 시사점과 활용 방향을 작성해 주세요.',
+    ],
+  ];
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-2 py-5 sm:px-4">
-      <section aria-label="시각화 대시보드" className="space-y-3">
-        {savedDashboard ? (
-          <div className="rounded-xl bg-background p-3">
-            <MissionDashboardCanvas
-              dashboard={savedDashboard.dashboard}
-              runs={savedDashboard.runs}
-              preview
-              readOnly
-            />
-          </div>
-        ) : (
-          <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">
-            저장된 대시보드가 없습니다. 시각화 및 대시보드 단계에서 저장해 주세요.
-          </p>
-        )}
-      </section>
-      <section aria-label="분석 보고서" className="space-y-5 border-t border-border pt-6">
-        <h2 className="text-sm font-semibold text-text">분석 보고서 {readOnly ? '' : '작성'}</h2>
-        {[
-          [
-            'interpretation',
-            '분석 결과 해석',
-            '대시보드 및 분석 결과에서 확인한 주요 특징과 의미를 작성해 주세요.',
-          ],
-          [
-            'implications',
-            '주요 시사점',
-            '분석 결과를 바탕으로 도출한 시사점과 활용 방향을 작성해 주세요.',
-          ],
-        ].map(([key, label, placeholder]) => (
-          <div key={key} className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor={`report-${key}`} className="text-sm font-medium text-text">
-                {label}
-              </label>
-            </div>
-            {readOnly ? (
-              <p className="min-h-24 rounded-lg bg-background p-3 text-sm leading-6 whitespace-pre-wrap wrap-anywhere text-text">
-                {report[key] || '작성된 내용이 없습니다.'}
-              </p>
-            ) : (
-              <textarea
-                id={`report-${key}`}
-                value={report[key]}
-                onChange={event => onChange({ [key]: event.target.value })}
-                placeholder={placeholder}
-                rows={key === 'interpretation' ? 5 : 4}
-                className="w-full resize-y rounded-lg border border-border bg-surface p-3 text-sm leading-6 text-text placeholder:text-disabled focus:border-primary focus:outline-none"
+    <div
+      className={`mx-auto w-full max-w-5xl space-y-6 py-5 ${originalLayout ? 'px-2 sm:px-4' : ''}`}
+    >
+      {view !== 'report' && (
+        <section aria-label="시각화 대시보드" className="space-y-3">
+          {savedDashboard ? (
+            <div className="rounded-xl bg-background p-3">
+              <MissionDashboardCanvas
+                dashboard={savedDashboard.dashboard}
+                runs={savedDashboard.runs}
+                preview
+                readOnly
               />
-            )}
+            </div>
+          ) : (
+            <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">
+              저장된 대시보드가 없습니다. 시각화 및 대시보드 단계에서 저장해 주세요.
+            </p>
+          )}
+        </section>
+      )}
+      {view !== 'dashboard' && (
+        <section
+          aria-label="분석 보고서"
+          className={originalLayout ? 'space-y-5 border-t border-border pt-6' : 'space-y-4'}
+        >
+          {originalLayout ? (
+            <h2 className="text-sm font-semibold text-text">
+              분석 보고서 {readOnly ? '' : '작성'}
+            </h2>
+          ) : (
+            !readOnly && <h2 className="text-sm font-semibold text-text">분석 보고서 작성</h2>
+          )}
+          <div
+            className={
+              originalLayout
+                ? 'space-y-5'
+                : 'divide-y divide-border rounded-xl border border-border px-4 sm:px-5'
+            }
+          >
+            {fields.map(([key, label, placeholder]) => (
+              <div key={key} className={originalLayout ? 'space-y-2' : 'space-y-3 py-5'}>
+                <label
+                  htmlFor={`report-${key}`}
+                  className={`block text-sm text-text ${originalLayout ? 'font-medium' : 'font-semibold'}`}
+                >
+                  {label}
+                </label>
+                {readOnly ? (
+                  <p
+                    className={
+                      originalLayout
+                        ? 'min-h-24 rounded-lg bg-background p-3 text-sm leading-6 whitespace-pre-wrap wrap-anywhere text-text'
+                        : 'text-sm leading-7 whitespace-pre-wrap wrap-anywhere text-muted'
+                    }
+                  >
+                    {report?.[key] || '작성된 내용이 없습니다.'}
+                  </p>
+                ) : (
+                  <textarea
+                    id={`report-${key}`}
+                    value={report?.[key] ?? ''}
+                    onChange={event => onChange({ [key]: event.target.value })}
+                    placeholder={placeholder}
+                    rows={key === 'interpretation' ? 5 : 4}
+                    className="w-full resize-y rounded-lg border border-border bg-surface p-3 text-sm leading-7 text-text placeholder:text-disabled focus-visible:outline-2 focus-visible:outline-primary"
+                  />
+                )}
+              </div>
+            ))}
+            <div className={originalLayout ? 'space-y-3' : 'space-y-3 py-5'}>
+              <h3 className="text-sm font-semibold text-text">분석 결과 공유 및 반출 판단</h3>
+              {readOnly ? (
+                <>
+                  <p className="text-sm font-medium text-text">
+                    {reportSharingOptions.find(option => option.value === report?.sharingDecision)
+                      ?.label ?? '판단 내용이 등록되지 않았습니다.'}
+                  </p>
+                  <p className="text-sm leading-7 whitespace-pre-wrap wrap-anywhere text-muted">
+                    {report?.sharingReason || '작성된 판단 사유가 없습니다.'}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <fieldset className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                    <legend className="sr-only">공유 및 반출 범위</legend>
+                    {reportSharingOptions.map(option => (
+                      <label
+                        key={option.value}
+                        className="inline-flex cursor-pointer items-center gap-2 text-sm text-text"
+                      >
+                        <SelectionCheckbox
+                          type="radio"
+                          name={sharingGroupId}
+                          value={option.value}
+                          checked={report?.sharingDecision === option.value}
+                          onChange={() => onChange({ sharingDecision: option.value })}
+                        />
+                        {option.choiceLabel}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <label htmlFor="report-sharing-reason" className="sr-only">
+                    공유 및 반출 판단 사유
+                  </label>
+                  <textarea
+                    id="report-sharing-reason"
+                    value={report?.sharingReason ?? ''}
+                    onChange={event => onChange({ sharingReason: event.target.value })}
+                    placeholder="선택한 공개 범위와 재식별 위험을 검토한 판단 사유를 작성해 주세요."
+                    rows={3}
+                    className="w-full resize-y rounded-lg border border-border bg-surface p-3 text-sm leading-7 text-text placeholder:text-disabled focus-visible:outline-2 focus-visible:outline-primary"
+                  />
+                </>
+              )}
+            </div>
           </div>
-        ))}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

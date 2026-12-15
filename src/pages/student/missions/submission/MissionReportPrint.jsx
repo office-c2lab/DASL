@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import MissionReportContent from './MissionReportContent';
+import SubmissionPdfDocument from './SubmissionPdfDocument';
+import { submissionArtifactSections } from './submissionArtifacts';
 
-export default function MissionReportPrint({ submission, onClose, onError }) {
+const defaultSections = submissionArtifactSections.map(item => item.id);
+
+export default function MissionReportPrint({
+  submission,
+  mission,
+  sections = defaultSections,
+  onClose,
+  onError,
+}) {
   const frameRef = useRef(null);
   const [target, setTarget] = useState(null);
   useEffect(() => {
@@ -16,15 +25,29 @@ export default function MissionReportPrint({ submission, onClose, onError }) {
     async function print() {
       try {
         await printWindow.document.fonts.ready;
+        const deadline = performance.now() + 10000;
+        while (!cancelled) {
+          const documentState = printWindow.document.querySelector('[data-submission-pdf-ready]');
+          if (documentState?.dataset.submissionPdfError)
+            throw new Error(documentState.dataset.submissionPdfError);
+          if (documentState?.dataset.submissionPdfReady === 'true') break;
+          if (performance.now() > deadline)
+            throw new Error('PDF 문서를 준비하지 못했습니다. 다시 시도해 주세요.');
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        await Promise.all(
+          [...printWindow.document.images].map(image => image.decode().catch(() => {}))
+        );
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         if (cancelled) return;
-        // An empty iframe title falls back to the parent page title in browser printing.
-        document.title = '\u200B';
+        const title = `${submission.artifacts?.mission.title ?? mission?.title ?? submission.title ?? '제출 결과물'}_제출결과`;
+        document.title = title;
+        printWindow.document.title = title;
         printWindow.focus();
         printWindow.print();
-      } catch {
+      } catch (error) {
         document.title = originalTitle;
-        if (!cancelled) onError();
+        if (!cancelled) onError(error);
       }
     }
     void print();
@@ -33,7 +56,7 @@ export default function MissionReportPrint({ submission, onClose, onError }) {
       document.title = originalTitle;
       printWindow.removeEventListener('afterprint', close);
     };
-  }, [target, onClose, onError]);
+  }, [target, onClose, onError, submission, mission]);
   return (
     <>
       <iframe
@@ -41,7 +64,8 @@ export default function MissionReportPrint({ submission, onClose, onError }) {
         title="제출 결과물 출력"
         aria-hidden="true"
         tabIndex={-1}
-        className="pointer-events-none fixed top-0 -left-[10000px] h-[1000px] w-[1000px] border-0"
+        className="pointer-events-none fixed top-0 -left-[10000px] border-0"
+        style={{ width: '210mm', height: '297mm' }}
         srcDoc="<!doctype html><html lang='ko'><head><meta charset='utf-8'></head><body><main id='report-print'></main></body></html>"
         onLoad={async event => {
           const doc = event.currentTarget.contentDocument;
@@ -63,7 +87,7 @@ export default function MissionReportPrint({ submission, onClose, onError }) {
           );
           const printStyle = doc.createElement('style');
           printStyle.textContent =
-            '@page { size: A4; margin: 12mm; } body { margin: 0; background: var(--color-surface); color: var(--color-text); } @media print { html, body { width: 1000px; print-color-adjust: exact; -webkit-print-color-adjust: exact; } section, p { break-inside: avoid; } }';
+            '@page { size: A4 portrait; margin: 0; } html, body { margin: 0; padding: 0; width: 210mm; background: var(--color-surface); color: var(--color-text); }';
           doc.head.append(printStyle);
           await Promise.all(styles);
           if (frameRef.current?.contentDocument === doc)
@@ -72,11 +96,7 @@ export default function MissionReportPrint({ submission, onClose, onError }) {
       />
       {target &&
         createPortal(
-          <MissionReportContent
-            savedDashboard={submission.savedDashboard}
-            report={submission.report}
-            readOnly
-          />,
+          <SubmissionPdfDocument submission={submission} mission={mission} sections={sections} />,
           target
         )}
     </>

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   emptyReport,
+  getSubmissionReviewState,
+  formatSubmissionDate,
   getSubmissionError,
   getSubmissionTitle,
   getSubmissionEntryAccess,
@@ -21,7 +23,12 @@ const { useStudentSubmissionStore } = await import('../src/stores/useStudentSubm
 const state = () => useStudentSubmissionStore.getState();
 const key = JSON.stringify(['student1', 'mission1']);
 const otherKey = JSON.stringify(['student2', 'mission1']);
-const report = { interpretation: '수치를 비교했습니다.', implications: '추가 조사가 필요합니다.' };
+const report = {
+  interpretation: '수치를 비교했습니다.',
+  implications: '추가 조사가 필요합니다.',
+  sharingDecision: 'public',
+  sharingReason: '지역 단위 집계 결과로 직접 식별 정보가 없습니다.',
+};
 const saved = {
   dashboard: {
     title: '대시보드',
@@ -97,7 +104,14 @@ test('report drafts and immutable submitted snapshots are scoped, persisted and 
   useStudentSubmissionStore.setState({ drafts: {}, submissions: {} });
   assert.equal(state().updateDraft(key, { interpretation: report.interpretation }), true);
   assert.equal(state().submit(key, saved), false);
-  assert.equal(state().updateDraft(key, { implications: report.implications }), true);
+  assert.equal(
+    state().updateDraft(key, {
+      implications: report.implications,
+      sharingDecision: report.sharingDecision,
+      sharingReason: report.sharingReason,
+    }),
+    true
+  );
   assert.equal(state().updateDraft(otherKey, { interpretation: '다른 학생' }), true);
   await useStudentSubmissionStore.persist.rehydrate();
   assert.deepEqual(state().drafts[key], report);
@@ -225,4 +239,57 @@ test('submission entry requires current completed analysis and a valid saved das
     }).allowed,
     true
   );
+});
+
+test('sharing decisions and explanations are required before submitting the report', () => {
+  assert.match(getSubmissionError({ ...report, sharingDecision: '' }, saved), /공유 및 반출 범위/);
+  assert.match(
+    getSubmissionError({ ...report, sharingDecision: 'unknown' }, saved),
+    /공유 및 반출 범위/
+  );
+  assert.match(getSubmissionError({ ...report, sharingReason: '  ' }, saved), /판단 사유/);
+  for (const sharingDecision of ['public', 'internal', 'restricted'])
+    assert.equal(getSubmissionError({ ...report, sharingDecision }, saved), '');
+});
+
+test('submission review states distinguish drafts, pending submissions and registered feedback', () => {
+  const submission = { id: 'submitted', submittedAt: '2026-12-14T11:30:00Z' };
+  assert.deepEqual(getSubmissionReviewState(null, { content: '기존 검토' }), {
+    id: 'unsubmitted',
+    label: '제출 전',
+  });
+  assert.deepEqual(getSubmissionReviewState(submission, null), {
+    id: 'pending',
+    label: '검토 대기',
+  });
+  assert.deepEqual(getSubmissionReviewState(submission, { content: '  ' }), {
+    id: 'pending',
+    label: '검토 대기',
+  });
+  assert.deepEqual(getSubmissionReviewState(submission, { content: '분석 결과를 확인했습니다.' }), {
+    id: 'reviewed',
+    label: '검토 완료',
+  });
+  assert.equal(formatSubmissionDate(submission.submittedAt), '2026.12.14 20:30');
+  assert.equal(formatSubmissionDate(undefined), '—');
+});
+
+test('submitted evidence is cloned and cannot be mixed with a different dataset', () => {
+  const scope = JSON.stringify(['artifact-student', 'mission']);
+  const dashboard = structuredClone(saved);
+  dashboard.datasetId = 'population';
+  dashboard.runs[0].sourceSnapshot.datasetId = 'population';
+  state().updateDraft(scope, { ...report, datasetId: 'population' });
+  assert.equal(
+    state().submit(scope, dashboard, { artifacts: { dataset: { id: 'other' } } }),
+    false
+  );
+  const artifacts = {
+    schemaVersion: 2,
+    dataset: { id: 'population' },
+    preprocessing: { history: [{ affected: 3 }] },
+  };
+  assert.equal(state().submit(scope, dashboard, { artifacts }), true);
+  artifacts.preprocessing.history[0].affected = 99;
+  assert.equal(state().submissions[scope][0].artifacts.preprocessing.history[0].affected, 3);
 });

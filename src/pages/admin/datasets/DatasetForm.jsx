@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { FileSpreadsheet } from 'lucide-react';
@@ -15,7 +15,6 @@ import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
 import { canViewDataset } from './datasetAccess';
 import { getDatasetInstitutions } from './datasetInstitutions';
-import DatasetSecurityFields from './components/DatasetSecurityFields';
 import { normalizeDatasetSecurity } from './datasetSecurity';
 
 const inputClass =
@@ -33,7 +32,6 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
   const [category, setCategory] = useState(dataset?.category ?? '');
   const [type, setType] = useState(dataset?.type ?? '');
   const [active, setActive] = useState(dataset?.active ?? true);
-  const [security, setSecurity] = useState(() => normalizeDatasetSecurity(dataset));
   const [busy, setBusy] = useState(false);
   const [fileData, setFileData] = useState(null);
   const [fileReading, setFileReading] = useState(false);
@@ -68,7 +66,7 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
     }
     setBusy(true);
     try {
-      const securityValues = normalizeDatasetSecurity(security);
+      const securityValues = normalizeDatasetSecurity(dataset);
       const now = new Date().toISOString();
       let version;
       if (!dataset) {
@@ -266,12 +264,11 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
                 />
               )}
             </DatasetFormSection>
-            <DatasetFormSection
-              title="활용 및 보안 정보"
-              description="데이터 다운로드와 분석 결과의 활용 범위를 설정해 주세요."
-            >
-              <DatasetSecurityFields value={security} onChange={setSecurity} disabled={isBusy} />
-              {dataset && (
+            {dataset && (
+              <DatasetFormSection
+                title="관리 정보"
+                description="데이터셋의 활성 상태를 설정해 주세요."
+              >
                 <div className="flex items-center gap-4">
                   <span className="text-sm font-medium">상태</span>
                   <StatusToggle
@@ -282,8 +279,8 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
                     disabled={isBusy}
                   />
                 </div>
-              )}
-            </DatasetFormSection>
+              </DatasetFormSection>
+            )}
           </fieldset>
         </form>
       </div>

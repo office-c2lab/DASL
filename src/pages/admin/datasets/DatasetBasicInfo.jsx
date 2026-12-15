@@ -1,17 +1,8 @@
 import { useState } from 'react';
-import {
-  CircleCheck,
-  CircleMinus,
-  Download,
-  FileSpreadsheet,
-  LoaderCircle,
-  LockKeyhole,
-  ShieldCheck,
-} from 'lucide-react';
+import { CircleCheck, CircleMinus, Download, FileSpreadsheet, LoaderCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import DatasetFormSection from './components/DatasetFormSection';
 import { formatDatasetDate, formatFileSize } from './datasetData';
-import { datasetSecurityLabel, normalizeDatasetSecurity } from './datasetSecurity';
 import { readMockArtifact } from '../../../services/mockBackupDatabase';
 
 function InfoRows({ rows }) {
@@ -30,21 +21,8 @@ function InfoRows({ rows }) {
   );
 }
 
-function SecurityValue({ value }) {
-  const Icon = value === 'restricted' ? LockKeyhole : ShieldCheck;
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 ${value === 'restricted' ? 'font-medium text-primary' : 'text-muted'}`}
-    >
-      <Icon size={15} className="shrink-0" aria-hidden="true" />
-      {datasetSecurityLabel(value)}
-    </span>
-  );
-}
-
 export default function DatasetBasicInfo({ dataset, current }) {
   const [downloading, setDownloading] = useState(false);
-  const security = normalizeDatasetSecurity(dataset);
   const StatusIcon = dataset.active ? CircleCheck : CircleMinus;
   async function download() {
     if (downloading || !current?.fileAssetId) return;
@@ -156,19 +134,6 @@ export default function DatasetBasicInfo({ dataset, current }) {
                 {dataset.active ? '활성' : '비활성'}
               </span>,
             ],
-          ]}
-        />
-      </DatasetFormSection>
-      <DatasetFormSection
-        title="활용 및 보안 설정"
-        description="데이터의 공유와 분석 결과의 활용 정책입니다."
-      >
-        <InfoRows
-          rows={[
-            ['학생 원본 다운로드', <SecurityValue value={security.rawDownloadPolicy} />],
-            ['분석 결과 공유', <SecurityValue value={security.resultUsePolicy} />],
-            ['분석 결과 파일 출력', <SecurityValue value={security.resultUsePolicy} />],
-            ['활용 및 반출 제한 조건', security.usageRestrictions || '추가 조건 없음'],
           ]}
         />
       </DatasetFormSection>

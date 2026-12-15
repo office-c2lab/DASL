@@ -16,8 +16,6 @@ import WorkspacePage from '../pages/workspace/WorkspacePage';
 import ProfilePage from '../pages/profile/ProfilePage';
 import StudentManagementPage from '../pages/admin/users/student/StudentManagementPage';
 import ProfessorManagementPage from '../pages/admin/users/professor/ProfessorManagementPage';
-import DatasetManagementPage from '../pages/admin/datasets/DatasetManagementPage';
-import DatasetDetailPage from '../pages/admin/datasets/DatasetDetailPage';
 import DatasetRegistrationPage from '../pages/admin/datasets/DatasetRegistrationPage';
 import DatasetEditPage from '../pages/admin/datasets/DatasetEditPage';
 import ProfessorDatasetManagementPage from '../pages/professor/datasets/ProfessorDatasetManagementPage';
@@ -53,7 +51,6 @@ const managementPages = {
   '/admin/users/students': <StudentManagementPage />,
   '/professor/users/students': <StudentManagementPage />,
   '/admin/users/professors': <ProfessorManagementPage />,
-  '/admin/datasets': <DatasetManagementPage />,
   '/professor/datasets': <ProfessorDatasetManagementPage />,
   '/professor/missions': <MissionManagementPage key="management" />,
   '/professor/students/progress': <PracticeProgressPage />,
@@ -85,6 +82,9 @@ function createRoleRoutes(role, LoginPage) {
               role === 'student' ? <Navigate to={getRoleHomePath(role)} replace /> : <HomePage />,
           },
           { path: 'profile', element: <ProfilePage /> },
+          ...(role === 'admin'
+            ? [{ path: 'datasets/*', element: <Navigate to="/admin/home" replace /> }]
+            : []),
           ...(role === 'student'
             ? [
                 {
@@ -126,7 +126,7 @@ function createRoleRoutes(role, LoginPage) {
                 })),
               ]
             : []),
-          ...(['admin', 'professor'].includes(role)
+          ...(role === 'professor'
             ? [
                 { path: 'datasets/new', element: <DatasetRegistrationPage /> },
                 { path: 'datasets/practice', element: <DatasetListRedirect role={role} /> },
@@ -137,8 +137,7 @@ function createRoleRoutes(role, LoginPage) {
                 { path: 'datasets/practice/:datasetId/edit', element: <DatasetEditPage /> },
                 {
                   path: 'datasets/practice/:datasetId',
-                  element:
-                    role === 'professor' ? <ProfessorDatasetDetailPage /> : <DatasetDetailPage />,
+                  element: <ProfessorDatasetDetailPage />,
                 },
                 ...(role === 'professor'
                   ? [
@@ -198,8 +197,7 @@ function createRoleRoutes(role, LoginPage) {
                 },
                 {
                   path: 'datasets/:datasetId',
-                  element:
-                    role === 'professor' ? <ProfessorDatasetDetailPage /> : <DatasetDetailPage />,
+                  element: <ProfessorDatasetDetailPage />,
                 },
               ]
             : []),

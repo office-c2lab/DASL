@@ -1,15 +1,15 @@
-// Preview mission briefs until professor-authored mission content is connected.
+// Default content for the preview missions; authored overviews take priority.
 export const studentMissionInstructions = {
   'regional-living-linkage': [
     {
-      title: '데이터셋 3개 준비',
+      title: '선택한 데이터셋의 품질 확인',
       description:
-        '인구·교통량·공공시설 데이터셋을 각각 선택하여 프로파일링, 보안 및 거버넌스 판단, 전처리를 완료하세요. 결측값과 중복 여부, 측정 단위와 기준 시점을 확인하세요.',
+        '데이터 선택 단계에서 고른 데이터셋으로 프로파일링, 보안 및 거버넌스 판단, 전처리를 완료하세요. 결측값과 중복 여부, 측정 단위와 기준 시점을 확인하세요.',
     },
     {
       title: '데이터셋별 생활환경 지표 분석',
       description:
-        '전처리가 완료된 데이터셋을 분석 대상으로 선택하고 지역별 인구, 교통량, 시설 이용 현황에 맞는 집계 지표를 구성하세요. 서로 다른 기준 시점의 수치를 함께 해석할 때에는 비교 범위를 명시하세요.',
+        '선택한 데이터셋의 전처리 결과로 지역별 생활환경에 맞는 집계 지표를 구성하세요. 서로 다른 기준 시점의 수치를 함께 해석할 때에는 비교 범위를 명시하세요.',
     },
     {
       title: '생활환경 비교 및 결과 정리',

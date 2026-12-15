@@ -10,8 +10,8 @@ const missionDatasetIds = {
   'living-environment': ['waste', 'districts'],
 };
 
-export function getMissionDatasets(missionId, registeredDatasets) {
-  return (missionDatasetIds[missionId] ?? [])
+export function getMissionDatasets(missionId, registeredDatasets, mission) {
+  return (mission?.datasetIds ?? missionDatasetIds[missionId] ?? [])
     .map(id => registeredDatasets.find(dataset => dataset.id === id && dataset.active))
     .filter(Boolean);
 }

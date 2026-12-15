@@ -28,7 +28,7 @@ import MissionDetailPage from '../pages/professor/missions/MissionDetailPage';
 import MissionEditPage from '../pages/professor/missions/MissionEditPage';
 import MissionAssignmentPage from '../pages/professor/students/assignments/MissionAssignmentPage';
 import PracticeProgressPage from '../pages/professor/students/progress/PracticeProgressPage';
-import PracticeInspectionPage from '../pages/professor/students/progress/PracticeInspectionPage';
+import PracticeSubmissionDetailPage from '../pages/professor/students/progress/PracticeSubmissionDetailPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
 import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
 import StudentMissionsPage from '../pages/student/missions/list/StudentMissionsPage';
@@ -43,7 +43,10 @@ import RoleHomeRedirect from './RoleHomeRedirect';
 import { getRoleHomePath, rolePages } from './navigation';
 import { getDatasetListPath } from './datasetNavigation';
 import DatasetListRedirect from './DatasetListRedirect';
-import { professorPracticeListPath } from './professorPracticeNavigation';
+import {
+  professorPracticeListPath,
+  professorPracticeResultsPath,
+} from './professorPracticeNavigation';
 
 const managementPages = {
   '/student/missions': <StudentMissionsPage />,
@@ -140,7 +143,7 @@ function createRoleRoutes(role, LoginPage) {
                   ? [
                       {
                         path: 'students/progress/:studentId/:missionId',
-                        element: <PracticeInspectionPage />,
+                        element: <PracticeSubmissionDetailPage />,
                       },
                       {
                         path: 'feedback',
@@ -148,7 +151,7 @@ function createRoleRoutes(role, LoginPage) {
                       },
                       {
                         path: 'results',
-                        element: <Navigate to={professorPracticeListPath} replace />,
+                        element: <Navigate to={professorPracticeResultsPath} replace />,
                       },
                       {
                         path: 'students',

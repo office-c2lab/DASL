@@ -13,8 +13,6 @@ import {
   LineChart,
   ReferenceLine,
   ResponsiveContainer,
-  Scatter,
-  ScatterChart,
   Tooltip,
   XAxis,
   YAxis,
@@ -26,7 +24,6 @@ import {
   getAnalysisNumericColumns,
   getAnalysisResultTable,
   MAX_ANALYSIS_CHART_POINTS,
-  getAnalysisScatterSeries,
   analysisChartTypes,
   getAnalysisChartSettings,
 } from './missionAnalysisResultData';
@@ -59,35 +56,28 @@ export default function MissionAnalysisChart({ run, chartType, axes: savedAxes, 
   const setAxes = onAxesChange ?? setLocalAxes;
   const numeric = getAnalysisNumericColumns(table);
   const special = run.result.chart;
-  const type = chartType ?? getAnalysisChartSettings(run).chartType;
-  const scatter = type === 'scatter';
+  const type = getAnalysisChartSettings(run, {
+    ...axes,
+    chartType: chartType ?? run.chartSettings?.chartType,
+  }).chartType;
   const outlier = (!run.method || run.method === 'basic') && run.analysisType === 'outlier';
   const regional = (!run.method || run.method === 'basic') && run.analysisType === 'regional';
   const horizontal = type === 'horizontal';
-  const nativeScatter = special?.kind === 'scatter';
-  const scatterSeries = getAnalysisScatterSeries(run, axes);
-  const effectiveAxes = scatter && !nativeScatter ? scatterSeries.axes : axes;
-  const generic = getAnalysisChartSeries(run, effectiveAxes);
-  const points = scatter
-    ? nativeScatter
-      ? special.points
-      : scatterSeries.points
-    : nativeScatter
-      ? special.points.map(point => ({ label: formatAnalysisValue(point.x), value: point.y }))
-      : (special?.points ?? generic.points);
-  const omitted =
-    scatter && !nativeScatter
-      ? scatterSeries.omitted
-      : special
-        ? Math.max(0, special.totalPoints - special.points.length)
-        : generic.omitted;
-  const useSpecialLabels = special && !(scatter && !nativeScatter);
-  const yLabel = useSpecialLabels ? special.yLabel : table.columns[Number(effectiveAxes.yColumn)];
-  const xLabel = useSpecialLabels
-    ? special.xLabel
-    : effectiveAxes.xColumn === 'row'
-      ? '행'
-      : table.columns[Number(effectiveAxes.xColumn)];
+  const generic = getAnalysisChartSeries(run, axes);
+  const recordedPoints = special?.points?.map(point => ({
+    ...point,
+    label: point.label ?? formatAnalysisValue(point.x),
+    value: point.value ?? point.y,
+  }));
+  const points = recordedPoints
+    ? recordedPoints.slice(0, MAX_ANALYSIS_CHART_POINTS)
+    : generic.points;
+  const omitted = recordedPoints
+    ? Math.max(0, (special.totalPoints ?? recordedPoints.length) - points.length)
+    : generic.omitted;
+  const yLabel = special?.yLabel ?? table.columns[Number(axes.yColumn)];
+  const xLabel =
+    special?.xLabel ?? (axes.xColumn === 'row' ? '행' : table.columns[Number(axes.xColumn)]);
   const line = type === 'line';
   if (!points.length)
     return (
@@ -131,55 +121,32 @@ export default function MissionAnalysisChart({ run, chartType, axes: savedAxes, 
   );
   return (
     <div className="space-y-4">
-      {(!special || (scatter && !nativeScatter)) && (
+      {!special && (
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
-            <p className="text-xs text-muted">{regional && !scatter ? '지역 기준' : '가로축'}</p>
+            <p className="text-xs text-muted">{regional ? '지역 기준' : '가로축'}</p>
             <CustomDropdown
-              ariaLabel={regional && !scatter ? '차트 지역 기준' : '차트 가로축'}
-              value={effectiveAxes.xColumn}
-              options={
-                scatter
-                  ? numeric
-                  : [
-                      { value: 'row', label: '행' },
-                      ...table.columns.map((column, index) => ({
-                        value: String(index),
-                        label: column,
-                      })),
-                    ]
-              }
-              onChange={xColumn =>
-                setAxes({
-                  xColumn,
-                  yColumn:
-                    scatter && xColumn === effectiveAxes.yColumn
-                      ? effectiveAxes.xColumn
-                      : effectiveAxes.yColumn,
-                })
-              }
+              ariaLabel={regional ? '차트 지역 기준' : '차트 가로축'}
+              value={axes.xColumn}
+              options={[
+                { value: 'row', label: '행' },
+                ...table.columns.map((column, index) => ({ value: String(index), label: column })),
+              ]}
+              onChange={xColumn => setAxes({ xColumn, yColumn: axes.yColumn })}
             />
           </div>
           <div className="space-y-2">
             <p className="text-xs text-muted">분석 지표</p>
             <CustomDropdown
               ariaLabel="차트 분석 지표"
-              value={effectiveAxes.yColumn}
+              value={axes.yColumn}
               options={numeric}
-              onChange={yColumn =>
-                setAxes({
-                  yColumn,
-                  xColumn:
-                    scatter && yColumn === effectiveAxes.xColumn
-                      ? effectiveAxes.yColumn
-                      : effectiveAxes.xColumn,
-                })
-              }
+              onChange={yColumn => setAxes({ yColumn, xColumn: axes.xColumn })}
             />
           </div>
         </div>
       )}
-      <p className="text-sm font-medium text-text">{scatter ? `${xLabel} · ${yLabel}` : yLabel}</p>
+      <p className="text-sm font-medium text-text">{yLabel}</p>
       <div
         className="min-w-0 w-full rounded-xl border border-border bg-surface py-3"
         style={{ height: horizontal ? Math.max(320, points.length * 48 + 32) : 320 }}
@@ -213,40 +180,6 @@ export default function MissionAnalysisChart({ run, chartType, axes: savedAxes, 
                   ))}
                 </Pie>
               </PieChart>
-            ) : scatter ? (
-              <ScatterChart {...common}>
-                {grid}
-                <XAxis
-                  type="number"
-                  dataKey="x"
-                  name={xLabel}
-                  tick={tick}
-                  tickFormatter={compact}
-                  tickLine={false}
-                  label={{
-                    value: xLabel,
-                    position: 'bottom',
-                    fill: 'var(--color-muted)',
-                    fontSize: 12,
-                  }}
-                />
-                <YAxis
-                  type="number"
-                  dataKey="y"
-                  name={yLabel}
-                  tick={tick}
-                  tickFormatter={compact}
-                  width={64}
-                  tickLine={false}
-                />
-                {tooltip}
-                <Scatter
-                  data={points}
-                  name={yLabel}
-                  fill="var(--color-primary)"
-                  isAnimationActive={false}
-                />
-              </ScatterChart>
             ) : line ? (
               <LineChart {...common} data={points}>
                 {grid}
@@ -337,7 +270,7 @@ export default function MissionAnalysisChart({ run, chartType, axes: savedAxes, 
       {omitted > 0 && (
         <p role="status" className="text-xs text-muted">
           {special
-            ? `차트는 유효한 값 ${special.totalPoints.toLocaleString()}개 중 앞의 ${MAX_ANALYSIS_CHART_POINTS}개만 표시합니다.`
+            ? `차트는 유효한 값 ${(special.totalPoints ?? recordedPoints.length).toLocaleString()}개 중 앞의 ${MAX_ANALYSIS_CHART_POINTS}개만 표시합니다.`
             : `차트에는 앞의 ${MAX_ANALYSIS_CHART_POINTS}개 항목을 표시합니다. 나머지 ${omitted.toLocaleString()}개 항목은 데이터 탭에서 확인해 주세요.`}
         </p>
       )}

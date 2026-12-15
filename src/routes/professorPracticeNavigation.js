@@ -1,5 +1,6 @@
 export const professorPracticeListPath = '/professor/students/progress';
-export const getPracticeListLabel = role => (role === 'admin' ? '실습 현황' : '실습현황 및 결과');
+export const professorPracticeResultsPath = `${professorPracticeListPath}?tab=results`;
+export const getPracticeListLabel = role => (role === 'admin' ? '실습 현황' : '실습 현황 및 결과');
 export const getPracticeListPath = role =>
   role === 'admin' ? '/admin/students/progress' : professorPracticeListPath;
 

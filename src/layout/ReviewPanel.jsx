@@ -24,7 +24,11 @@ export default function ReviewPanel({
     const trigger = document.activeElement;
     panelRef.current?.focus({ preventScroll: true });
     function onKeyDown(event) {
-      if (event.key === 'Escape' && !event.defaultPrevented) {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector('dialog[open]')
+      ) {
         event.preventDefault();
         closeRef.current();
       }

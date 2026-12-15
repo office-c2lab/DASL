@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {
   getProfessorPracticeRows,
   filterProfessorPracticeRows,
+  getPracticeSummary,
+  getPracticeStageLabel,
+  formatLastPracticeAt,
 } from '../src/pages/professor/students/progress/practiceProgress.js';
 import {
   mergeProfessorPracticeMocks,
@@ -99,4 +102,66 @@ test('example migration preserves real assignments and existing progress, and ru
   assert.ok(migrated.seededCatalogs.includes(professorPracticeSeed));
   assert.deepEqual(migrated.data.professorMissionAssignments, data.professorMissionAssignments);
   assert.strictEqual(mergeProfessorPracticeMocks(migrated, []), migrated);
+});
+
+test('progress summary and submitted filter include reviewed results without changing review status', () => {
+  const rows = ['notStarted', 'inProgress', 'submitted', 'reviewed'].map((status, index) => ({
+    id: index,
+    status,
+    student: { name: '학생' },
+    mission: { id: 'mine' },
+  }));
+  assert.deepEqual(getPracticeSummary(rows), {
+    total: 4,
+    notStarted: 1,
+    inProgress: 1,
+    submitted: 2,
+  });
+  assert.deepEqual(
+    filterProfessorPracticeRows(rows, { status: 'submitted' }).map(row => row.status),
+    ['submitted', 'reviewed']
+  );
+  assert.deepEqual(getPracticeSummary([]), {
+    total: 0,
+    notStarted: 0,
+    inProgress: 0,
+    submitted: 0,
+  });
+});
+
+test('current stage uses saved step with a completion-based fallback and final states', () => {
+  assert.equal(getPracticeStageLabel({ status: 'notStarted', completedSteps: 0 }), '—');
+  assert.equal(getPracticeStageLabel({ status: 'inProgress', completedSteps: 3 }), '데이터 분석');
+  assert.equal(
+    getPracticeStageLabel({ status: 'inProgress', completedSteps: 4, currentStep: 'analysis' }),
+    '데이터 분석'
+  );
+  assert.equal(
+    getPracticeStageLabel({ status: 'inProgress', completedSteps: 4, currentStep: 'overview' }),
+    '시각화 및 대시보드'
+  );
+  for (const status of ['submitted', 'reviewed'])
+    assert.equal(getPracticeStageLabel({ status, currentStep: 'submission' }), '실습 완료');
+});
+
+test('recent practice uses student checkpoint time and excludes unstarted and professor review activity', () => {
+  const data = fixture();
+  data.studentPracticeSnapshots = {
+    [JSON.stringify(['one', 'mine'])]: {
+      step: 'analysis',
+      savedAt: '2026-12-15T00:30:00Z',
+      progress: { status: 'inProgress', completedSteps: 3 },
+    },
+    [JSON.stringify(['two', 'mine'])]: {
+      savedAt: '2026-12-15T00:00:00Z',
+      progress: { status: 'notStarted', completedSteps: 0 },
+    },
+  };
+  const rows = getProfessorPracticeRows(data, actor);
+  assert.equal(rows[0].currentStep, 'analysis');
+  assert.equal(rows[0].lastPracticedAt, '2026-12-15T00:30:00Z');
+  assert.equal(formatLastPracticeAt(rows[0].lastPracticedAt), '12.15 09:30');
+  assert.equal(rows[1].lastPracticedAt, null);
+  assert.equal(formatLastPracticeAt(null), '—');
+  assert.equal(formatLastPracticeAt('invalid'), '—');
 });

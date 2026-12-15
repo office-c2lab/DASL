@@ -86,7 +86,7 @@ test('dashboard widgets use actual saved analysis values without revealing suppr
     getDashboardPoints({ ...widget, type: 'pie', xColumn: '0' }, values).map(item => item.value),
     [3]
   );
-  assert.deepEqual(getDashboardPoints({ ...widget, type: 'scatter', xColumn: '0' }, values), []);
+  assert.equal(createDashboardWidget('scatter', run).type, 'bar');
 });
 
 test('twelve-column layouts retain widget identity and size independently of order and enforce grid bounds', () => {
@@ -179,7 +179,7 @@ test('new dashboards start empty and result drops select an appropriate widget t
       analysisType: 'legacy',
       result: { chart: { kind: 'scatter' } },
     }).type,
-    'scatter'
+    'bar'
   );
   const next = insertDashboardResult(empty, run, { x: 6, y: 4, w: 6, h: 9 });
   assert.deepEqual(empty.widgets, []);

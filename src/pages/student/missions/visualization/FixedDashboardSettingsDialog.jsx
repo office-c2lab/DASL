@@ -147,13 +147,10 @@ export default function FixedDashboardSettingsDialog({
                   '가로축',
                   draft.xColumn,
                   [
-                    { value: 'row', label: '행 순서', disabled: draft.type === 'scatter' },
+                    { value: 'row', label: '행 순서' },
                     ...table.columns.map((label, index) => ({
                       value: String(index),
                       label,
-                      disabled:
-                        draft.type === 'scatter' &&
-                        !numeric.some(column => column.value === String(index)),
                     })),
                   ],
                   'xColumn'

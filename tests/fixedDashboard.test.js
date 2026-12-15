@@ -62,10 +62,10 @@ test('fixed design converts legacy content without changing the saved source or 
   assert.deepEqual(normalizeFixedDashboard(fixed, mission, run, [run]), fixed);
 });
 
-test('selected result keeps its saved representation and scatter axes', () => {
+test('removed saved chart types fall back safely and retain saved axes', () => {
   const saved = { ...run, chartSettings: { chartType: 'scatter', xColumn: '2', yColumn: '1' } };
   const widget = createFixedResultWidget(saved);
-  assert.equal(widget.type, 'scatter');
+  assert.equal(widget.type, 'bar');
   assert.equal(widget.xColumn, '2');
   assert.equal(widget.yColumn, '1');
   assert.equal(createFixedResultWidget({ ...run, analysisType: 'query' }).type, 'table');
@@ -223,4 +223,14 @@ test('pie categories are trimmed, aggregated and retain totals without mutating 
   );
   assert.deepEqual(source, before);
   assert.equal(getDashboardPoints({ ...widget, type: 'bar' }, source).length, 6);
+});
+
+test('legacy dashboard widgets use a supported type without mutating their submitted snapshot', () => {
+  const unsupported = { ...createFixedResultWidget(run, 'bar'), type: 'scatter' };
+  const original = { title: mission.title, widgets: [unsupported] };
+  const before = structuredClone(original);
+  const normalized = normalizeFixedDashboard(original, mission, run, [run]);
+  assert.equal(normalized.widgets[0].type, 'bar');
+  assert.deepEqual(original, before);
+  assert.ok(!getFixedChartTypeOptions(run).some(option => option.value === 'scatter'));
 });

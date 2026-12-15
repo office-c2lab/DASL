@@ -11,26 +11,17 @@ export const analysisChartTypes = [
   { value: 'horizontal', label: '가로 막대그래프' },
   { value: 'line', label: '선그래프' },
   { value: 'pie', label: '원형그래프' },
-  { value: 'scatter', label: '산점도' },
 ];
 export const getAnalysisDefaultChartType = run =>
   run.method && run.method !== 'basic'
     ? 'bar'
-    : run.result?.chart?.kind === 'scatter'
-      ? 'scatter'
-      : run.analysisType === 'regional'
-        ? 'horizontal'
-        : run.analysisType === 'trend' || run.analysisType === 'outlier'
-          ? 'line'
-          : 'bar';
-export function getAnalysisChartTypeOptions(run) {
-  const scatter =
-    run.result?.chart?.kind === 'scatter' ||
-    getAnalysisNumericColumns(getAnalysisResultTable(run)).length >= 2;
-  return analysisChartTypes.map(option => ({
-    ...option,
-    disabled: option.value === 'scatter' && !scatter,
-  }));
+    : run.analysisType === 'regional'
+      ? 'horizontal'
+      : ['trend', 'outlier'].includes(run.analysisType)
+        ? 'line'
+        : 'bar';
+export function getAnalysisChartTypeOptions() {
+  return analysisChartTypes.map(option => ({ ...option, disabled: false }));
 }
 export function getAnalysisChartSettings(run, settings = run.chartSettings) {
   const defaults = getAnalysisDefaultAxes(run);
@@ -49,11 +40,7 @@ export function getAnalysisChartSettings(run, settings = run.chartSettings) {
   const yColumn = numeric.some(option => option.value === settings?.yColumn)
     ? settings.yColumn
     : defaults.yColumn;
-  const axes =
-    chartType === 'scatter' && run.result?.chart?.kind !== 'scatter'
-      ? getAnalysisScatterSeries(run, { xColumn, yColumn }).axes
-      : { xColumn, yColumn };
-  return { chartType, ...axes };
+  return { chartType, xColumn, yColumn };
 }
 export const formatAnalysisValue = value =>
   typeof value === 'number'
@@ -135,29 +122,5 @@ export function getAnalysisChartSeries(run, axes = getAnalysisDefaultAxes(run)) 
   return {
     points: rows.slice(0, MAX_ANALYSIS_CHART_POINTS),
     omitted: Math.max(0, rows.length - MAX_ANALYSIS_CHART_POINTS),
-  };
-}
-export function getAnalysisScatterSeries(run, axes = getAnalysisDefaultAxes(run)) {
-  const table = getAnalysisResultTable(run);
-  const numeric = getAnalysisNumericColumns(table);
-  const yColumn = numeric.some(option => option.value === axes.yColumn)
-    ? axes.yColumn
-    : numeric[0]?.value;
-  const xColumn = numeric.some(option => option.value === axes.xColumn && option.value !== yColumn)
-    ? axes.xColumn
-    : numeric.find(option => option.value !== yColumn)?.value;
-  const effectiveAxes = { xColumn: xColumn ?? '', yColumn: yColumn ?? '' };
-  if (!xColumn || !yColumn) return { points: [], omitted: 0, axes: effectiveAxes };
-  const values = table.rows.flatMap(row => {
-    const pair = [row[Number(xColumn)], row[Number(yColumn)]];
-    if (pair.some(value => value === SUPPRESSED_ANALYSIS_CELL || profilingText(value) === ''))
-      return [];
-    const [x, y] = pair.map(parseProfilingNumber);
-    return x === null || y === null ? [] : [{ x, y }];
-  });
-  return {
-    points: values.slice(0, MAX_ANALYSIS_CHART_POINTS),
-    omitted: Math.max(0, values.length - MAX_ANALYSIS_CHART_POINTS),
-    axes: effectiveAxes,
   };
 }

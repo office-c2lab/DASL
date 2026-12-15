@@ -2,6 +2,44 @@ import { getActiveProfessor } from '../../../admin/users/userAccess.js';
 import { managementMissions } from '../../missions/missionManagementData.js';
 import { missionSteps } from '../../../student/missions/shared/studentMissionData.js';
 import { getSavedPracticeFeedback } from './practiceFeedback.js';
+import { studentMissionNavigation } from '../../../../routes/studentMissionNavigation.js';
+
+export const getPracticeDisplayStatus = status => (status === 'reviewed' ? 'submitted' : status);
+
+export function getPracticeSummary(rows) {
+  return rows.reduce(
+    (summary, row) => {
+      summary.total += 1;
+      const status = getPracticeDisplayStatus(row.status);
+      if (Object.hasOwn(summary, status)) summary[status] += 1;
+      return summary;
+    },
+    { total: 0, notStarted: 0, inProgress: 0, submitted: 0 }
+  );
+}
+
+export function getPracticeStageLabel(row) {
+  if (['submitted', 'reviewed'].includes(row.status)) return '실습 완료';
+  if (row.status === 'notStarted') return '—';
+  const destination = studentMissionNavigation[row.currentStep];
+  return destination && !['overview', 'list', 'result'].includes(row.currentStep)
+    ? destination.label
+    : missionSteps[Math.min(Math.max(0, Number(row.completedSteps) || 0), missionSteps.length - 1)];
+}
+
+export function formatLastPracticeAt(value) {
+  if (!value || Number.isNaN(new Date(value).getTime())) return '—';
+  const parts = new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(value));
+  const fields = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${fields.month}.${fields.day} ${fields.hour}:${fields.minute}`;
+}
 
 export function getProfessorPracticeRows(data, actor, getLiveProgress = () => null) {
   const professor = getActiveProfessor(data, actor);
@@ -42,7 +80,11 @@ export function getProfessorPracticeRows(data, actor, getLiveProgress = () => nu
       return [];
     seen.add(key);
     const checkpoint = data.studentPracticeSnapshots?.[key];
-    const live = checkpoint?.progress ?? getLiveProgress(mission, student);
+    const localProgress = getLiveProgress(mission, student);
+    const newerSubmission =
+      localProgress?.hasSubmission &&
+      Date.parse(localProgress.submittedAt) > (Date.parse(checkpoint?.progress?.submittedAt) || 0);
+    const live = newerSubmission ? localProgress : (checkpoint?.progress ?? localProgress);
     const result = (checkpoint ? [] : (data.auxiliary?.results ?? []))
       .filter(item => item.studentId === student.id && item.missionId === mission.id)
       .sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)))[0];
@@ -83,6 +125,17 @@ export function getProfessorPracticeRows(data, actor, getLiveProgress = () => nu
         totalSteps: missionSteps.length,
         percent: Math.round((completedSteps / missionSteps.length) * 100),
         submittedAt,
+        currentStep: newerSubmission
+          ? progress.resumeDestination
+          : (checkpoint?.step ?? progress.resumeDestination),
+        lastPracticedAt:
+          status === 'notStarted'
+            ? null
+            : ((newerSubmission ? localProgress.submittedAt : checkpoint?.savedAt) ??
+              progress.lastPracticedAt ??
+              progress.updatedAt ??
+              submittedAt ??
+              null),
         feedback: savedReview?.content ?? feedback?.content,
         reviewedAt: savedReview?.reviewedAt ?? feedback?.reviewedAt,
       },
@@ -129,7 +182,9 @@ export function filterProfessorPracticeRows(
   const keyword = query.trim().toLocaleLowerCase('ko-KR');
   return rows.filter(
     row =>
-      (status === 'all' || row.status === status) &&
+      (status === 'all' ||
+        row.status === status ||
+        (status === 'submitted' && row.status === 'reviewed')) &&
       (!missionId || row.mission.id === missionId) &&
       (!keyword ||
         [row.student.name, row.student.username].some(value =>

@@ -9,8 +9,6 @@ import {
   Pie,
   PieChart,
   ResponsiveContainer,
-  Scatter,
-  ScatterChart,
   Tooltip,
   XAxis,
   YAxis,
@@ -20,6 +18,7 @@ import { dashboardTextClassName, dashboardTextContent } from './missionDashboard
 import { formatAnalysisValue, getAnalysisResultTable } from '../analysis/missionAnalysisResultData';
 import {
   dashboardColors,
+  getDashboardWidgetType,
   getDashboardPoints,
   getDashboardStatistic,
   hasDashboardAutoHeight,
@@ -46,7 +45,8 @@ function DashboardText({ widget, onAutoHeight }) {
     </Tag>
   );
 }
-export default function MissionDashboardWidget({ widget, run, onAutoHeight }) {
+export default function MissionDashboardWidget({ widget: savedWidget, run, onAutoHeight }) {
+  const widget = { ...savedWidget, type: getDashboardWidgetType(savedWidget.type) };
   if (['heading', 'text'].includes(widget.type))
     return <DashboardText widget={widget} onAutoHeight={onAutoHeight} />;
   if (widget.type === 'divider')
@@ -125,15 +125,15 @@ export default function MissionDashboardWidget({ widget, run, onAutoHeight }) {
       <CartesianGrid stroke="var(--color-border)" strokeDasharray="4 4" vertical={false} />
       <XAxis
         hide={!widget.axis}
-        dataKey={horizontal ? 'value' : widget.type === 'scatter' ? 'x' : 'label'}
-        type={horizontal || widget.type === 'scatter' ? 'number' : 'category'}
+        dataKey={horizontal ? 'value' : 'label'}
+        type={horizontal ? 'number' : 'category'}
         tick={tick}
         axisLine={false}
         tickLine={false}
       />
       <YAxis
         hide={!widget.axis}
-        dataKey={horizontal ? 'label' : widget.type === 'scatter' ? 'value' : undefined}
+        dataKey={horizontal ? 'label' : undefined}
         type={horizontal ? 'category' : 'number'}
         tick={tick}
         axisLine={false}
@@ -179,13 +179,6 @@ export default function MissionDashboardWidget({ widget, run, onAutoHeight }) {
                 isAnimationActive={false}
               />
             </LineChart>
-          ) : widget.type === 'scatter' ? (
-            <ScatterChart margin={{ top: 16, right: 16, bottom: 8, left: 0 }}>
-              {axes}
-              {tooltip}
-              {legend}
-              <Scatter name={yLabel} data={points} fill={color} isAnimationActive={false} />
-            </ScatterChart>
           ) : (
             <BarChart
               data={points}

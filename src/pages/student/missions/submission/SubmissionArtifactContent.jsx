@@ -344,7 +344,7 @@ function ExecutionArtifact({ artifacts }) {
 }
 
 function ReportArtifact({ submission, mission }) {
-  const report = submission.report;
+  const report = submission.report ?? {};
   const artifacts = submission.artifacts;
   return (
     <div className="space-y-6">
@@ -404,6 +404,8 @@ export default function SubmissionArtifactContent({ section, submission, mission
         <ExecutionArtifact artifacts={submission.artifacts} />
       ) : section === 'report' ? (
         <ReportArtifact submission={submission} mission={mission} />
+      ) : !submission.savedDashboard?.dashboard ? (
+        <MissingArtifact>제출 당시 저장된 대시보드가 없습니다.</MissingArtifact>
       ) : (
         <div className="rounded-xl bg-background p-3 sm:p-4">
           <MissionDashboardCanvas

@@ -10,8 +10,9 @@ import { getMissionPracticeState } from '../../student/missions/shared/missionPr
 import { getMissionDatasets } from '../../student/missions/dataset/studentMissionDatasetData';
 import { getProfessorPracticeRows } from '../students/progress/practiceProgress';
 import {
-  getProfessorPracticePath,
+  professorPracticeResultsPath,
   professorPracticeListPath,
+  getProfessorPracticePath,
 } from '../../../routes/professorPracticeNavigation';
 import { getProfessorDashboardData, formatDashboardSubmittedAt } from './professorDashboardData';
 
@@ -202,29 +203,8 @@ export default function ProfessorDashboardPage() {
           <OverallPracticeStatus dashboard={dashboard} />
         </DashboardCard>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <DashboardCard title="운영 미션 현황" to="/professor/missions">
-          <SummaryRows
-            rows={[
-              ['전체 운영 미션', `${dashboard.missionCount}개`],
-              ['실습 진행 중', `${dashboard.startedMissionCount}개`],
-              ['실습 시작 전', `${dashboard.notStartedMissionCount}개`],
-              ['전체 평균 진행률', `${dashboard.averageProgress}%`],
-            ]}
-          />
-        </DashboardCard>
-        <DashboardCard title="실습 데이터셋 현황" to="/professor/datasets">
-          <SummaryRows
-            rows={[
-              ['전체 등록 데이터셋', `${dashboard.datasetCount}개`],
-              ['사용 가능 데이터셋', `${dashboard.availableDatasetCount}개`],
-              ['미션에 사용 중', `${dashboard.usedDatasetCount}개`],
-              ['미사용 데이터셋', `${dashboard.unusedDatasetCount}개`],
-            ]}
-          />
-        </DashboardCard>
-      </div>
-      <DashboardCard title="최근 제출 결과" to={professorPracticeListPath}>
+
+      <DashboardCard title="최근 제출 결과" to={professorPracticeResultsPath}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-150 text-left text-xs">
             <caption className="sr-only">최근 제출된 실습 결과 최대 5건</caption>
@@ -247,7 +227,7 @@ export default function ProfessorDashboardPage() {
                   <td className="py-3 pr-3 whitespace-nowrap font-medium">{row.student.name}</td>
                   <td className="max-w-80 px-3 py-3">
                     <Link
-                      to={`${getProfessorPracticePath(row.student.id, row.mission.id)}?step=submission`}
+                      to={getProfessorPracticePath(row.student.id, row.mission.id)}
                       className="hover:text-primary"
                     >
                       {row.mission.title}
@@ -265,11 +245,11 @@ export default function ProfessorDashboardPage() {
                   </td>
                   <td className="py-3 pl-3 whitespace-nowrap">
                     <Link
-                      to={`${getProfessorPracticePath(row.student.id, row.mission.id)}?step=submission&review=open`}
+                      to={`${getProfessorPracticePath(row.student.id, row.mission.id)}${row.status === 'reviewed' ? '' : '?review=open'}`}
                       className="rounded-sm font-medium text-primary hover:text-deep-blue focus-visible:outline-2 focus-visible:outline-primary"
-                      aria-label={`${row.student.name} ${row.mission.title} ${row.status === 'reviewed' ? '검토 결과' : '검토하기'}`}
+                      aria-label={`${row.student.name} ${row.mission.title} ${row.status === 'reviewed' ? '결과 보기' : '검토하기'}`}
                     >
-                      {row.status === 'reviewed' ? '검토 결과' : '검토하기'}
+                      {row.status === 'reviewed' ? '결과 보기' : '검토하기'}
                     </Link>
                   </td>
                 </tr>

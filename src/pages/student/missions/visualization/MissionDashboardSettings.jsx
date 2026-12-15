@@ -166,9 +166,6 @@ export default function MissionDashboardSettings({ widget, runs, disabled, onCha
                     ...table.columns.map((column, index) => ({
                       value: String(index),
                       label: column,
-                      disabled:
-                        widget.type === 'scatter' &&
-                        !numeric.some(item => item.value === String(index)),
                     })),
                   ],
                   value => onChange({ xColumn: value })

@@ -5,6 +5,7 @@ import {
   getDashboardResultDropSpec,
   getDashboardRunTitle,
   isDashboardComponent,
+  getDashboardWidgetType,
 } from './missionDashboard.js';
 import {
   getAnalysisChartSettings,
@@ -77,7 +78,6 @@ export function getFixedWidgetTitle(widget, run) {
     if (widget.statistic === 'rows') return '분석 결과 행 수';
     return `${y} ${{ sum: '합계', avg: '평균', min: '최솟값', max: '최댓값' }[widget.statistic] ?? '합계'}`;
   }
-  if (widget.type === 'scatter') return `${x ?? '가로축'} · ${y} 관계`;
   return `${group}${y} ${{ pie: '비중', line: '추이' }[widget.type] ?? '비교'}`;
 }
 
@@ -92,25 +92,20 @@ export function getFixedChartTypeOptions(run) {
     .filter(option => option.value !== 'text')
     .map(option => ({
       ...option,
-      disabled:
-        option.value === 'scatter'
-          ? numeric.length < 2 && run?.result?.chart?.kind !== 'scatter'
-          : !['table', 'stat'].includes(option.value) && !numeric.length,
+      disabled: !['table', 'stat'].includes(option.value) && !numeric.length,
     }));
 }
 
 export function createFixedResultWidget(run, type) {
   const settings = getAnalysisChartSettings(run);
-  const chosenType =
-    type ?? (run.chartSettings ? settings.chartType : getDashboardResultDropSpec(run).type);
+  const chosenType = getDashboardWidgetType(
+    type ?? (run.chartSettings ? settings.chartType : getDashboardResultDropSpec(run).type)
+  );
   const widget = createDashboardWidget(chosenType, run);
   const numeric = getAnalysisNumericColumns(getAnalysisResultTable(run));
   const next = {
     ...widget,
     ...(run.chartSettings && !type ? { xColumn: settings.xColumn, yColumn: settings.yColumn } : {}),
-    ...(chosenType === 'scatter' && numeric.length >= 2 && (type || !run.chartSettings)
-      ? { xColumn: numeric[0].value, yColumn: numeric[1].value }
-      : {}),
     ...(chosenType === 'stat' && !numeric.length ? { statistic: 'rows' } : {}),
     color: 'primary',
     axis: true,
@@ -136,7 +131,8 @@ export function normalizeFixedDashboard(existing, mission, run, runs) {
       .join('\n\n');
   const widgets = (dashboard.widgets ?? [])
     .filter(widget => !isDashboardComponent(widget.type))
-    .map((widget, index) => {
+    .map((candidate, index) => {
+      const widget = { ...candidate, type: getDashboardWidgetType(candidate.type) };
       const result = runs.find(item => item.id === widget.runId);
       const automatic =
         widget.titleMode === 'auto' ||

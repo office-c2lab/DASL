@@ -10,6 +10,8 @@ import { getProfessorMissionDetail } from './missionDetailData';
 import MissionDetailDatasets from './MissionDetailDatasets';
 import MissionFormSection from './MissionFormSection';
 import MissionDeliverables from '../../../components/missions/MissionDeliverables';
+import MissionObjectivesList from '../../../components/missions/MissionObjectivesList';
+import { getMissionObjectives } from '../../student/missions/shared/missionObjectives';
 import MissionActionsMenu from './MissionActionsMenu';
 
 export default function MissionDetailPage() {
@@ -36,6 +38,7 @@ export default function MissionDetailPage() {
   const visibility = missionVisibility[mission.visibility];
   const practiceDatasets = detail.datasets;
   const roleRows = [
+    ['담당 교수자', mission.professor || '미등록'],
     ['소속 기관', overview.institution],
     ['담당 부서', overview.department],
     ['수행 역할', overview.role || '미등록'],
@@ -84,70 +87,22 @@ export default function MissionDetailPage() {
         <MissionFormSection title="실습 내용">
           {overview.background && overview.background !== description && (
             <div className="space-y-2">
-              <h3 className="text-sm font-medium text-text">실습 배경</h3>
+              <h3 className="text-sm font-medium text-text">실습 배경 및 역할</h3>
               <p className="whitespace-pre-wrap text-sm leading-7 text-muted">
                 {overview.background}
               </p>
             </div>
           )}
-          {overview.goals?.length > 0 && (
-            <div className="space-y-3">
-              <h3 className="text-sm font-medium text-text">수행 목표</h3>
-              <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
-                {overview.goals.map((goal, index) => (
-                  <li key={index} className="whitespace-pre-wrap">
-                    {goal}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {overview.instructions?.length > 0 && (
-            <div className="space-y-3">
-              <h3 className="text-sm font-medium text-text">수행 안내</h3>
-              <ol className="space-y-4">
-                {overview.instructions.map((instruction, index) => (
-                  <li key={index} className="flex items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="flex size-6 shrink-0 items-center justify-center rounded-full bg-soft-blue text-xs font-medium text-primary"
-                    >
-                      {index + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h4 className="whitespace-pre-wrap text-sm font-medium text-text">
-                        {instruction.title}
-                      </h4>
-                      <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-muted">
-                        {instruction.description}
-                      </p>
-                      {instruction.analysisScope?.length > 0 && (
-                        <details className="mt-2">
-                          <summary className="cursor-pointer text-xs font-medium text-muted">
-                            분석 범위
-                          </summary>
-                          <dl className="mt-2 space-y-2 text-xs leading-5">
-                            {instruction.analysisScope.map(scope => (
-                              <div key={scope.label} className="flex gap-4">
-                                <dt className="shrink-0 text-muted">{scope.label}</dt>
-                                <dd className="whitespace-pre-wrap text-text">
-                                  {scope.description}
-                                </dd>
-                              </div>
-                            ))}
-                          </dl>
-                        </details>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ol>
+          {getMissionObjectives(overview).length > 0 && (
+            <div className="space-y-4 border-t border-border pt-5">
+              <h3 className="text-base font-semibold text-text">실습 수행 목표</h3>
+              <MissionObjectivesList objectives={getMissionObjectives(overview)} />
             </div>
           )}
           {roleRows.length > 0 && (
             <div className="border-t border-border pt-4">
-              <h3 className="text-sm font-medium text-text">수행 역할</h3>
-              <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
+              <h3 className="text-sm font-medium text-text">미션 정보</h3>
+              <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
                 {roleRows.map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-muted">{label}</dt>
@@ -158,7 +113,7 @@ export default function MissionDetailPage() {
             </div>
           )}
         </MissionFormSection>
-        <MissionFormSection title="데이터셋">
+        <MissionFormSection title="활용 데이터셋">
           <div className="space-y-3">
             <h3 className="text-sm font-medium text-text">
               데이터셋 <span className="ml-1 text-muted">{practiceDatasets.length}개</span>
@@ -166,7 +121,7 @@ export default function MissionDetailPage() {
             <MissionDetailDatasets datasets={practiceDatasets} label="데이터셋" />
           </div>
         </MissionFormSection>
-        <MissionFormSection title="제출 결과물">
+        <MissionFormSection title="최종 제출 결과물">
           <MissionDeliverables />
         </MissionFormSection>
       </div>

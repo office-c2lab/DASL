@@ -103,7 +103,7 @@ test('invalid chart selections and unsuccessful or missing results do not change
   assert.deepEqual(state().runs, before);
 });
 
-test('switching to scatter persists valid numeric axes and preserves explicit axis swaps', () => {
+test('removed chart types are rejected even when both axes are numeric', () => {
   seed();
   state().saveRun(key, {
     ...run,
@@ -116,18 +116,9 @@ test('switching to scatter persists valid numeric axes and preserves explicit ax
       ],
     },
   });
-  assert.equal(state().updateChartSettings(key, 'numeric', { chartType: 'scatter' }), true);
-  assert.deepEqual(state().runs[key][2].chartSettings, {
-    chartType: 'scatter',
-    xColumn: '2',
-    yColumn: '1',
-  });
-  assert.equal(state().updateChartSettings(key, 'numeric', { xColumn: '1', yColumn: '2' }), true);
-  assert.deepEqual(state().runs[key][2].chartSettings, {
-    chartType: 'scatter',
-    xColumn: '1',
-    yColumn: '2',
-  });
+  const before = structuredClone(state().runs);
+  assert.equal(state().updateChartSettings(key, 'numeric', { chartType: 'scatter' }), false);
+  assert.deepEqual(state().runs, before);
 });
 
 test('deleting a past analysis result clears only its viewing reference and keeps current completion and draft conditions', () => {

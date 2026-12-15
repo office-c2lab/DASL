@@ -12,7 +12,6 @@ export const dashboardWidgetTypes = [
   { value: 'horizontal', label: '가로 막대그래프' },
   { value: 'line', label: '선그래프' },
   { value: 'pie', label: '원형그래프' },
-  { value: 'scatter', label: '산점도' },
   { value: 'table', label: '데이터 테이블' },
   { value: 'stat', label: '통계 지표' },
   { value: 'text', label: '텍스트' },
@@ -43,7 +42,13 @@ export const getDashboardRunTitle = run =>
         regional: '지역별 비교 및 격차',
         outlier: '이상값 탐색',
       }[run.analysisType] ?? '분석 결과'));
+export function getDashboardWidgetType(type) {
+  return dashboardWidgetTypes.some(option => option.value === type) || isDashboardComponent(type)
+    ? type
+    : 'bar';
+}
 export function createDashboardWidget(type, run) {
+  type = getDashboardWidgetType(type);
   const table = getAnalysisResultTable(run);
   const axes = getAnalysisDefaultAxes(run);
   const numeric = getAnalysisNumericColumns(table);
@@ -134,9 +139,7 @@ export function getDashboardResultDropSpec(run) {
         ? 'line'
         : run.analysisType === 'regional'
           ? 'horizontal'
-          : run.result?.chart?.kind === 'scatter'
-            ? 'scatter'
-            : 'bar';
+          : 'bar';
   return { type, w: type === 'table' ? 12 : 6, h: 9 };
 }
 export function insertDashboardResult(
@@ -205,7 +208,6 @@ export function getDashboardPoints(widget, run) {
     const x = widget.xColumn === 'row' ? index + 1 : row[Number(widget.xColumn)];
     if (value === null || (widget.type === 'pie' && value < 0)) return [];
     const numericX = numericValue(x);
-    if (widget.type === 'scatter' && numericX === null) return [];
     return [{ label: String(x ?? '빈 값'), value, x: numericX }];
   });
   if (widget.type !== 'pie') return points;

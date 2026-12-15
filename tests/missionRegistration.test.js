@@ -231,7 +231,7 @@ test('all missions keep the four fixed deliverables regardless of supplied setti
   const expected = [
     '데이터 품질 및 보안성 판단 결과',
     '분석 조건 및 수행 내역',
-    '사용자 정의 대시보드',
+    '분석 대시보드',
     '최종 분석 보고서',
   ];
   for (const deliverables of [undefined, [], [{ title: '임의 항목', description: '임의 설명' }]]) {

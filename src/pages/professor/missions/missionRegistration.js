@@ -100,7 +100,7 @@ export function validateMissionRegistration(draft, datasets, actor, retained = [
   }
   if (mission.category && !missionCategories.includes(mission.category))
     errors.push('분야를 다시 선택해 주세요.');
-  if (!mission.overview.background) errors.push('실습 배경을 입력해 주세요.');
+  if (!mission.overview.background) errors.push('실습 배경 및 역할을 입력해 주세요.');
   for (const [key, label] of [
     ['institution', '소속 기관'],
     ['department', '담당 부서'],
@@ -112,7 +112,7 @@ export function validateMissionRegistration(draft, datasets, actor, retained = [
     errors.push('공개 상태를 선택해 주세요.');
   if (!mission.overview.goals.length || mission.overview.goals.some(goal => !goal))
     errors.push('실습 수행 목표를 한 개 이상 작성하고 빈 항목을 채워 주세요.');
-  for (const [key, label] of [['instructions', '세부 수행 안내']]) {
+  for (const [key, label] of [['instructions', '실습 수행 목표']]) {
     if (
       !mission.overview[key].length ||
       mission.overview[key].some(row => !row.title || !row.description)

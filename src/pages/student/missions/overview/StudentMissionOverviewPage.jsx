@@ -1,22 +1,17 @@
 import { Link, useParams } from 'react-router-dom';
-import { ShieldCheck, History, LayoutDashboard, FileText } from 'lucide-react';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import StudentMissionActionBar from '../../../../layout/StudentMissionActionBar';
 import { missionStatuses } from '../shared/studentMissionData';
 import useStudentMissions from '../../../../hooks/useStudentMissions';
 import { getMissionOverview } from './studentMissionOverviewData';
 import MissionOverviewDatasets from './MissionOverviewDatasets';
+import MissionObjectivesList from '../../../../components/missions/MissionObjectivesList';
+import MissionDeliverables from '../../../../components/missions/MissionDeliverables';
+import { getMissionObjectives } from '../shared/missionObjectives';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
 
 const cardClass = 'min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-7';
 const headingClass = 'text-base font-semibold text-text sm:text-lg';
-const deliverableIcons = {
-  '데이터 품질 및 보안성 판단 결과': ShieldCheck,
-  '분석 조건 및 수행 내역': History,
-  '사용자 정의 대시보드': LayoutDashboard,
-  '최종 분석 보고서': FileText,
-};
-
 function MissionInfoCard({ title, rows }) {
   return (
     <section aria-label={title} className="rounded-2xl border border-border bg-surface p-5">
@@ -80,11 +75,6 @@ export default function StudentMissionOverviewPage() {
 
   const status = missionStatuses[mission.status];
   const overview = getMissionOverview(mission);
-  const goalInstructions = [
-    overview.instructions[0],
-    { description: '데이터의 민감도를 분류하고 보안 정책에 따라 활용 가능한 범위를 판단하세요.' },
-    ...overview.instructions.slice(1),
-  ];
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
 
   return (
@@ -128,43 +118,9 @@ export default function StudentMissionOverviewPage() {
             <h2 id="mission-goals-title" className={headingClass}>
               실습 수행 목표
             </h2>
-            <ol className="mt-5 divide-y divide-border">
-              {overview.goals.map((goal, index) => {
-                const instruction = goalInstructions[index];
-                return (
-                  <li key={goal} className="flex items-start gap-4 py-6 first:pt-0 last:pb-0">
-                    <span
-                      aria-hidden="true"
-                      className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-soft-blue text-xs font-semibold tracking-wide text-primary tabular-nums"
-                    >
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <div className="min-w-0 pt-1">
-                      <h3 className="text-[15px] font-semibold leading-6 break-keep text-text">
-                        {goal}
-                      </h3>
-                      {instruction?.description && (
-                        <p className="mt-2 max-w-prose text-[15px] leading-7 break-keep text-pretty text-muted">
-                          {instruction.description}
-                        </p>
-                      )}
-                      {instruction?.analysisScope && (
-                        <dl className="mt-4 space-y-3 rounded-lg bg-background p-4 text-sm leading-6">
-                          {instruction.analysisScope.map(scope => (
-                            <div key={scope.label} className="flex flex-wrap gap-x-4 gap-y-1">
-                              <dt className="shrink-0 font-medium text-muted">{scope.label}</dt>
-                              <dd className="min-w-0 flex-1 basis-40 break-keep text-text">
-                                {scope.description}
-                              </dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+            <div className="mt-5">
+              <MissionObjectivesList objectives={getMissionObjectives(overview)} />
+            </div>
           </section>
 
           <MissionOverviewDatasets datasets={datasets} />
@@ -173,26 +129,9 @@ export default function StudentMissionOverviewPage() {
             <h2 id="mission-deliverables-title" className={headingClass}>
               최종 제출 결과물
             </h2>
-            <ul className="mt-5 divide-y divide-border text-sm leading-6">
-              {overview.deliverables.map(item => {
-                const Icon = deliverableIcons[item.title] ?? FileText;
-                return (
-                  <li key={item.title} className="flex items-start gap-3 py-4 first:pt-0 last:pb-0">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-soft-blue text-primary">
-                      <Icon size={18} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1 pt-1">
-                      <p className="text-[15px] font-medium leading-6 break-keep text-text">
-                        {item.title}
-                      </p>
-                      <p className="mt-1 text-sm leading-6 break-keep text-muted">
-                        {item.description}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="mt-5">
+              <MissionDeliverables />
+            </div>
           </section>
         </div>
 

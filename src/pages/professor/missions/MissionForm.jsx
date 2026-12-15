@@ -10,6 +10,7 @@ import MissionFormField from './MissionFormField';
 import MissionDeliverables from '../../../components/missions/MissionDeliverables';
 import MissionFormSection from './MissionFormSection';
 import MissionRepeatableFields from './MissionRepeatableFields';
+import { getMissionObjectives } from '../../student/missions/shared/missionObjectives';
 import MissionDatasetPicker from './MissionDatasetPicker';
 import {
   getMissionCopyAssignments,
@@ -39,6 +40,21 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
   const practiceDatasets = getMissionFormDatasets(datasets, actor, context);
   function change(key, value) {
     setDraft(previous => ({ ...previous, [key]: value }));
+    setErrors([]);
+  }
+  const objectives = getMissionObjectives({
+    goals: draft.goals.map(row => row.value),
+    instructions: draft.instructions,
+  }).map((item, index) => ({
+    ...item,
+    id: draft.goals[index]?.id ?? draft.instructions[index]?.id,
+  }));
+  function changeObjectives(rows) {
+    setDraft(previous => ({
+      ...previous,
+      goals: rows.map(row => ({ id: row.id, value: row.title })),
+      instructions: rows.map(row => ({ ...row })),
+    }));
     setErrors([]);
   }
   function showErrors(messages) {
@@ -121,7 +137,7 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
           </MissionFormSection>
           <MissionFormSection title="실습 내용">
             <MissionFormField
-              label="실습 배경"
+              label="실습 배경 및 역할"
               value={draft.background}
               onChange={value => change('background', value)}
               multiline
@@ -130,30 +146,18 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
             />
             <div className="space-y-3">
               <h3 className="text-sm font-medium text-text">
-                수행 목표{' '}
+                실습 수행 목표{' '}
                 <span className="text-primary" aria-hidden="true">
                   *
                 </span>
               </h3>
+              <p className="text-xs leading-5 text-muted">
+                목표 제목과 수행 설명이 학생 미션 개요에 한 항목으로 표시됩니다.
+              </p>
               <MissionRepeatableFields
-                label="수행 목표"
-                rows={draft.goals}
-                single
-                onChange={value => change('goals', value)}
-                disabled={saving}
-              />
-            </div>
-            <div className="space-y-3">
-              <h3 className="text-sm font-medium text-text">
-                수행 안내{' '}
-                <span className="text-primary" aria-hidden="true">
-                  *
-                </span>
-              </h3>
-              <MissionRepeatableFields
-                label="수행 안내"
-                rows={draft.instructions}
-                onChange={value => change('instructions', value)}
+                label="실습 수행 목표"
+                rows={objectives}
+                onChange={changeObjectives}
                 disabled={saving}
               />
             </div>
@@ -182,7 +186,7 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
               </div>
             </div>
           </MissionFormSection>
-          <MissionFormSection title="데이터셋">
+          <MissionFormSection title="활용 데이터셋">
             <div className="space-y-3">
               <h3 className="text-sm font-medium text-text">
                 데이터셋{' '}
@@ -199,7 +203,7 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
               />
             </div>
           </MissionFormSection>
-          <MissionFormSection title="제출 결과물">
+          <MissionFormSection title="최종 제출 결과물">
             <MissionDeliverables />
           </MissionFormSection>
         </fieldset>

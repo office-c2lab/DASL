@@ -4,11 +4,11 @@ import { missionDeliverables } from '../shared/missionDeliverables.js';
 const missionContexts = {
   'regional-living-linkage': {
     background:
-      '춘천시는 지역별 인구 규모와 교통량, 공공시설 이용 현황을 함께 살펴보고자 합니다. 데이터 담당자로서 세 데이터셋의 품질과 활용 가능 범위를 검토하고, 지역을 공통 기준으로 분석하여 생활환경의 차이를 설명합니다.',
+      '춘천시는 지역별 생활환경의 차이를 파악하고자 합니다. 데이터 담당자로서 선택한 데이터셋의 품질과 활용 가능 범위를 검토하고, 지역별 지표를 분석하여 생활환경의 특성과 개선 방향을 설명합니다.',
     department: '데이터정책과',
     goals: [
-      '인구·교통량·공공시설 데이터셋 3개의 품질 및 보안성 검토',
-      '각 데이터셋의 전처리와 공통 연결 기준 설정',
+      '선택한 데이터셋의 구조 및 품질 문제 파악',
+      '데이터 민감도 분류 및 활용 가능 범위 판단',
       '지역별 인구·교통량·시설 집계 지표 분석 및 비교',
       '분석 결과 시각화와 지역별 생활환경 검토 방향 제안',
     ],
@@ -83,7 +83,7 @@ const missionContexts = {
 };
 
 export function getMissionOverview(mission) {
-  return {
+  const defaults = {
     institution: '춘천시청',
     role: '데이터 분석 담당자',
     background: `${mission.description} 데이터 분석 담당자로서 데이터의 품질과 보안성을 검토하고, 분석 과정과 결과를 보고합니다.`,
@@ -95,7 +95,45 @@ export function getMissionOverview(mission) {
       '분석 결과 시각화 및 개선 방안 도출',
     ],
     ...missionContexts[mission.id],
-    instructions: studentMissionInstructions[mission.id] ?? [],
+    instructions: (() => {
+      const instructions = studentMissionInstructions[mission.id];
+      return instructions
+        ? [
+            instructions[0],
+            {
+              title: '데이터 보안성 판단',
+              description:
+                '데이터의 민감도를 분류하고 보안 정책에 따라 활용 가능한 범위를 판단하세요.',
+            },
+            ...instructions.slice(1),
+          ]
+        : [
+            {
+              title: '데이터 품질 검토',
+              description: '선택한 데이터의 구조, 결측값과 중복 여부를 확인하세요.',
+            },
+            {
+              title: '데이터 보안성 판단',
+              description: '데이터의 민감도를 분류하고 활용 가능한 범위를 판단하세요.',
+            },
+            {
+              title: '데이터 전처리 및 분석',
+              description:
+                '미션 목적에 맞는 전처리와 데이터 조회·집계·분포·추이 분석을 수행하세요.',
+            },
+            {
+              title: '시각화 및 결과 작성',
+              description: '분석 결과를 대시보드로 구성하고 보고서와 공유·반출 판단을 작성하세요.',
+            },
+          ];
+    })(),
+    deliverables: missionDeliverables,
+  };
+  return {
+    ...defaults,
+    ...mission.overview,
+    ...(mission.overview?.background ? { backgroundHighlights: [] } : {}),
+    ...(mission.overview?.goals && !mission.overview.instructions ? { instructions: [] } : {}),
     deliverables: missionDeliverables,
   };
 }

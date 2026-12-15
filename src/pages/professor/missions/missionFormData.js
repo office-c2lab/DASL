@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 import { getMissionOverview } from '../../student/missions/overview/studentMissionOverviewData.js';
 import { getMissionRegistrationDatasets } from './missionRegistration.js';
 
@@ -20,9 +20,10 @@ export function createMissionDraft(detail) {
       overview.goals?.length && mission
         ? overview.goals.map(value => row({ value }))
         : [row({ value: '' })],
-    instructions: overview.instructions?.length
-      ? overview.instructions.map(item => row(structuredClone(item)))
-      : [row({ title: '', description: '' })],
+    instructions:
+      mission && overview.instructions?.length
+        ? overview.instructions.map(item => row(structuredClone(item)))
+        : [row({ title: '', description: '' })],
   };
 }
 

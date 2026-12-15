@@ -7,6 +7,7 @@ import { studentMissions } from '../pages/student/missions/shared/studentMission
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
 import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
 import { useMissionAssignmentsStore } from '../stores/useMissionAssignmentsStore';
+import { resolveStudentMissionContent } from '../pages/student/missions/shared/missionObjectives';
 import { hasStudentMissionWork } from '../pages/student/missions/shared/practiceCheckpoint';
 import { getSavedPracticeFeedback } from '../pages/professor/students/progress/practiceFeedback';
 
@@ -19,11 +20,13 @@ export default function useStudentMissions() {
   const analysisState = useStudentAnalysisStore();
   const submissions = useStudentSubmissionStore(state => state.submissions);
   const data = useMissionAssignmentsStore(state => state.data);
-  return studentMissions.map(mission => {
+  return studentMissions.map(example => {
+    const registered = data.professorMissions?.find(item => item.id === example.id);
+    const mission = resolveStudentMissionContent(example, registered);
     const livePractice = getMissionPracticeState(
       mission,
       studentId,
-      getMissionDatasets(mission.id, datasets),
+      getMissionDatasets(mission.id, datasets, registered),
       missionState,
       analysisState,
       { submissions }

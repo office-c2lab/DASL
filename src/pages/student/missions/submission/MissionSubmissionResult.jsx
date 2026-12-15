@@ -11,7 +11,12 @@ const menuLabels = {
   report: '최종 분석 보고서',
 };
 
-export default function MissionSubmissionResult({ mission, submission }) {
+export default function MissionSubmissionResult({
+  mission,
+  submission,
+  showSubmittedAt = true,
+  headerActions,
+}) {
   const [section, setSection] = useState('quality');
   const id = useId();
   if (!submission) return <MissionSubmissionEmptyState />;
@@ -35,11 +40,13 @@ export default function MissionSubmissionResult({ mission, submission }) {
   }
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-border py-4">
+      <header
+        className={`flex shrink-0 items-center justify-between gap-x-5 gap-y-3 border-b border-border py-4 ${headerActions ? '' : 'flex-wrap'}`}
+      >
         <nav
           aria-label="제출 결과물"
           role="tablist"
-          className="flex min-w-0 max-w-full gap-2 overflow-x-auto whitespace-nowrap"
+          className={`flex min-w-0 max-w-full gap-2 overflow-x-auto whitespace-nowrap ${headerActions ? 'flex-1' : ''}`}
         >
           {submissionArtifactSections.map((item, index) => (
             <button
@@ -58,12 +65,15 @@ export default function MissionSubmissionResult({ mission, submission }) {
             </button>
           ))}
         </nav>
-        <p className="flex shrink-0 items-center gap-2 text-xs text-muted">
-          <span className="text-disabled">제출 일시</span>
-          <time dateTime={submission.submittedAt} className="font-medium tabular-nums">
-            {formatSubmissionDate(submission.submittedAt)}
-          </time>
-        </p>
+        {showSubmittedAt && (
+          <p className="flex shrink-0 items-center gap-2 text-xs text-muted">
+            <span className="text-disabled">제출 일시</span>
+            <time dateTime={submission.submittedAt} className="font-medium tabular-nums">
+              {formatSubmissionDate(submission.submittedAt)}
+            </time>
+          </p>
+        )}
+        {headerActions && <div className="ml-auto shrink-0">{headerActions}</div>}
       </header>
       <div
         key={`${submission.id}:${section}`}

@@ -64,7 +64,9 @@ export default function ReviewPanel({
           <X size={20} aria-hidden="true" />
         </button>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 [scrollbar-gutter:stable]">
+        {children}
+      </div>
       {footer}
     </aside>
   );

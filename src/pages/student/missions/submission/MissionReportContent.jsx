@@ -117,23 +117,25 @@ export default function MissionReportContent({
                 </>
               ) : (
                 <>
-                  <fieldset className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <fieldset className="@container min-w-0">
                     <legend className="sr-only">공유 및 반출 범위</legend>
-                    {reportSharingOptions.map(option => (
-                      <label
-                        key={option.value}
-                        className="inline-flex cursor-pointer items-center gap-2 text-sm text-text"
-                      >
-                        <SelectionCheckbox
-                          type="radio"
-                          name={sharingGroupId}
-                          value={option.value}
-                          checked={report?.sharingDecision === option.value}
-                          onChange={() => onChange({ sharingDecision: option.value })}
-                        />
-                        {option.choiceLabel}
-                      </label>
-                    ))}
+                    <div className="grid grid-cols-1 gap-3 @min-[18rem]:grid-cols-3 @min-[18rem]:gap-2">
+                      {reportSharingOptions.map(option => (
+                        <label
+                          key={option.value}
+                          className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-sm whitespace-nowrap text-text"
+                        >
+                          <SelectionCheckbox
+                            type="radio"
+                            name={sharingGroupId}
+                            value={option.value}
+                            checked={report?.sharingDecision === option.value}
+                            onChange={() => onChange({ sharingDecision: option.value })}
+                          />
+                          {option.choiceLabel}
+                        </label>
+                      ))}
+                    </div>
                   </fieldset>
                   <label htmlFor="report-sharing-reason" className="sr-only">
                     공유 및 반출 판단 사유

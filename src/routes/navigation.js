@@ -5,7 +5,6 @@ import {
   FlaskConical,
   GraduationCap,
   House,
-  MessageSquare,
   Settings,
   Users,
 } from 'lucide-react';
@@ -16,11 +15,10 @@ export const roleNavigation = {
   student: [
     { to: '/student/missions', label: '실습 미션', icon: FlaskConical, end: false },
     { to: '/student/results', label: '나의 실습 결과', icon: ClipboardCheck },
-    { to: '/student/feedback', label: '교수자 피드백', icon: MessageSquare },
   ],
   professor: [
     { to: '/professor/home', label: '홈 대시보드', icon: House },
-     {
+    {
       to: '/professor/users/students',
       label: '학생 관리',
       icon: GraduationCap,

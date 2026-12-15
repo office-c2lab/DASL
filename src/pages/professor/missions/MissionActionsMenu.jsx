@@ -1,15 +1,26 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MoreHorizontal, Trash2, Pencil, Eye, EyeOff } from 'lucide-react';
+import {
+  MoreHorizontal,
+  Trash2,
+  Pencil,
+  Eye,
+  EyeOff,
+  FileText,
+  Users,
+  ChartNoAxesCombined,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
 import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
 import {
   getProfessorMissionPath,
+  getProfessorMissionAssignmentPath,
+  getProfessorMissionProgressPath,
   professorMissionListPath,
 } from '../../../routes/professorMissionNavigation';
 
-export default function MissionActionsMenu({ mission, listState, onOpen }) {
+export default function MissionActionsMenu({ mission, listState, onOpen, navigationOnly = false }) {
   const navigate = useNavigate();
   const deleteMission = useProfessorMissionsStore(state => state.deleteMission);
   const setVisibility = useProfessorMissionsStore(state => state.setVisibility);
@@ -19,6 +30,29 @@ export default function MissionActionsMenu({ mission, listState, onOpen }) {
   const menuRef = useRef(null);
   const firstIndex = useRef(0);
   const id = useId();
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const menu = menuRef.current;
+    menu.showPopover();
+    function positionMenu() {
+      const trigger = triggerRef.current.getBoundingClientRect();
+      const bounds = menu.getBoundingClientRect();
+      const top =
+        trigger.bottom + 8 + bounds.height <= window.innerHeight - 8
+          ? trigger.bottom + 8
+          : Math.max(8, trigger.top - bounds.height - 8);
+      menu.style.top = `${top}px`;
+      menu.style.left = `${Math.max(8, Math.min(trigger.right - bounds.width, window.innerWidth - bounds.width - 8))}px`;
+    }
+    positionMenu();
+    window.addEventListener('resize', positionMenu);
+    window.addEventListener('scroll', positionMenu, true);
+    return () => {
+      window.removeEventListener('resize', positionMenu);
+      window.removeEventListener('scroll', positionMenu, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -91,49 +125,77 @@ export default function MissionActionsMenu({ mission, listState, onOpen }) {
           <div
             ref={menuRef}
             id={id}
+            popover="manual"
             role="menu"
             aria-label="미션 관리 메뉴"
             onKeyDown={moveFocus}
-            className="absolute right-0 top-full z-30 mt-2 w-48 rounded-xl border border-border bg-surface p-2 shadow-lg shadow-navy/10"
+            className="fixed m-0 w-48 rounded-xl border border-border bg-surface p-2 text-text shadow-lg shadow-navy/10"
           >
-            <button
-              type="button"
-              role="menuitem"
-              className={itemClass}
-              onClick={() => {
-                setOpen(false);
-                navigate(`${getProfessorMissionPath(mission.id)}/edit`, { state: listState });
-              }}
-            >
-              <Pencil size={16} className="shrink-0 text-muted" aria-hidden="true" />
-              미션 수정
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className={itemClass}
-              onClick={() => {
-                try {
-                  const isPublic = mission.visibility !== 'public';
-                  setVisibility(mission.id, isPublic);
-                  setOpen(false);
-                  triggerRef.current?.focus();
-                  toast.success(
-                    isPublic ? '미션을 공개했습니다.' : '미션을 비공개로 변경했습니다.'
-                  );
-                } catch (error) {
-                  toast.error(error.message || '공개 상태를 변경할 수 없습니다.');
-                }
-              }}
-            >
-              {mission.visibility === 'public' ? (
-                <EyeOff size={16} className="shrink-0 text-muted" aria-hidden="true" />
-              ) : (
-                <Eye size={16} className="shrink-0 text-muted" aria-hidden="true" />
-              )}
-              {mission.visibility === 'public' ? '비공개로 전환' : '공개로 전환'}
-            </button>
-
+            {navigationOnly ? (
+              [
+                { label: '상세', path: getProfessorMissionPath(mission.id), icon: FileText },
+                { label: '배정', path: getProfessorMissionAssignmentPath(mission.id), icon: Users },
+                {
+                  label: '현황',
+                  path: getProfessorMissionProgressPath(mission.id),
+                  icon: ChartNoAxesCombined,
+                },
+              ].map(({ label, path, icon: Icon }) => (
+                <button
+                  key={label}
+                  type="button"
+                  role="menuitem"
+                  className={itemClass}
+                  onClick={() => {
+                    setOpen(false);
+                    navigate(path, { state: listState });
+                  }}
+                >
+                  <Icon size={16} className="shrink-0 text-muted" aria-hidden="true" />
+                  {label}
+                </button>
+              ))
+            ) : (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={itemClass}
+                  onClick={() => {
+                    setOpen(false);
+                    navigate(`${getProfessorMissionPath(mission.id)}/edit`, { state: listState });
+                  }}
+                >
+                  <Pencil size={16} className="shrink-0 text-muted" aria-hidden="true" />
+                  미션 수정
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={itemClass}
+                  onClick={() => {
+                    try {
+                      const isPublic = mission.visibility !== 'public';
+                      setVisibility(mission.id, isPublic);
+                      setOpen(false);
+                      triggerRef.current?.focus();
+                      toast.success(
+                        isPublic ? '미션을 공개했습니다.' : '미션을 비공개로 변경했습니다.'
+                      );
+                    } catch (error) {
+                      toast.error(error.message || '공개 상태를 변경할 수 없습니다.');
+                    }
+                  }}
+                >
+                  {mission.visibility === 'public' ? (
+                    <EyeOff size={16} className="shrink-0 text-muted" aria-hidden="true" />
+                  ) : (
+                    <Eye size={16} className="shrink-0 text-muted" aria-hidden="true" />
+                  )}
+                  {mission.visibility === 'public' ? '비공개로 전환' : '공개로 전환'}
+                </button>
+              </>
+            )}
             <div role="separator" className="my-2 border-t border-border" />
             <button
               type="button"
@@ -146,7 +208,7 @@ export default function MissionActionsMenu({ mission, listState, onOpen }) {
               }}
             >
               <Trash2 size={16} className="shrink-0" aria-hidden="true" />
-              미션 삭제
+              {navigationOnly ? '삭제' : '미션 삭제'}
             </button>
           </div>
         )}

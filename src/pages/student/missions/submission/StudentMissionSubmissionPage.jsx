@@ -173,7 +173,7 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
             </nav>
           </div>
           <div
-            className={`flex min-h-0 flex-1 flex-col px-1 ${tab === 'preview' ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}
+            className={`flex min-h-0 flex-1 flex-col px-1 ${tab === 'write' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}
           >
             {tab === 'write' ? (
               <MissionReportContent savedDashboard={activeDashboard} view="dashboard" />

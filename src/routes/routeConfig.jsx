@@ -33,7 +33,6 @@ import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
 import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
 import StudentMissionsPage from '../pages/student/missions/list/StudentMissionsPage';
 import StudentResultsPage from '../pages/student/results/StudentResultsPage';
-import StudentFeedbackPage from '../pages/student/feedback/StudentFeedbackPage';
 import StudentMissionOverviewPage from '../pages/student/missions/overview/StudentMissionOverviewPage';
 import StudentMissionDatasetPage from '../pages/student/missions/dataset/StudentMissionDatasetPage';
 import StudentMissionProfilingPage from '../pages/student/missions/profiling/StudentMissionProfilingPage';
@@ -51,7 +50,6 @@ import {
 const managementPages = {
   '/student/missions': <StudentMissionsPage />,
   '/student/results': <StudentResultsPage />,
-  '/student/feedback': <StudentFeedbackPage />,
   '/admin/users/students': <StudentManagementPage />,
   '/professor/users/students': <StudentManagementPage />,
   '/admin/users/professors': <ProfessorManagementPage />,
@@ -89,6 +87,10 @@ function createRoleRoutes(role, LoginPage) {
           { path: 'profile', element: <ProfilePage /> },
           ...(role === 'student'
             ? [
+                {
+                  path: 'feedback',
+                  element: <Navigate to="/student/results?status=reviewed" replace />,
+                },
                 { path: 'missions/:missionId/overview', element: <StudentMissionOverviewPage /> },
                 { path: 'missions/:missionId/dataset', element: <StudentMissionDatasetPage /> },
                 { path: 'missions/:missionId/profiling', element: <StudentMissionProfilingPage /> },

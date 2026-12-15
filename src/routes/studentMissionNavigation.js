@@ -14,6 +14,7 @@ export const studentMissionNavigation = {
   overview: { label: '미션 개요' },
   dataset: { label: '데이터 선택' },
   result: { label: '실습 결과 확인', path: 'submission?view=result' },
+  feedback: { label: '교수자 피드백 확인', path: 'submission?view=feedback' },
   ...Object.fromEntries(
     studentMissionStepDestinations.map((destination, index) => [
       destination,

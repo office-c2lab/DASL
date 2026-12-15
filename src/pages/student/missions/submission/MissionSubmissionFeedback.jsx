@@ -18,7 +18,7 @@ export default function MissionSubmissionFeedback({
           <UserRound size={18} aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-medium text-text">{professorName}</h2>
+          <h2 className="text-base font-semibold leading-6 text-text">{professorName}</h2>
           <p className="mt-1 text-xs text-muted">
             <time dateTime={feedback.reviewedAt}>{formatSubmissionDate(feedback.reviewedAt)}</time>{' '}
             검토
@@ -29,7 +29,7 @@ export default function MissionSubmissionFeedback({
         </span>
       </header>
       <div className="py-7">
-        <h3 className="mb-3 text-sm font-semibold text-text">검토 의견</h3>
+        <h3 className="mb-3 text-base font-semibold leading-6 text-text">검토 의견</h3>
         <p className="text-sm leading-7 whitespace-pre-wrap wrap-anywhere text-text">
           {feedback.content}
         </p>

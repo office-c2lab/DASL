@@ -157,7 +157,7 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border">
             <nav
               aria-label="보고서 탭"
-              className="flex min-w-0 gap-4 overflow-x-auto whitespace-nowrap"
+              className="flex min-w-0 gap-6 overflow-x-auto whitespace-nowrap"
             >
               {tabs.map(([value, label]) => (
                 <button
@@ -165,7 +165,7 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
                   type="button"
                   aria-pressed={tab === value}
                   onClick={() => setTab(value)}
-                  className={`shrink-0 cursor-pointer border-b-2 pb-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary ${tab === value ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
+                  className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center border-b-2 pb-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary ${tab === value ? 'border-primary font-semibold text-primary' : 'border-surface font-medium text-muted hover:text-primary'}`}
                 >
                   {label}
                 </button>

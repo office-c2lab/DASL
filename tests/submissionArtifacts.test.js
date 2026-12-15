@@ -63,7 +63,7 @@ function fixture() {
       qualityIssues: {
         [datasetKey]: [
           { id: 'old', versionId: 'v0', notes: '다른 파일 검토' },
-          { id: 'current', versionId: 'v1', notes: '제출 파일 검토' },
+          { id: 'current', versionId: 'v1', judgment: 'needs_check', notes: '제출 파일 검토' },
         ],
       },
     },
@@ -103,6 +103,13 @@ test('submitted artifacts freeze the original file, registered judgments and exa
     artifact.qualityIssues.map(issue => issue.id),
     ['current']
   );
+  assert.equal(artifact.qualityIssues[0].judgment, 'needs_check');
+  assert.equal(artifact.qualityIssues[0].notes, '제출 파일 검토');
+  const datasetKey = JSON.stringify(['student', 'mission', 'population']);
+  input.missionState.qualityIssues[datasetKey][1].judgment = 'none';
+  input.missionState.qualityIssues[datasetKey][1].notes = '제출 후 변경';
+  assert.equal(artifact.qualityIssues[0].judgment, 'needs_check');
+  assert.equal(artifact.qualityIssues[0].notes, '제출 파일 검토');
   input.savedDashboard.runs[0].result.rows[0][1] = 'changed';
   input.missionState.governanceReviews[
     JSON.stringify(['student', 'mission', 'population'])

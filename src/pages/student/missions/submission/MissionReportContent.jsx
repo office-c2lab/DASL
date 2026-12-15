@@ -107,11 +107,11 @@ export default function MissionReportContent({
               <h3 className="text-sm font-semibold text-text">분석 결과 공유 및 반출 판단</h3>
               {readOnly ? (
                 <>
-                  <p className="text-sm font-medium text-text">
+                  <p className="text-sm font-medium text-primary">
                     {reportSharingOptions.find(option => option.value === report?.sharingDecision)
                       ?.label ?? '판단 내용이 등록되지 않았습니다.'}
                   </p>
-                  <p className="text-sm leading-7 whitespace-pre-wrap wrap-anywhere text-muted">
+                  <p className="rounded-lg bg-background p-3 text-sm leading-7 whitespace-pre-wrap wrap-anywhere text-text">
                     {report?.sharingReason || '작성된 판단 사유가 없습니다.'}
                   </p>
                 </>

@@ -99,7 +99,7 @@ export default function MissionDashboardWidget({ widget, run, onAutoHeight }) {
       </div>
     );
   const allPoints = getDashboardPoints(widget, run);
-  const points = allPoints.slice(0, 200);
+  const points = widget.type === 'pie' ? allPoints : allPoints.slice(0, 200);
   if (!points.length)
     return (
       <p className="py-12 text-center text-sm text-muted">
@@ -149,7 +149,6 @@ export default function MissionDashboardWidget({ widget, run, onAutoHeight }) {
           {widget.type === 'pie' ? (
             <PieChart>
               {tooltip}
-              {legend}
               <Pie
                 data={points}
                 dataKey="value"
@@ -207,11 +206,37 @@ export default function MissionDashboardWidget({ widget, run, onAutoHeight }) {
           )}
         </ResponsiveContainer>
       </div>
-      {allPoints.length > 200 && (
+      {widget.type !== 'pie' && allPoints.length > 200 && (
         <p className="mt-2 text-xs text-muted">차트는 처음 200개 값을 표시합니다.</p>
       )}
       {widget.type === 'pie' && (
-        <p className="mt-2 text-xs text-muted">음수와 표시 제한 값은 비율 계산에서 제외합니다.</p>
+        <>
+          {widget.legend && (
+            <ul
+              aria-label="원형그래프 범례"
+              className="mt-3 max-h-28 shrink-0 space-y-2 overflow-y-auto overscroll-contain text-xs"
+            >
+              {points.map((point, index) => (
+                <li key={point.label} className="flex items-start gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 size-2 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: `var(--color-${dashboardColors[(dashboardColors.indexOf(widget.color) + index) % dashboardColors.length]})`,
+                    }}
+                  />
+                  <span className="min-w-0 flex-1 break-words text-muted">{point.label}</span>
+                  <span className="shrink-0 text-text tabular-nums">
+                    {formatAnalysisValue(point.value)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 shrink-0 text-xs leading-5 text-muted">
+            같은 범주는 합산합니다. 음수와 표시 제한 값은 제외합니다.
+          </p>
+        </>
       )}
     </div>
   );

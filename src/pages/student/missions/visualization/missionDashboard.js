@@ -200,7 +200,7 @@ const numericValue = value =>
     : parseProfilingNumber(value);
 export function getDashboardPoints(widget, run) {
   const table = getAnalysisResultTable(run);
-  return table.rows.flatMap((row, index) => {
+  const points = table.rows.flatMap((row, index) => {
     const value = numericValue(row[Number(widget.yColumn)]);
     const x = widget.xColumn === 'row' ? index + 1 : row[Number(widget.xColumn)];
     if (value === null || (widget.type === 'pie' && value < 0)) return [];
@@ -208,6 +208,15 @@ export function getDashboardPoints(widget, run) {
     if (widget.type === 'scatter' && numericX === null) return [];
     return [{ label: String(x ?? '빈 값'), value, x: numericX }];
   });
+  if (widget.type !== 'pie') return points;
+  const categories = new Map();
+  for (const point of points) {
+    const label = point.label.trim() || '빈 값';
+    const existing = categories.get(label);
+    if (existing) existing.value += point.value;
+    else categories.set(label, { ...point, label });
+  }
+  return [...categories.values()];
 }
 export function getDashboardStatistic(widget, run) {
   const table = getAnalysisResultTable(run);

@@ -1,3 +1,5 @@
+import FixedDashboardCanvas from './FixedDashboardCanvas';
+import { FIXED_DASHBOARD_DESIGN } from './fixedDashboard';
 import { ListFilter, GripVertical, LayoutGrid } from 'lucide-react';
 import GridLayout, { useContainerWidth } from 'react-grid-layout';
 import { useCallback, useRef, useState } from 'react';
@@ -15,7 +17,7 @@ import {
 } from './missionDashboard';
 import './MissionDashboardCanvas.css';
 
-export default function MissionDashboardCanvas({
+function FreeformDashboardCanvas({
   dashboard,
   runs,
   selectedId,
@@ -205,5 +207,19 @@ export default function MissionDashboardCanvas({
         )}
       </div>
     </div>
+  );
+}
+
+export default function MissionDashboardCanvas(props) {
+  return props.dashboard.design === FIXED_DASHBOARD_DESIGN ? (
+    <FixedDashboardCanvas
+      dashboard={props.dashboard}
+      runs={props.runs}
+      readOnly={props.readOnly || props.preview}
+      onConfigure={props.onWidgetSettings}
+      onRemove={props.onWidgetDelete}
+    />
+  ) : (
+    <FreeformDashboardCanvas {...props} />
   );
 }

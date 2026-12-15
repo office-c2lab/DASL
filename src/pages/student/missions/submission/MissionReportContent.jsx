@@ -9,9 +9,10 @@ export default function MissionReportContent({
   onChange,
   readOnly = false,
   view = 'all',
+  panel = false,
 }) {
   const sharingGroupId = useId();
-  const originalLayout = view === 'all';
+  const originalLayout = view === 'all' || panel;
   const fields = [
     [
       'interpretation',
@@ -26,7 +27,7 @@ export default function MissionReportContent({
   ];
   return (
     <div
-      className={`mx-auto w-full max-w-5xl space-y-6 py-5 ${originalLayout ? 'px-2 sm:px-4' : ''}`}
+      className={`w-full space-y-6 ${panel ? '' : 'py-5'} ${originalLayout && !panel ? 'px-2 sm:px-4' : ''}`}
     >
       {view !== 'report' && (
         <section aria-label="시각화 대시보드" className="space-y-3">
@@ -49,15 +50,22 @@ export default function MissionReportContent({
       {view !== 'dashboard' && (
         <section
           aria-label="분석 보고서"
-          className={originalLayout ? 'space-y-5 border-t border-border pt-6' : 'space-y-4'}
+          className={
+            panel
+              ? 'space-y-5'
+              : originalLayout
+                ? 'space-y-5 border-t border-border pt-6'
+                : 'space-y-4'
+          }
         >
-          {originalLayout ? (
-            <h2 className="text-sm font-semibold text-text">
-              분석 보고서 {readOnly ? '' : '작성'}
-            </h2>
-          ) : (
-            !readOnly && <h2 className="text-sm font-semibold text-text">분석 보고서 작성</h2>
-          )}
+          {!panel &&
+            (originalLayout ? (
+              <h2 className="text-sm font-semibold text-text">
+                분석 보고서 {readOnly ? '' : '작성'}
+              </h2>
+            ) : (
+              !readOnly && <h2 className="text-sm font-semibold text-text">분석 보고서 작성</h2>
+            ))}
           <div
             className={
               originalLayout

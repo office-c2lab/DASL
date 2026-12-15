@@ -10,6 +10,7 @@ export default function ReviewTriggerButton({
   disabled = false,
   disabledReason,
   onClick,
+  children,
 }) {
   return (
     <button
@@ -17,12 +18,13 @@ export default function ReviewTriggerButton({
       type="button"
       aria-haspopup="dialog"
       aria-expanded={expanded}
+      aria-controls={panelId}
       disabled={disabled}
       title={disabledReason || undefined}
       onClick={onClick}
       className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-border disabled:text-disabled ${completed || readOnly ? 'border border-border bg-surface text-primary hover:bg-soft-blue' : 'bg-primary text-surface hover:bg-deep-blue'}`}
     >
-      {getReviewTriggerLabel({ completed, started, readOnly, initialLabel })}
+      {children ?? getReviewTriggerLabel({ completed, started, readOnly, initialLabel })}
     </button>
   );
 }

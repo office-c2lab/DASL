@@ -20,6 +20,12 @@ export const roleNavigation = {
   ],
   professor: [
     { to: '/professor/home', label: '홈 대시보드', icon: House },
+     {
+      to: '/professor/users/students',
+      label: '학생 관리',
+      icon: GraduationCap,
+      end: false,
+    },
     {
       to: getDatasetListPath('professor'),
       label: '데이터셋 관리',
@@ -27,14 +33,12 @@ export const roleNavigation = {
       end: false,
     },
     { to: '/professor/missions', label: '미션 관리', icon: BookOpen, end: false },
+
     {
-      label: '학생 및 실습 관리',
-      icon: GraduationCap,
-      children: [
-        { to: '/professor/users/students', label: '학생 관리' },
-        { to: '/professor/students/assignments', label: '미션 배정', end: false },
-        { to: professorPracticeListPath, label: getPracticeListLabel('professor'), end: false },
-      ],
+      to: professorPracticeListPath,
+      label: getPracticeListLabel('professor'),
+      icon: ClipboardCheck,
+      end: false,
     },
   ],
   admin: [

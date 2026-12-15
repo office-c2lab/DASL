@@ -322,6 +322,87 @@ export function mergePracticeWorkMocks(envelope, files) {
   };
 }
 
+export const inProgressExamplesSeed = 'practice-in-progress-examples-v1';
+const inProgressExamples = [
+  {
+    studentId: 'user-student02',
+    missionId: 'chuncheon-population',
+    completedSteps: 2,
+    savedAt: '2026-12-15T00:15:00Z',
+  },
+  {
+    studentId: 'user-student05',
+    missionId: 'regional-living-linkage',
+    completedSteps: 4,
+    savedAt: '2026-12-15T00:00:00Z',
+  },
+];
+
+export function mergeInProgressPracticeMocks(envelope, files) {
+  if (envelope.seededCatalogs?.includes(inProgressExamplesSeed)) return envelope;
+  const data = envelope.data;
+  const snapshots = { ...data.studentPracticeSnapshots };
+  const assignments = (data.professorMissionAssignments ?? []).map(assignment => {
+    const example = inProgressExamples.find(
+      item => item.studentId === assignment.studentId && item.missionId === assignment.missionId
+    );
+    const key = JSON.stringify([assignment.studentId, assignment.missionId]);
+    const defaultId = `assignment:${assignment.professorId}:${assignment.studentId}:${assignment.missionId}`;
+    if (
+      !example ||
+      assignment.id !== defaultId ||
+      assignment.assignedAt !== '2026-12-01T00:00:00Z' ||
+      Object.hasOwn(snapshots, key) ||
+      data.practiceReviews?.[key] ||
+      assignment.practiceProgress?.status !== 'notStarted' ||
+      data.auxiliary?.results?.some(
+        result =>
+          result.studentId === assignment.studentId && result.missionId === assignment.missionId
+      )
+    )
+      return assignment;
+    const mission = (data.professorMissions ?? managementMissions).find(
+      item => item.id === assignment.missionId
+    );
+    if (
+      !mission ||
+      !data.users.some(
+        user =>
+          user.id === assignment.professorId &&
+          user.role === 'professor' &&
+          user.status === 'active' &&
+          user.username === mission.ownerAccount
+      ) ||
+      !data.users.some(
+        user =>
+          user.id === assignment.studentId && user.role === 'student' && user.status === 'active'
+      )
+    )
+      return assignment;
+    const next = {
+      ...assignment,
+      practiceProgress: { status: 'inProgress', completedSteps: example.completedSteps },
+    };
+    try {
+      const snapshot = makeSnapshot(data, next, mission, files, { savedAt: example.savedAt });
+      if (!snapshot) return assignment;
+      snapshots[key] = { ...snapshot, source: inProgressExamplesSeed };
+      return next;
+    } catch {
+      return assignment;
+    }
+  });
+  return {
+    ...envelope,
+    seededCatalogs: [...(envelope.seededCatalogs ?? []), inProgressExamplesSeed],
+    data: {
+      ...data,
+      professorMissionAssignments: assignments,
+      studentPracticeSnapshots: snapshots,
+    },
+  };
+}
+
 export const submissionExamplesSeed = 'submission-state-examples-v2';
 export const submissionStateExamples = [
   { missionId: 'chuncheon-population', status: 'inProgress', completedSteps: 5 },

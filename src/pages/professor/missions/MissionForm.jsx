@@ -12,26 +12,16 @@ import MissionFormSection from './MissionFormSection';
 import MissionRepeatableFields from './MissionRepeatableFields';
 import { getMissionObjectives } from '../../student/missions/shared/missionObjectives';
 import MissionDatasetPicker from './MissionDatasetPicker';
-import {
-  getMissionCopyAssignments,
-  missionCategories,
-  validateMissionRegistration,
-} from './missionRegistration';
-import {
-  createMissionCopyDraft,
-  createMissionDraft,
-  getMissionFormDatasets,
-} from './missionFormData';
+import { missionCategories, validateMissionRegistration } from './missionRegistration';
+import { createMissionDraft, getMissionFormDatasets } from './missionFormData';
 
-export default function MissionForm({ detail, source, onSave, onSuccess, onCancel }) {
+export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
   const formId = useId();
   const role = useAuthStore(state => state.role);
   const account = useAuthStore(state => state.profile?.username?.trim() || '');
   const datasets = useDatasetsStore(state => state.datasets);
-  const context = detail ?? source;
-  const [draft, setDraft] = useState(() =>
-    source ? createMissionCopyDraft(source) : createMissionDraft(detail)
-  );
+  const context = detail;
+  const [draft, setDraft] = useState(() => createMissionDraft(detail));
   const [errors, setErrors] = useState([]);
   const [saving, setSaving] = useState(false);
   const errorRef = useRef(null);
@@ -64,12 +54,7 @@ export default function MissionForm({ detail, source, onSave, onSuccess, onCance
   async function submit(event) {
     event.preventDefault();
     if (submittingRef.current) return;
-    const validation = validateMissionRegistration(
-      draft,
-      datasets,
-      actor,
-      detail?.datasets ?? (source ? getMissionCopyAssignments(source, datasets, actor) : [])
-    );
+    const validation = validateMissionRegistration(draft, datasets, actor, detail?.datasets ?? []);
     if (validation.length) return showErrors(validation);
     submittingRef.current = true;
     setSaving(true);

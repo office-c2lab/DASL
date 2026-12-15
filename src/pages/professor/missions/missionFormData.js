@@ -37,11 +37,3 @@ export function getMissionFormDatasets(datasets, actor, detail) {
       .map(item => item.dataset),
   ];
 }
-
-export function createMissionCopyDraft(detail) {
-  return {
-    ...createMissionDraft(detail),
-    title: `${detail.mission.title} (복사본)`,
-    visibility: 'private',
-  };
-}

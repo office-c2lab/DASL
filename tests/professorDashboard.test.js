@@ -16,7 +16,6 @@ const data = {
   professorMissions: [
     { id: 'mission-1', title: '첫 미션', ownerAccount: actor.account, visibility: 'public' },
     { id: 'mission-2', title: '둘째 미션', ownerAccount: actor.account, visibility: 'private' },
-    { id: 'draft', ownerAccount: actor.account, visibility: 'draft' },
     { id: 'other', ownerAccount: 'professor02', visibility: 'public' },
   ],
 };

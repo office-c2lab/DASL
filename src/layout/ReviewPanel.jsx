@@ -52,7 +52,9 @@ export default function ReviewPanel({
       tabIndex={-1}
       className={`review-panel fixed inset-y-0 right-0 z-40 flex w-full max-w-sm min-h-0 min-w-0 flex-col overflow-hidden border border-border bg-surface text-text shadow-xl shadow-navy/10 outline-none ${placement === 'viewport' ? '' : 'xl:static xl:z-auto xl:h-full xl:w-auto xl:max-w-none xl:rounded-2xl xl:shadow-none'}`}
     >
-      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-4">
+      <header
+        className={`flex shrink-0 justify-between gap-3 border-b border-border px-5 py-4 ${description ? 'items-start' : 'items-center'}`}
+      >
         <div className="min-w-0">
           <h2 id={titleId} className="text-base font-semibold text-text">
             {title}
@@ -63,7 +65,7 @@ export default function ReviewPanel({
           type="button"
           onClick={onClose}
           aria-label={closeLabel}
-          className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-background"
+          className={`flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-background ${description ? '-mt-1.5' : ''}`}
         >
           <X size={20} aria-hidden="true" />
         </button>

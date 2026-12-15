@@ -26,7 +26,7 @@ import MissionManagementPage from '../pages/professor/missions/MissionManagement
 import MissionRegistrationPage from '../pages/professor/missions/MissionRegistrationPage';
 import MissionDetailPage from '../pages/professor/missions/MissionDetailPage';
 import MissionEditPage from '../pages/professor/missions/MissionEditPage';
-import MissionAssignmentPage from '../pages/professor/students/assignments/MissionAssignmentPage';
+import LegacyMissionAssignmentRedirect from './LegacyMissionAssignmentRedirect';
 import PracticeProgressPage from '../pages/professor/students/progress/PracticeProgressPage';
 import PracticeSubmissionDetailPage from '../pages/professor/students/progress/PracticeSubmissionDetailPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
@@ -58,7 +58,6 @@ const managementPages = {
   '/admin/datasets': <DatasetManagementPage />,
   '/professor/datasets': <ProfessorDatasetManagementPage />,
   '/professor/missions': <MissionManagementPage key="management" />,
-  '/professor/students/assignments': <MissionManagementPage key="assignments" assignmentMode />,
   '/professor/students/progress': <PracticeProgressPage />,
   '/admin/system/logs': <SystemLogPage />,
   '/admin/system/backup': <BackupManagementPage />,
@@ -162,8 +161,16 @@ function createRoleRoutes(role, LoginPage) {
                         element: <Navigate to="/professor/users/students" replace />,
                       },
                       {
+                        path: 'students/assignments',
+                        element: <LegacyMissionAssignmentRedirect />,
+                      },
+                      {
                         path: 'students/assignments/:missionId',
-                        element: <MissionAssignmentPage />,
+                        element: <LegacyMissionAssignmentRedirect />,
+                      },
+                      {
+                        path: 'missions/:missionId/assignments',
+                        element: <LegacyMissionAssignmentRedirect />,
                       },
                       {
                         path: 'missions/new',

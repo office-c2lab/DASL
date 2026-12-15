@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { useAuthStore } from './useAuthStore';
 import { useStudentSubmissionStore } from './useStudentSubmissionStore';
@@ -23,14 +23,13 @@ function getActor() {
 
 export const useProfessorMissionsStore = create(() => ({
   missions: getMockDomain().professorMissions ?? managementMissions,
-  addMission: (draft, { copyFrom } = {}) => {
+  addMission: draft => {
     const actor = getActor();
     const id = uuidv4();
     mutateMockDomain(data =>
       registerProfessorMission(data, draft, actor, {
         id,
         createdAt: new Date().toISOString(),
-        copyFrom,
       })
     );
     return id;

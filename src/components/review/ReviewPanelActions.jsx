@@ -13,6 +13,7 @@ export default function ReviewPanelActions({
   message = '',
   label = '검토 작업',
   compact = false,
+  kind = 'review',
 }) {
   const messageId = useId();
   const mode = getReviewMode({ registered, editing });
@@ -51,7 +52,7 @@ export default function ReviewPanelActions({
           aria-describedby={message ? messageId : undefined}
           className={`inline-flex h-9 ${compact ? 'w-auto' : 'w-full'} cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface transition-colors hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-disabled`}
         >
-          {getReviewSubmitLabel(mode)}
+          {getReviewSubmitLabel(mode, kind)}
         </button>
       </div>
     </footer>

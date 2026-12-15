@@ -8,6 +8,8 @@ import {
 } from '../mocks/mockData';
 import {
   mergePracticeWorkMocks,
+  mergeInProgressPracticeMocks,
+  inProgressExamplesSeed,
   practiceWorkSeed,
   mergeSubmissionStateMocks,
   submissionExamplesSeed,
@@ -16,6 +18,7 @@ import {
 } from '../mocks/practiceWorkMockData';
 import { removeLinkageDomainData } from './practiceFlowMigration';
 import { removeDatasetPurposes } from './datasetCatalogMigration';
+import { removeMissionDraftVisibility } from './missionCatalogMigration';
 import {
   mergeProfessorStudentMocks,
   professorStudentsSeed,
@@ -246,7 +249,9 @@ export function getMockDomain() {
     localStorage.setItem(mockDomainKey, JSON.stringify(cached));
   }
   if (!isRestoreMaintenance(useRestoreSystemStore.getState().operation)) {
-    const migratedData = removeDatasetPurposes(removeLinkageDomainData(cached.data));
+    const migratedData = removeMissionDraftVisibility(
+      removeDatasetPurposes(removeLinkageDomainData(cached.data))
+    );
     const migrated = migratedData === cached.data ? cached : { ...cached, data: migratedData };
     const workExamples = mergePracticeWorkMocks(
       mergeProfessorPracticeMocks(
@@ -256,7 +261,10 @@ export function getMockDomain() {
       mockFileContents
     );
     const upgraded = mergeSubmissionArtifactMocks(
-      mergeSubmissionStateMocks(workExamples, mockFileContents),
+      mergeInProgressPracticeMocks(
+        mergeSubmissionStateMocks(workExamples, mockFileContents),
+        mockFileContents
+      ),
       mockFileContents
     );
     if (upgraded !== cached) {
@@ -285,10 +293,13 @@ export function replaceMockDomain(data, { internal = false } = {}) {
       professorStudentsSeed,
       professorPracticeSeed,
       practiceWorkSeed,
+      inProgressExamplesSeed,
       submissionExamplesSeed,
       submissionArtifactsSeed,
     ],
-    data: removeDatasetPurposes(removeLinkageDomainData(structuredClone(data))),
+    data: removeMissionDraftVisibility(
+      removeDatasetPurposes(removeLinkageDomainData(structuredClone(data)))
+    ),
   };
   localStorage.setItem(mockDomainKey, JSON.stringify(envelope));
   cached = envelope;

@@ -170,7 +170,7 @@ export default function PracticeSubmissionList({ submissions, active }) {
                         aria-label={`${row.student.name} ${row.mission.title} ${reviewed ? '결과 보기' : '검토하기'}`}
                         className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-primary hover:bg-soft-blue focus-visible:outline-2 focus-visible:outline-primary"
                       >
-                        <Eye size={14} aria-hidden="true" />
+                        
                         {reviewed ? '결과 보기' : '검토하기'}
                       </Link>
                     </td>

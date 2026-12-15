@@ -12,12 +12,15 @@ import {
 import { getMissionAssignmentContext } from './missionAssignments';
 import StudentAssignmentPanel from './StudentAssignmentPanel';
 
-const listPath = '/professor/students/assignments';
+import {
+  professorMissionListPath as listPath,
+  getMissionListNavigationState,
+} from '../../../../routes/professorMissionNavigation';
 
-function AssignmentEditor({ context, listState }) {
+function AssignmentEditor({ context, listState, embedded }) {
   const navigate = useNavigate();
   const saveAssignments = useMissionAssignmentsStore(state => state.saveAssignments);
-  const [initialIds] = useState(context.assignedIds);
+  const [initialIds, setInitialIds] = useState(context.assignedIds);
   const [draftIds, setDraftIds] = useState(context.assignedIds);
   const [leftSelected, setLeftSelected] = useState([]);
   const [rightSelected, setRightSelected] = useState([]);
@@ -47,29 +50,39 @@ function AssignmentEditor({ context, listState }) {
     try {
       saveAssignments(mission.id, assignedIds, initialIds);
       toast.success('학생 배정이 저장되었습니다.');
-      navigate(listPath, { state: listState });
+      if (embedded) {
+        setInitialIds([...assignedIds]);
+        setLeftSelected([]);
+        setRightSelected([]);
+      } else navigate(listPath, { state: listState });
     } catch (error) {
       toast.error(error.message || '학생 배정을 저장할 수 없습니다.');
     }
   }
   return (
     <section
-      aria-labelledby="assignment-title"
-      className="space-y-8 md:flex md:h-[calc(100dvh-5rem)] md:min-h-0 md:flex-col md:gap-6 md:space-y-0"
+      aria-labelledby={embedded ? 'student-assignment-title' : 'assignment-title'}
+      className={
+        embedded
+          ? 'flex min-h-[32rem] flex-col gap-5 lg:h-[calc(100dvh-15rem)] lg:min-h-0'
+          : 'space-y-8 md:flex md:h-[calc(100dvh-5rem)] md:min-h-0 md:flex-col md:gap-6 md:space-y-0'
+      }
     >
-      <header className="flex shrink-0 items-center gap-3 border-b border-border pb-6">
-        <Link
-          to={listPath}
-          state={listState}
-          aria-label="미션 배정 목록으로 돌아가기"
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary"
-        >
-          <ArrowLeft size={20} aria-hidden="true" />
-        </Link>
-        <h1 id="assignment-title" className="min-w-0 break-words text-xl font-semibold">
-          {mission.title}
-        </h1>
-      </header>
+      {!embedded && (
+        <header className="flex shrink-0 items-center gap-3 border-b border-border pb-6">
+          <Link
+            to={listPath}
+            state={listState}
+            aria-label="미션 관리 목록으로 돌아가기"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary"
+          >
+            <ArrowLeft size={20} aria-hidden="true" />
+          </Link>
+          <h1 id="assignment-title" className="min-w-0 break-words text-xl font-semibold">
+            {mission.title}
+          </h1>
+        </header>
+      )}
       <section
         aria-labelledby="student-assignment-title"
         className="space-y-5 md:flex md:min-h-0 md:flex-1 md:flex-col md:gap-5 md:space-y-0"
@@ -120,9 +133,24 @@ function AssignmentEditor({ context, listState }) {
         </div>
       </section>
       <PageActionBar label="학생 배정 작업" reserveClassName="h-16 shrink-0">
-        <Link to={listPath} state={listState} className={`${secondaryButtonClass} mr-auto`}>
-          취소
-        </Link>
+        {embedded ? (
+          <button
+            type="button"
+            disabled={!dirty}
+            onClick={() => {
+              setDraftIds([...initialIds]);
+              setLeftSelected([]);
+              setRightSelected([]);
+            }}
+            className={`${secondaryButtonClass} mr-auto disabled:cursor-not-allowed disabled:text-disabled`}
+          >
+            수정 취소
+          </button>
+        ) : (
+          <Link to={listPath} state={listState} className={`${secondaryButtonClass} mr-auto`}>
+            취소
+          </Link>
+        )}
         <button type="button" disabled={!dirty} onClick={save} className={primaryButtonClass}>
           저장
         </button>
@@ -131,7 +159,7 @@ function AssignmentEditor({ context, listState }) {
   );
 }
 
-export default function MissionAssignmentPage() {
+export default function MissionAssignmentPage({ embedded = false }) {
   const { missionId } = useParams();
   const location = useLocation();
   const role = useAuthStore(state => state.role);
@@ -139,7 +167,7 @@ export default function MissionAssignmentPage() {
   const data = useMissionAssignmentsStore(state => state.data);
   const actor = { role, account };
   const context = getMissionAssignmentContext(data, actor, missionId);
-  const listState = { assignmentListState: location.state?.assignmentListState };
+  const listState = getMissionListNavigationState(location.state);
   if (!context)
     return (
       <section className="space-y-4 py-12 text-center">
@@ -150,6 +178,11 @@ export default function MissionAssignmentPage() {
       </section>
     );
   return (
-    <AssignmentEditor key={`${account}:${missionId}`} context={context} listState={listState} />
+    <AssignmentEditor
+      key={`${account}:${missionId}`}
+      context={context}
+      listState={listState}
+      embedded={embedded}
+    />
   );
 }

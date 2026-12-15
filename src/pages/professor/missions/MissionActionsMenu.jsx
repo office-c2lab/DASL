@@ -1,13 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Copy, MoreHorizontal, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Trash2, Pencil, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
 import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
+import {
+  getProfessorMissionPath,
+  professorMissionListPath,
+} from '../../../routes/professorMissionNavigation';
 
-export default function MissionActionsMenu({ mission, listState }) {
+export default function MissionActionsMenu({ mission, listState, onOpen }) {
   const navigate = useNavigate();
   const deleteMission = useProfessorMissionsStore(state => state.deleteMission);
+  const setVisibility = useProfessorMissionsStore(state => state.setVisibility);
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const triggerRef = useRef(null);
@@ -17,8 +22,8 @@ export default function MissionActionsMenu({ mission, listState }) {
 
   useEffect(() => {
     if (!open) return;
-    const items = menuRef.current?.querySelectorAll('[role="menuitem"]');
-    items?.[firstIndex.current]?.focus();
+    const items = [...(menuRef.current?.querySelectorAll('[role="menuitem"]') ?? [])];
+    items.at(firstIndex.current)?.focus();
     function dismiss(event) {
       if (!menuRef.current?.contains(event.target) && !triggerRef.current?.contains(event.target))
         setOpen(false);
@@ -61,18 +66,20 @@ export default function MissionActionsMenu({ mission, listState }) {
         <button
           ref={triggerRef}
           type="button"
-          aria-label="미션 더보기"
+          aria-label={`${mission.title} 더보기`}
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? id : undefined}
           onClick={() => {
+            if (!open) onOpen?.();
             firstIndex.current = 0;
             setOpen(previous => !previous);
           }}
           onKeyDown={event => {
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
               event.preventDefault();
-              firstIndex.current = event.key === 'ArrowUp' ? 1 : 0;
+              if (!open) onOpen?.();
+              firstIndex.current = event.key === 'ArrowUp' ? -1 : 0;
               setOpen(true);
             }
           }}
@@ -95,15 +102,38 @@ export default function MissionActionsMenu({ mission, listState }) {
               className={itemClass}
               onClick={() => {
                 setOpen(false);
-                navigate(
-                  `/professor/missions/new?${new URLSearchParams({ copyFrom: mission.id })}`,
-                  { state: listState }
-                );
+                navigate(`${getProfessorMissionPath(mission.id)}/edit`, { state: listState });
               }}
             >
-              <Copy size={16} className="shrink-0 text-muted" aria-hidden="true" />
-              미션 복제
+              <Pencil size={16} className="shrink-0 text-muted" aria-hidden="true" />
+              미션 수정
             </button>
+            <button
+              type="button"
+              role="menuitem"
+              className={itemClass}
+              onClick={() => {
+                try {
+                  const isPublic = mission.visibility !== 'public';
+                  setVisibility(mission.id, isPublic);
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                  toast.success(
+                    isPublic ? '미션을 공개했습니다.' : '미션을 비공개로 변경했습니다.'
+                  );
+                } catch (error) {
+                  toast.error(error.message || '공개 상태를 변경할 수 없습니다.');
+                }
+              }}
+            >
+              {mission.visibility === 'public' ? (
+                <EyeOff size={16} className="shrink-0 text-muted" aria-hidden="true" />
+              ) : (
+                <Eye size={16} className="shrink-0 text-muted" aria-hidden="true" />
+              )}
+              {mission.visibility === 'public' ? '비공개로 전환' : '공개로 전환'}
+            </button>
+
             <div role="separator" className="my-2 border-t border-border" />
             <button
               type="button"
@@ -130,7 +160,7 @@ export default function MissionActionsMenu({ mission, listState }) {
             try {
               deleteMission(mission.id);
               toast.success('미션이 삭제되었습니다.');
-              navigate('/professor/missions', { replace: true, state: listState });
+              navigate(professorMissionListPath, { replace: true, state: listState });
             } catch (error) {
               toast.error(error.message || '미션을 삭제할 수 없습니다.');
             }

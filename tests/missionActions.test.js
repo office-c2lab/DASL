@@ -1,7 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMissionCopyDraft } from '../src/pages/professor/missions/missionFormData.js';
-import { getProfessorMissionDetail } from '../src/pages/professor/missions/missionDetailData.js';
 import {
   deleteProfessorMission,
   registerProfessorMission,
@@ -63,89 +61,6 @@ function sourceData() {
     { id: 'original', createdAt: 'original-date' }
   );
 }
-const detail = data =>
-  getProfessorMissionDetail(data.professorMissions, 'original', data.datasets, actor);
-
-test('copy preparation is private, independent and does not persist a mission', () => {
-  const source = sourceData();
-  const snapshot = structuredClone(source);
-  const draft = createMissionCopyDraft(detail(source));
-  assert.equal(draft.title, '원본 (복사본)');
-  assert.equal(draft.visibility, 'private');
-  draft.instructions[0].analysisScope[0].description = '독립된 변경';
-  draft.datasetIds.push('other');
-  assert.deepEqual(source, snapshot);
-});
-
-test('registered copies get new identity while preserving original content and assigned versions', () => {
-  const source = sourceData();
-  source.datasets = source.datasets.map(dataset => ({ ...dataset, currentVersionId: 'v2' }));
-  const snapshot = structuredClone(source);
-  const copied = registerProfessorMission(source, createMissionCopyDraft(detail(source)), actor, {
-    id: 'copy',
-    createdAt: 'copy-date',
-    copyFrom: 'original',
-  });
-  const mission = copied.professorMissions[0];
-  assert.equal(mission.id, 'copy');
-  assert.equal(mission.createdAt, 'copy-date');
-  assert.equal(mission.visibility, 'private');
-  assert.deepEqual(mission.overview, source.professorMissions[0].overview);
-  assert.deepEqual(mission.datasetVersions, { practice: 'v1' });
-  assert.deepEqual(copied.professorMissions[1], source.professorMissions[0]);
-  assert.equal(copied.datasets[0].missions.length, 2);
-  assert.equal(copied.datasets[0].missions[1].versionNumber, '1.0');
-  assert.deepEqual(source, snapshot);
-});
-
-test('copy authorization and dataset access are rechecked when registration is committed', () => {
-  const source = sourceData();
-  const draft = createMissionCopyDraft(detail(source));
-  assert.throws(
-    () =>
-      registerProfessorMission(
-        source,
-        draft,
-        { ...actor, account: 'professor02' },
-        { id: 'copy', copyFrom: 'original' }
-      ),
-    /복제 권한/
-  );
-  assert.throws(
-    () => registerProfessorMission(source, draft, actor, { id: 'copy', copyFrom: 'missing' }),
-    /복제 권한/
-  );
-  const inactive = {
-    ...source,
-    datasets: source.datasets.map(dataset => ({ ...dataset, active: false })),
-  };
-  assert.throws(
-    () => registerProfessorMission(inactive, draft, actor, { id: 'copy', copyFrom: 'original' }),
-    /접근 권한/
-  );
-});
-
-test('copied practice assignments survive source deletion and another copy', () => {
-  const source = sourceData();
-  const copied = registerProfessorMission(source, createMissionCopyDraft(detail(source)), actor, {
-    id: 'copy',
-    copyFrom: 'original',
-  });
-  const removed = deleteProfessorMission(copied, 'original', actor);
-  const resolved = getProfessorMissionDetail(
-    removed.professorMissions,
-    'copy',
-    removed.datasets,
-    actor
-  );
-  const again = registerProfessorMission(removed, createMissionCopyDraft(resolved), actor, {
-    id: 'copy-again',
-    copyFrom: 'copy',
-  });
-  assert.deepEqual(again.professorMissions[0].datasetVersions, { practice: 'v1' });
-  assert.ok(resolved.datasets.every(item => item.purpose === undefined && !item.reference));
-});
-
 test('deleting a mission removes only its catalog and dataset relations', () => {
   const source = sourceData();
   source.professorMissions.push({ id: 'other', ownerAccount: 'professor02' });

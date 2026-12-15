@@ -2,7 +2,6 @@
 export const missionVisibility = {
   public: { label: '공개', className: 'bg-soft-blue text-primary' },
   private: { label: '비공개', className: 'bg-background text-muted' },
-  draft: { label: '임시저장', className: 'bg-background text-muted' },
 };
 
 export const managementMissions = [
@@ -67,7 +66,7 @@ export const managementMissions = [
     ownerAccount: 'professor01',
     datasetCount: 2,
     dueDate: '',
-    visibility: 'draft',
+    visibility: 'private',
   },
 ];
 

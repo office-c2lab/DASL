@@ -18,13 +18,6 @@ export function getMissionRegistrationDatasets(datasets, actor) {
   );
 }
 
-export function getMissionCopyAssignments(detail, datasets, actor) {
-  const eligible = new Set(
-    getMissionRegistrationDatasets(datasets, actor).map(dataset => dataset.id)
-  );
-  return (detail?.datasets ?? []).filter(item => item.version && eligible.has(item.id));
-}
-
 export function deleteProfessorMission(data, id, actor, submissions = {}) {
   const missions = data.professorMissions ?? managementMissions;
   if (
@@ -185,34 +178,24 @@ export function updateProfessorMission(data, id, draft, actor, updatedAt) {
   };
 }
 
-export function registerProfessorMission(data, draft, actor, { id, createdAt, copyFrom }) {
+export function registerProfessorMission(data, draft, actor, { id, createdAt }) {
   if (actor.role !== 'professor' || !actor.account)
     throw new Error('교수자 로그인 정보를 확인해 주세요.');
   const missions = data.professorMissions ?? managementMissions;
-  const source = copyFrom
-    ? getProfessorMissionDetail(missions, copyFrom, data.datasets, actor)
-    : null;
-  if (copyFrom && !source) throw new Error('복제할 미션을 찾을 수 없거나 복제 권한이 없습니다.');
-  const retained = source ? getMissionCopyAssignments(source, data.datasets, actor) : [];
-  const errors = validateMissionRegistration(draft, data.datasets, actor, retained);
+  const errors = validateMissionRegistration(draft, data.datasets, actor);
   if (errors.length) throw new Error(errors[0]);
   if (!id || missions.some(mission => mission.id === id))
     throw new Error('이미 등록된 미션입니다.');
   const content = normalizeMissionRegistration(draft);
   const allDatasetIds = content.datasetIds;
   const datasetVersions = Object.fromEntries(
-    allDatasetIds.map(datasetId => {
-      const original = retained.find(item => item.id === datasetId);
-      return [
-        datasetId,
-        original?.version.id ??
-          data.datasets.find(dataset => dataset.id === datasetId).currentVersionId,
-      ];
-    })
+    allDatasetIds.map(datasetId => [
+      datasetId,
+      data.datasets.find(dataset => dataset.id === datasetId).currentVersionId,
+    ])
   );
   const mission = {
     ...content,
-    ...(source ? { overview: { ...source.overview, ...content.overview } } : {}),
     id,
     createdAt,
     ownerAccount: actor.account,
@@ -251,8 +234,6 @@ export function setProfessorMissionVisibility(missions, id, isPublic, actor) {
   const mission = missions.find(item => item.id === id);
   if (actor.role !== 'professor' || !actor.account || mission?.ownerAccount !== actor.account)
     throw new Error('본인 미션만 변경할 수 있습니다.');
-  if (mission.visibility === 'draft')
-    throw new Error('등록을 완료한 미션만 공개 상태를 변경할 수 있습니다.');
   return missions.map(item =>
     item.id === id ? { ...item, visibility: isPublic ? 'public' : 'private' } : item
   );

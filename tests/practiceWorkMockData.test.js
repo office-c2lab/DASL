@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {
   mergePracticeWorkMocks,
   practiceWorkSeed,
+  mergeInProgressPracticeMocks,
+  inProgressExamplesSeed,
   mergeSubmissionStateMocks,
   submissionExamplesSeed,
   submissionStateExamples,
@@ -402,4 +404,81 @@ test('legacy mock submissions gain frozen artifact records without changing thei
   assert.equal(submission.artifacts, undefined);
   assert.ok(upgraded.seededCatalogs.includes(submissionArtifactsSeed));
   assert.equal(mergeSubmissionArtifactMocks(upgraded, files), upgraded);
+});
+
+function inProgressFixture() {
+  const source = fixture();
+  for (const [studentId, assignedMission] of [
+    ['user-student02', 'chuncheon-population'],
+    ['user-student05', 'regional-living-linkage'],
+  ]) {
+    source.data.users.push({
+      id: studentId,
+      username: studentId,
+      name: studentId,
+      role: 'student',
+      status: 'active',
+    });
+    source.data.professorMissionAssignments.push({
+      id: `assignment:${professor.id}:${studentId}:${assignedMission}`,
+      professorId: professor.id,
+      studentId,
+      missionId: assignedMission,
+      assignedAt: '2026-12-01T00:00:00Z',
+      practiceProgress: { status: 'notStarted', completedSteps: 0 },
+    });
+  }
+  return source;
+}
+
+test('in-progress examples include complete stage work and recorded practice times and are applied once', () => {
+  const { data, files } = inProgressFixture();
+  const original = structuredClone(data);
+  const seeded = mergeInProgressPracticeMocks({ data, seededCatalogs: [practiceWorkSeed] }, files);
+  const preprocessing =
+    seeded.data.studentPracticeSnapshots[
+      JSON.stringify(['user-student02', 'chuncheon-population'])
+    ];
+  const visualization =
+    seeded.data.studentPracticeSnapshots[
+      JSON.stringify(['user-student05', 'regional-living-linkage'])
+    ];
+  assert.equal(preprocessing.progress.status, 'inProgress');
+  assert.equal(preprocessing.progress.completedSteps, 2);
+  assert.equal(preprocessing.step, 'preprocessing');
+  assert.equal(preprocessing.savedAt, '2026-12-15T00:15:00Z');
+  assert.ok(Object.keys(preprocessing.work.missionState.profilingRuns).length);
+  assert.equal(visualization.progress.completedSteps, 4);
+  assert.equal(visualization.step, 'visualization');
+  assert.equal(visualization.savedAt, '2026-12-15T00:00:00Z');
+  assert.ok(Object.keys(visualization.work.analysisState.completions).length);
+  assert.equal(visualization.work.submissionState.submissions, undefined);
+  assert.ok(seeded.seededCatalogs.includes(inProgressExamplesSeed));
+  assert.deepEqual(data, original);
+  assert.strictEqual(mergeInProgressPracticeMocks(seeded, files), seeded);
+});
+
+test('in-progress example migration preserves existing work and submitted records', () => {
+  const { data, files } = inProgressFixture();
+  const key = JSON.stringify(['user-student02', 'chuncheon-population']);
+  data.studentPracticeSnapshots = { [key]: { savedAt: 'actual', work: { keep: true } } };
+  data.auxiliary = {
+    results: [
+      {
+        studentId: 'user-student05',
+        missionId: 'regional-living-linkage',
+        submittedAt: '2026-12-14T01:00:00Z',
+      },
+    ],
+  };
+  const seeded = mergeInProgressPracticeMocks({ data }, files).data;
+  assert.deepEqual(seeded.studentPracticeSnapshots, data.studentPracticeSnapshots);
+  assert.deepEqual(seeded.professorMissionAssignments, data.professorMissionAssignments);
+});
+
+test('in-progress example migration does not fabricate work when its source file is unavailable', () => {
+  const { data } = inProgressFixture();
+  const seeded = mergeInProgressPracticeMocks({ data }, new Map()).data;
+  assert.deepEqual(seeded.professorMissionAssignments, data.professorMissionAssignments);
+  assert.deepEqual(seeded.studentPracticeSnapshots, {});
 });

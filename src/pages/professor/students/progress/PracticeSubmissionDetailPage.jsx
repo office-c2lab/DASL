@@ -70,55 +70,51 @@ export default function PracticeSubmissionDetailPage() {
       aria-label="학생 제출 결과 상세"
       className="flex h-[calc(100dvh-2.5rem)] min-h-0 min-w-0 flex-col gap-5 sm:h-[calc(100dvh-3.5rem)]"
     >
-      <header className="flex shrink-0 items-start gap-3 border-b border-border pb-5">
-        <Link
-          to={professorPracticeResultsPath}
-          state={location.state}
-          aria-label="제출 결과 목록으로 돌아가기"
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <ArrowLeft size={20} aria-hidden="true" />
-        </Link>
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-  <h1 className="min-w-0 truncate text-lg font-semibold text-text">
-    {submission?.artifacts?.mission.title ?? row.mission.title}
-  </h1>
-
-  <span className="h-4 w-px shrink-0 bg-gray-300" />
-
-  <span className="shrink-0 text-sm font-medium text-text">
-    {submission?.artifacts?.student.name ?? row.student.name}
-  </span>
-
-  <span className="shrink-0 text-sm text-muted">
-    <time dateTime={row.submittedAt}>
-      {formatSubmissionDate(row.submittedAt)}
-    </time>{" "}
-    제출
-  </span>
-</div>
-
-<span
-  className={`shrink-0 text-sm font-medium ${reviewStatus.className}`} 
->
-  {reviewStatus.label}
-</span>
-      </header>
       <div
         className={`grid min-h-0 min-w-0 flex-1 gap-5 ${panelOpen ? 'xl:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}
       >
         <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface px-4 sm:px-5">
+          <header className="flex shrink-0 items-start gap-3 border-b border-border py-5">
+            <Link
+              to={professorPracticeResultsPath}
+              state={location.state}
+              aria-label="제출 결과 목록으로 돌아가기"
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <ArrowLeft size={20} aria-hidden="true" />
+            </Link>
+            <div className="min-w-0 flex-1 space-y-2 pt-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 className="min-w-0 text-lg font-semibold leading-7 break-words text-text">
+                  {submission?.artifacts?.mission.title ?? row.mission.title}
+                </h1>
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium leading-5 ${reviewStatus.className} ${reviewed ? 'bg-success/10' : 'bg-warning/10'}`}
+                >
+                  {reviewStatus.label}
+                </span>
+              </div>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                <span className="font-medium text-text">
+                  {submission?.artifacts?.student.name ?? row.student.name}
+                </span>
+                <span>
+                  <time dateTime={row.submittedAt}>{formatSubmissionDate(row.submittedAt)}</time>{' '}
+                  제출
+                </span>
+              </p>
+            </div>
+            <div className="shrink-0">{feedbackTrigger}</div>
+          </header>
           {submission ? (
             <MissionSubmissionResult
               key={`${row.id}:${row.submittedAt}`}
               mission={row.mission}
               submission={submission}
               showSubmittedAt={false}
-              headerActions={feedbackTrigger}
             />
           ) : (
             <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain py-5">
-              <div className="flex justify-end">{feedbackTrigger}</div>
               <p className="rounded-lg bg-background p-4 text-sm leading-6 text-muted">
                 이전 제출에는 통합 결과물이 저장되지 않았습니다. 저장된 제출 내용만 표시합니다.
               </p>

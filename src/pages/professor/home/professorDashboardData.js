@@ -17,9 +17,7 @@ export function getProfessorDashboardData(data, actor, rows) {
   const professor = getActiveProfessor(data, actor);
   const students = professor ? data.users.filter(user => canManageUser(data, actor, user)) : [];
   const missions = professor
-    ? getOwnedManagementMissions(data.professorMissions ?? managementMissions, actor).filter(
-        mission => mission.visibility !== 'draft'
-      )
+    ? getOwnedManagementMissions(data.professorMissions ?? managementMissions, actor)
     : [];
   const ownedMissionIds = new Set(missions.map(mission => mission.id));
   const practiceRows = rows.filter(row => ownedMissionIds.has(row.mission.id));

@@ -1,5 +1,9 @@
 export function getSavedPracticeFeedback(data, studentId, missionId, submittedAt) {
   const key = JSON.stringify([studentId, missionId]);
+  const archived = data.studentPracticeRounds?.[key]?.history?.find(
+    item => item.submittedAt === submittedAt
+  );
+  if (archived) return archived.review ?? null;
   const saved = data.practiceReviews?.[key];
   if (saved) return saved.submittedAt === submittedAt ? saved : null;
   const checkpoint = data.studentPracticeSnapshots?.[key];

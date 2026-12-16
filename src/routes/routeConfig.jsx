@@ -31,6 +31,8 @@ import BackupManagementPage from '../pages/admin/system/backup/BackupManagementP
 import StudentMissionsPage from '../pages/student/missions/list/StudentMissionsPage';
 import StudentResultsPage from '../pages/student/results/StudentResultsPage';
 import StudentMissionOverviewPage from '../pages/student/missions/overview/StudentMissionOverviewPage';
+import StudentMissionRoundsPage from '../pages/student/missions/rounds/StudentMissionRoundsPage';
+import StudentMissionRoundResultPage from '../pages/student/missions/rounds/StudentMissionRoundResultPage';
 import StudentMissionDatasetPage from '../pages/student/missions/dataset/StudentMissionDatasetPage';
 import StudentMissionProfilingPage from '../pages/student/missions/profiling/StudentMissionProfilingPage';
 import RequireLogin from './RequireLogin';
@@ -88,6 +90,11 @@ function createRoleRoutes(role, LoginPage) {
                   element: <Navigate to="/student/results?status=reviewed" replace />,
                 },
                 { path: 'missions/:missionId/overview', element: <StudentMissionOverviewPage /> },
+                { path: 'missions/:missionId/rounds', element: <StudentMissionRoundsPage /> },
+                {
+                  path: 'missions/:missionId/rounds/:roundNumber',
+                  element: <StudentMissionRoundResultPage />,
+                },
                 { path: 'missions/:missionId/dataset', element: <StudentMissionDatasetPage /> },
                 { path: 'missions/:missionId/profiling', element: <StudentMissionProfilingPage /> },
                 {

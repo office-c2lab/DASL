@@ -21,7 +21,7 @@ import MissionAiAssistantButton from '../shared/MissionAiAssistantButton';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { studentMissions } from '../shared/studentMissionData';
+import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
 import { getAnalysisDatasetReadiness } from './analysisDatasetReadiness.js';
 import MissionSourceData from '../shared/MissionSourceData';
 import StudentMissionActionBar from '../../../../layout/StudentMissionActionBar';
@@ -529,7 +529,7 @@ function AnalysisWorkspace({ mission }) {
 
 export default function StudentMissionAnalysisPage() {
   const { missionId } = useParams();
-  const mission = studentMissions.find(item => item.id === missionId);
+  const mission = useStudentMissionDefinition(missionId);
   if (!mission) return <p className="text-sm text-muted">해당 실습 미션을 찾을 수 없습니다.</p>;
   return <AnalysisWorkspace key={mission.id} mission={mission} />;
 }

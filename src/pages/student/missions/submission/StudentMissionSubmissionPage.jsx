@@ -17,7 +17,7 @@ import { loadDatasetTable } from '../../../../services/loadDatasetTable';
 import { createSubmissionArtifacts, getSubmittedArtifactSnapshot } from './submissionArtifacts';
 import { useStudentSubmissionStore } from '../../../../stores/useStudentSubmissionStore';
 import { useMissionAssignmentsStore } from '../../../../stores/useMissionAssignmentsStore';
-import { studentMissions } from '../shared/studentMissionData';
+import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
 import { emptyReport, getSubmissionError, getSubmissionReviewState } from './missionSubmission';
 import { getSavedPracticeFeedback } from '../../../professor/students/progress/practiceFeedback';
 import MissionReportContent from './MissionReportContent';
@@ -322,7 +322,7 @@ export default function StudentMissionSubmissionPage() {
   const studentId = useAuthStore(
     state => state.profile.userId || state.profile.username || state.name
   );
-  const mission = studentMissions.find(item => item.id === missionId);
+  const mission = useStudentMissionDefinition(missionId);
   if (mission && !access.allowed)
     return (
       <>

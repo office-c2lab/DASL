@@ -6,6 +6,9 @@ import ListFilterBar from '../../../components/filters/ListFilterBar';
 import useStudentMissions from '../../../hooks/useStudentMissions';
 import StudentResultCard from './StudentResultCard';
 import { getStudentResults, resultTabs } from './studentResults';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useMissionAssignmentsStore } from '../../../stores/useMissionAssignmentsStore';
+import { getArchivedStudentResults } from '../missions/rounds/missionRounds';
 
 const sortOptions = [
   { value: 'recent', label: '최근 제출순' },
@@ -14,6 +17,10 @@ const sortOptions = [
 
 export default function StudentResultsPage() {
   const studentMissions = useStudentMissions();
+  const studentId = useAuthStore(
+    state => state.profile.userId || state.profile.username || state.name
+  );
+  const data = useMissionAssignmentsStore(state => state.data);
   const [searchParams, setSearchParams] = useSearchParams();
   const status = resultTabs.some(tab => tab.key === searchParams.get('status'))
     ? searchParams.get('status')
@@ -21,7 +28,10 @@ export default function StudentResultsPage() {
   const [sort, setSort] = useState('recent');
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
-  const allResults = getStudentResults(studentMissions);
+  const allResults = getStudentResults([
+    ...studentMissions,
+    ...getArchivedStudentResults(data, studentId),
+  ]);
   const results = getStudentResults(allResults, { status, query, sort });
 
   function changeStatus(value) {
@@ -70,7 +80,10 @@ export default function StudentResultsPage() {
       {results.length ? (
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
           {results.map(mission => (
-            <StudentResultCard key={mission.id} mission={mission} />
+            <StudentResultCard
+              key={`${mission.id}:${mission.roundNumber ?? 1}`}
+              mission={mission}
+            />
           ))}
         </div>
       ) : (

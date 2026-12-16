@@ -8,7 +8,7 @@ import { useStudentMissionStore } from '../../../../stores/useStudentMissionStor
 import StudentMissionActionBar from '../../../../layout/StudentMissionActionBar';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
-import { studentMissions } from '../shared/studentMissionData';
+import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
 import { getMissionDatasetKey } from '../profiling/missionProfiling';
 import {
   getCurrentPreprocessingSession,
@@ -224,7 +224,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
 
 export default function StudentMissionPreprocessingPage() {
   const { missionId } = useParams();
-  const mission = studentMissions.find(item => item.id === missionId);
+  const mission = useStudentMissionDefinition(missionId);
   const access = useMissionPreprocessingAccess(missionId);
   const sourceAvailable = access.dataset?.versions.some(
     version => version.id === access.dataset.currentVersionId && version.fileAssetId

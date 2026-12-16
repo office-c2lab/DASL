@@ -6,7 +6,7 @@ import { getStudentMissionDestination } from '../../../../routes/studentMissionN
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import { useAuthStore } from '../../../../stores/useAuthStore';
 import { useStudentAnalysisStore } from '../../../../stores/useStudentAnalysisStore';
-import { studentMissions } from '../shared/studentMissionData';
+import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
 import MissionDashboardEditor from './MissionDashboardEditor';
 import { getCompletedAnalysisRuns } from '../analysis/missionAnalysisResultsList';
 
@@ -20,7 +20,7 @@ export default function StudentMissionVisualizationPage() {
   const key = JSON.stringify([studentId, missionId]);
   const history = useStudentAnalysisStore(state => state.runs[key]);
   const completion = useStudentAnalysisStore(state => state.completions[key]);
-  const mission = studentMissions.find(item => item.id === missionId);
+  const mission = useStudentMissionDefinition(missionId);
   const readOnly = !['notStarted', 'inProgress'].includes(mission?.status);
   return (
     <section

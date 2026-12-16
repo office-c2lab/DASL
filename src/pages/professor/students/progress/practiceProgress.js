@@ -22,7 +22,7 @@ export function getPracticeStageLabel(row) {
   if (['submitted', 'reviewed'].includes(row.status)) return '실습 완료';
   if (row.status === 'notStarted') return '—';
   const destination = studentMissionNavigation[row.currentStep];
-  return destination && !['overview', 'list', 'result'].includes(row.currentStep)
+  return destination && !['overview', 'list', 'result', 'rounds'].includes(row.currentStep)
     ? destination.label
     : missionSteps[Math.min(Math.max(0, Number(row.completedSteps) || 0), missionSteps.length - 1)];
 }
@@ -154,6 +154,44 @@ export function savePracticeFeedback(
   { submittedAt, reviewedAt, getLiveProgress } = {}
 ) {
   if (actor.role !== 'professor') throw new Error('담당 교수자만 검토 의견을 작성할 수 있습니다.');
+  const practiceKey = JSON.stringify([studentId, missionId]);
+  const roundState = data.studentPracticeRounds?.[practiceKey];
+  const archived = roundState?.history.find(item => item.submittedAt === submittedAt);
+  if (archived) {
+    const professor = getActiveProfessor(data, actor);
+    const mission = (data.professorMissions ?? managementMissions).find(
+      item => item.id === missionId
+    );
+    if (!professor || mission?.ownerAccount !== actor.account)
+      throw new Error('실습을 찾을 수 없거나 검토 권한이 없습니다.');
+    if (!content.trim()) throw new Error('검토 의견을 입력해 주세요.');
+    return {
+      ...data,
+      studentPracticeRounds: {
+        ...data.studentPracticeRounds,
+        [practiceKey]: {
+          ...roundState,
+          history: roundState.history.map(item =>
+            item.number === archived.number
+              ? {
+                  ...item,
+                  review: {
+                    content: content.trim(),
+                    professorAccount: actor.account,
+                    submittedAt,
+                    reviewedAt,
+                  },
+                }
+              : item
+          ),
+        },
+      },
+      practiceReviewDrafts: {
+        ...data.practiceReviewDrafts,
+        [JSON.stringify([studentId, missionId, archived.number])]: undefined,
+      },
+    };
+  }
   const row = getProfessorPracticeRows(data, actor, getLiveProgress).find(
     item => item.student.id === studentId && item.mission.id === missionId
   );

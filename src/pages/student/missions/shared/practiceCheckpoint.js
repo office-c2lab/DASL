@@ -83,12 +83,20 @@ export function saveStudentCheckpoint(data, actor, missionId, step, work, progre
   const key = JSON.stringify([student.id, missionId]);
   return {
     ...data,
+    studentPracticeRounds: {
+      ...data.studentPracticeRounds,
+      [key]: data.studentPracticeRounds?.[key] ?? {
+        currentNumber: 1,
+        startedAt: savedAt,
+        history: [],
+      },
+    },
     studentPracticeSnapshots: {
       ...data.studentPracticeSnapshots,
       [key]: {
         studentId: student.id,
         missionId,
-        step,
+        step: step === 'rounds' ? (data.studentPracticeSnapshots?.[key]?.step ?? 'dataset') : step,
         savedAt,
         progress: {
           status: progress.status,

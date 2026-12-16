@@ -27,6 +27,7 @@ export default function PracticeSubmissionDetailPage() {
   const submissions = useStudentSubmissionStore(state => state.submissions);
   const detail = getProfessorSubmissionDetail(data, { role, account }, studentId, missionId, {
     submissions,
+    roundNumber: Number(searchParams.get('round')) || undefined,
   });
   const panelOpen = searchParams.get('review') !== 'closed';
   function setPanelOpen(open) {
@@ -98,6 +99,7 @@ export default function PracticeSubmissionDetailPage() {
                 <span className="font-medium text-text">
                   {submission?.artifacts?.student.name ?? row.student.name}
                 </span>
+                <span className="text-xs text-muted">{row.roundNumber}회차</span>
                 <span>
                   <time dateTime={row.submittedAt}>{formatSubmissionDate(row.submittedAt)}</time>{' '}
                   제출

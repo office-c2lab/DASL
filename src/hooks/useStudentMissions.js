@@ -7,7 +7,10 @@ import { studentMissions } from '../pages/student/missions/shared/studentMission
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
 import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
 import { useMissionAssignmentsStore } from '../stores/useMissionAssignmentsStore';
-import { resolveStudentMissionContent } from '../pages/student/missions/shared/missionObjectives';
+import {
+  getPracticeRoundState,
+  getRoundMissionDefinition,
+} from '../pages/student/missions/rounds/missionRounds';
 import { hasStudentMissionWork } from '../pages/student/missions/shared/practiceCheckpoint';
 import { getSavedPracticeFeedback } from '../pages/professor/students/progress/practiceFeedback';
 
@@ -22,7 +25,8 @@ export default function useStudentMissions() {
   const data = useMissionAssignmentsStore(state => state.data);
   return studentMissions.map(example => {
     const registered = data.professorMissions?.find(item => item.id === example.id);
-    const mission = resolveStudentMissionContent(example, registered);
+    const round = getPracticeRoundState(data, studentId, example.id);
+    const mission = getRoundMissionDefinition(example, registered, round);
     const livePractice = getMissionPracticeState(
       mission,
       studentId,
@@ -46,6 +50,10 @@ export default function useStudentMissions() {
       checkpoint?.progress?.submittedAt ??
       practice.submittedAt;
     const feedback = getSavedPracticeFeedback(data, studentId, mission.id, submittedAt);
-    return feedback ? { ...practice, status: 'reviewed', submittedAt, feedback } : practice;
+    return {
+      ...practice,
+      roundNumber: round.currentNumber,
+      ...(feedback ? { status: 'reviewed', submittedAt, feedback } : {}),
+    };
   });
 }

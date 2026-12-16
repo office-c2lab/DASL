@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 import ReviewTriggerButton from '../../../../components/review/ReviewTriggerButton';
 import { getAnalysisReviewTarget, isAnalysisReviewTarget } from './missionReviewScope';
 import { hasPendingQualityDraft } from './missionReviewState';
@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import StudentMissionActionBar from '../../../../layout/StudentMissionActionBar';
 import { useStudentMissionStore } from '../../../../stores/useStudentMissionStore';
-import { studentMissions } from '../shared/studentMissionData';
+import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
 import useMissionProfilingAccess from '../../../../hooks/useMissionProfilingAccess';
 import { getMissionDatasetKey, profilingChecks, runMissionProfiling } from './missionProfiling';
 import MissionProfilingResults from './MissionProfilingResults';
@@ -314,7 +314,7 @@ function MissionProfiling({ mission }) {
 
 export default function StudentMissionProfilingPage() {
   const { missionId } = useParams();
-  const mission = studentMissions.find(item => item.id === missionId);
+  const mission = useStudentMissionDefinition(missionId);
   if (!mission)
     return (
       <section className={`${cardClass} space-y-4`}>

@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
 import { primaryButtonClass } from '../../../components/buttons/buttonStyles';
-import { getStudentMissionDestination } from '../../../routes/studentMissionNavigation';
+import {
+  getStudentMissionDestination,
+  getStudentMissionRoundPath,
+} from '../../../routes/studentMissionNavigation';
 
 const dateFormatter = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
@@ -13,6 +16,12 @@ const dateFormatter = new Intl.DateTimeFormat('ko-KR', {
 
 export default function StudentResultCard({ mission }) {
   const reviewed = mission.status === 'reviewed';
+  const resultPath = mission.archived
+    ? getStudentMissionRoundPath(mission.id, mission.roundNumber)
+    : getStudentMissionDestination(mission.id, 'result').to;
+  const feedbackPath = mission.archived
+    ? `${resultPath}?view=feedback`
+    : getStudentMissionDestination(mission.id, 'feedback').to;
   const hasFeedback = reviewed && Boolean(mission.feedback?.content?.trim());
   const submittedDate = new Date(mission.submittedAt);
   const dateParts = Number.isNaN(submittedDate.getTime())
@@ -31,6 +40,7 @@ export default function StudentResultCard({ mission }) {
         </span>
       </div>
       <h2 className="mt-3 text-base leading-6 font-semibold text-text">{mission.title}</h2>
+      <p className="mt-1 text-xs text-muted">{mission.roundNumber ?? 1}회차</p>
       <dl className="mt-4 space-y-2.5 text-sm">
         <div className="flex items-start justify-between gap-3">
           <dt className="shrink-0 text-muted">담당 교수자</dt>
@@ -53,7 +63,7 @@ export default function StudentResultCard({ mission }) {
           <dd className="text-right text-sm">
             {hasFeedback ? (
               <Link
-                to={getStudentMissionDestination(mission.id, 'feedback').to}
+                to={feedbackPath}
                 className="inline-flex items-center gap-1.5 text-primary hover:text-deep-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 aria-label={`${mission.title} 교수자 피드백 보기`}
               >
@@ -69,7 +79,7 @@ export default function StudentResultCard({ mission }) {
       <div className="mt-auto pt-5">
         <div className="border-t border-border pt-5">
           <Link
-            to={getStudentMissionDestination(mission.id, 'result').to}
+            to={resultPath}
             className={`${primaryButtonClass} w-full`}
             aria-label={`${mission.title} 실습 결과 보기`}
           >

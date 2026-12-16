@@ -9,7 +9,7 @@ import {
   getSelectedDatasetIds,
   useStudentMissionStore,
 } from '../../../../stores/useStudentMissionStore';
-import { studentMissions } from '../shared/studentMissionData';
+import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
 import MissionDatasetPreviewDialog from './MissionDatasetPreviewDialog';
 import { useStudentAnalysisStore } from '../../../../stores/useStudentAnalysisStore';
@@ -69,7 +69,7 @@ function DatasetSelection({ mission }) {
       </h1>
       <fieldset className="min-w-0 space-y-3">
         <legend className="sr-only">실습에 사용할 데이터셋 선택</legend>
-        
+
         {datasets.map(renderPracticeDataset)}
         {!datasets.length && (
           <div className="rounded-2xl border border-border bg-surface py-16 text-center text-sm text-muted">
@@ -99,7 +99,7 @@ function DatasetSelection({ mission }) {
 
 export default function StudentMissionDatasetPage() {
   const { missionId } = useParams();
-  const mission = studentMissions.find(item => item.id === missionId);
+  const mission = useStudentMissionDefinition(missionId);
   if (!mission)
     return (
       <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">

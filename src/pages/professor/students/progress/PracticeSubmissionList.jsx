@@ -127,7 +127,8 @@ export default function PracticeSubmissionList({ submissions, active }) {
               {rows.map(row => {
                 const reviewed = getSubmissionReviewStatus(row) === 'reviewed';
                 const state = practiceReviewStatuses[reviewed ? 'reviewed' : 'pending'];
-                const path = getProfessorPracticePath(row.student.id, row.mission.id);
+                const basePath = getProfessorPracticePath(row.student.id, row.mission.id);
+                const path = row.roundNumber ? `${basePath}?round=${row.roundNumber}` : basePath;
                 return (
                   <tr
                     key={row.id}
@@ -153,6 +154,9 @@ export default function PracticeSubmissionList({ submissions, active }) {
                     </th>
                     <td className="px-4 py-4 leading-6 break-words text-text">
                       {row.mission.title}
+                      {row.roundNumber && (
+                        <span className="mt-1 block text-xs text-muted">{row.roundNumber}회차</span>
+                      )}
                     </td>
                     <td className="px-4 py-4 text-xs leading-6 text-muted tabular-nums">
                       <time dateTime={row.submittedAt}>

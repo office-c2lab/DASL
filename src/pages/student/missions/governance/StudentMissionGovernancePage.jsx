@@ -25,7 +25,7 @@ import {
   governanceOptions,
 } from './missionGovernance';
 import MissionSourceData from '../shared/MissionSourceData';
-import { studentMissions } from '../shared/studentMissionData';
+import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
 
 function DatasetGovernance({ dataset, studentId, mission }) {
   const [tab, setTab] = useState('source');
@@ -243,7 +243,7 @@ function DatasetGovernance({ dataset, studentId, mission }) {
 export default function StudentMissionGovernancePage() {
   const { missionId } = useParams();
   const access = useMissionGovernanceAccess(missionId);
-  const mission = studentMissions.find(item => item.id === missionId);
+  const mission = useStudentMissionDefinition(missionId);
   const studentId = useAuthStore(
     state => state.profile.userId || state.profile.username || state.name
   );

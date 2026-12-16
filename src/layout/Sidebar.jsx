@@ -4,7 +4,7 @@ import { roleLabels, useAuthStore } from '../stores/useAuthStore';
 import { getRoleHomePath, roleNavigation } from '../routes/navigation';
 import SidebarMenu from './SidebarMenu';
 import StudentMissionSidebar from './StudentMissionSidebar';
-import { studentMissions } from '../pages/student/missions/shared/studentMissionData';
+import useStudentMissionDefinition from '../hooks/useStudentMissionDefinition';
 import AccountMenu from './AccountMenu';
 import './Sidebar.css';
 
@@ -13,10 +13,8 @@ export default function Sidebar({ collapsed, onToggle }) {
   const name = useAuthStore(state => state.name);
   const roleLabel = roleLabels[role];
   const missionMatch = useMatch('/student/missions/:missionId/*');
-  const currentMission =
-    role === 'student'
-      ? studentMissions.find(mission => mission.id === missionMatch?.params.missionId)
-      : null;
+  const mission = useStudentMissionDefinition(missionMatch?.params.missionId);
+  const currentMission = role === 'student' ? mission : null;
   return (
     <aside className={`dasl-sidebar${collapsed ? ' is-collapsed' : ''}`} aria-label="사이드바">
       <header className="relative mb-2 flex h-16 shrink-0 items-center border-b border-border px-4">

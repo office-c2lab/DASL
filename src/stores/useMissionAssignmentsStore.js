@@ -5,10 +5,8 @@ import {
   subscribeMockDomain,
 } from '../services/mockDataRepository';
 import { useAuthStore } from './useAuthStore';
-import {
-  getProfessorPracticeRows,
-  savePracticeFeedback,
-} from '../pages/professor/students/progress/practiceProgress';
+import { savePracticeFeedback } from '../pages/professor/students/progress/practiceProgress';
+import { getProfessorSubmissionRows } from '../pages/professor/students/progress/practiceSubmissions';
 import { useStudentSubmissionStore } from './useStudentSubmissionStore';
 
 function getLiveSubmissionProgress(mission, student) {
@@ -36,11 +34,17 @@ export const useMissionAssignmentsStore = create(() => ({
   saveFeedbackDraft: (studentId, missionId, content, submittedAt) => {
     const auth = useAuthStore.getState();
     if (!auth.isLoggedIn || auth.role !== 'professor') return;
-    const key = JSON.stringify([studentId, missionId]);
     const actor = { role: auth.role, account: auth.profile?.username?.trim() || '' };
     mutateMockDomain(data => {
-      const row = getProfessorPracticeRows(data, actor, getLiveSubmissionProgress).find(
-        item => item.id === key
+      const row = getProfessorSubmissionRows(
+        data,
+        actor,
+        useStudentSubmissionStore.getState()
+      ).find(
+        item =>
+          item.student.id === studentId &&
+          item.mission.id === missionId &&
+          item.submittedAt === submittedAt
       );
       if (!row) throw new Error('검토 권한이 없습니다.');
       if (!row.submittedAt || row.submittedAt !== submittedAt)
@@ -49,7 +53,7 @@ export const useMissionAssignmentsStore = create(() => ({
         ...data,
         practiceReviewDrafts: {
           ...data.practiceReviewDrafts,
-          [key]: { content, professorAccount: actor.account, submittedAt },
+          [row.id]: { content, professorAccount: actor.account, submittedAt },
         },
       };
     });

@@ -59,7 +59,10 @@ function AnalysisWorkspace({ mission }) {
   const targets = getAnalysisTargets(mission, tables.inputs);
   const analysisState = useStudentAnalysisStore();
   const key = getMissionAnalysisKey(studentId, mission.id);
-  const workspace = analysisState.workspaces[key];
+  const [roundView, setRoundView] = useState({});
+  const workspace = mission.readOnlyRound
+    ? { ...analysisState.workspaces[key], ...roundView }
+    : analysisState.workspaces[key];
   const history = (analysisState.runs[key] ?? []).filter(
     run => run.sourceSnapshot?.datasetId === dataset?.id
   );
@@ -120,6 +123,15 @@ function AnalysisWorkspace({ mission }) {
   const [deleteRunIds, setDeleteRunIds] = useState([]);
   const deleteTargets = history.filter(run => deleteRunIds.includes(run.id));
   function update(patch) {
+    if (mission.readOnlyRound) {
+      setRoundView(current => ({
+        ...current,
+        ...Object.fromEntries(
+          Object.entries(patch).filter(([field]) => ['tab', 'viewedRunId'].includes(field))
+        ),
+      }));
+      return;
+    }
     if (!selected) {
       analysisState.updateWorkspace(key, patch);
       setError('');
@@ -368,15 +380,19 @@ function AnalysisWorkspace({ mission }) {
             <MissionAnalysisResults
               run={displayedRun}
               historical={Boolean(viewedRun)}
-              onChartSettingsChange={patch =>
-                analysisState.updateChartSettings(key, displayedRun.id, patch)
+              onChartSettingsChange={
+                readOnly
+                  ? undefined
+                  : patch => analysisState.updateChartSettings(key, displayedRun.id, patch)
               }
             />
           ) : (
             <MissionAnalysisHistory
               history={resultHistory}
               onView={run =>
-                analysisState.updateWorkspace(key, { viewedRunId: run.id, tab: 'result' })
+                mission.readOnlyRound
+                  ? setRoundView({ viewedRunId: run.id, tab: 'result' })
+                  : analysisState.updateWorkspace(key, { viewedRunId: run.id, tab: 'result' })
               }
               disabled={readOnly || busy}
               onDelete={run => setDeleteRunIds([run.id])}

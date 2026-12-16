@@ -14,6 +14,8 @@ import { savePracticeBeforeNavigation } from '../services/studentPracticeCheckpo
 import { useAuthStore } from '../stores/useAuthStore';
 import { useMissionAssignmentsStore } from '../stores/useMissionAssignmentsStore';
 import { getPracticeRoundState } from '../pages/student/missions/rounds/missionRounds';
+import { useStudentRoundSelectionStore } from '../stores/useStudentRoundSelectionStore';
+import { useStudentPracticeView } from '../stores/studentPracticeViewContext';
 
 export default function StudentMissionSidebar({ mission }) {
   const { pathname } = useLocation();
@@ -29,6 +31,13 @@ export default function StudentMissionSidebar({ mission }) {
   );
   const data = useMissionAssignmentsStore(state => state.data);
   const round = getPracticeRoundState(data, studentId, mission.id);
+  const selected = useStudentRoundSelectionStore(
+    state => state.selections[JSON.stringify([studentId, mission.id])]
+  );
+  const selectedNumber = round.history.some(item => item.number === selected)
+    ? selected
+    : round.currentNumber;
+  const view = useStudentPracticeView();
   const preprocessingAccess = useMissionPreprocessingAccess(mission.id);
   const profilingAccess = useMissionProfilingAccess(mission.id);
   const governanceAccess = useMissionGovernanceAccess(mission.id);
@@ -73,7 +82,7 @@ export default function StudentMissionSidebar({ mission }) {
       <NavLink
         to={rounds.to}
         onClick={saveBeforeMove}
-        aria-label={`${rounds.label} ${round.currentNumber}회차`}
+        aria-label={`${rounds.label} ${selectedNumber}회차`}
         title={rounds.label}
         className={({ isActive }) =>
           `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
@@ -82,7 +91,7 @@ export default function StudentMissionSidebar({ mission }) {
         <History size={16} className="shrink-0" aria-hidden="true" />
         <span className="sidebar-label whitespace-nowrap">실습 회차</span>
         <span className="sidebar-label ml-auto whitespace-nowrap tabular-nums">
-          {round.currentNumber}회차
+          {selectedNumber}회차
         </span>
       </NavLink>
 
@@ -130,7 +139,7 @@ export default function StudentMissionSidebar({ mission }) {
               'sidebar-item flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors';
             return (
               <li key={step}>
-                {access && !access.allowed ? (
+                {access && !access.allowed && !view?.readOnly ? (
                   <button
                     type="button"
                     disabled

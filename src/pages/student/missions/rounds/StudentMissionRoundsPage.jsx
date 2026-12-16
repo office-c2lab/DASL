@@ -26,6 +26,7 @@ import {
 import { getPracticeRoundState, getCurrentRoundSubmission } from './missionRounds';
 import { getSavedPracticeFeedback } from '../../../professor/students/progress/practiceFeedback';
 import MissionRoundsHeader from './MissionRoundsHeader';
+import { useStudentRoundSelectionStore } from '../../../../stores/useStudentRoundSelectionStore';
 
 function roundDate(value) {
   if (!value || Number.isNaN(Date.parse(value))) return '';
@@ -47,6 +48,7 @@ export default function StudentMissionRoundsPage() {
   );
   const data = useMissionAssignmentsStore(state => state.data);
   const submissionState = useStudentSubmissionStore();
+  const selectRound = useStudentRoundSelectionStore(state => state.selectRound);
   const missions = useStudentMissions();
   const mission = missions.find(item => item.id === missionId);
   const [starting, setStarting] = useState(false);
@@ -64,7 +66,7 @@ export default function StudentMissionRoundsPage() {
   const destination = mission.resumeDestination ?? 'dataset';
   const target =
     completed && !pending
-      ? getStudentMissionRoundPath(missionId, round.currentNumber)
+      ? getStudentMissionDestination(missionId, 'overview').to
       : getStudentMissionDestination(missionId, pending ? 'submission' : destination).to;
   const reason = pending
     ? '수정 중인 결과물을 제출하거나 수정을 취소한 후 시작할 수 있습니다.'
@@ -173,13 +175,16 @@ export default function StudentMissionRoundsPage() {
             </div>
             <Link
               to={target}
-              onClick={event => savePracticeBeforeNavigation(event, missionId, 'rounds')}
+              onClick={event => {
+                selectRound(studentId, missionId, round.currentNumber);
+                savePracticeBeforeNavigation(event, missionId, 'rounds');
+              }}
               className={`${primaryButtonClass} gap-2`}
             >
               {pending
                 ? '수정 이어서 작성'
                 : completed
-                  ? '제출 결과 확인'
+                  ? '실습 내용 확인'
                   : mission.status === 'notStarted'
                     ? '실습 시작'
                     : '이어서 실습'}

@@ -7,9 +7,15 @@ import {
 } from '../../../../components/buttons/buttonStyles';
 import { missionStatuses } from '../shared/studentMissionData';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
+import { useAuthStore } from '../../../../stores/useAuthStore';
+import { useStudentRoundSelectionStore } from '../../../../stores/useStudentRoundSelectionStore';
 
 export default function StudentMissionCard({ mission, resultView = false }) {
   const navigate = useNavigate();
+  const studentId = useAuthStore(
+    state => state.profile.userId || state.profile.username || state.name
+  );
+  const selectRound = useStudentRoundSelectionStore(state => state.selectRound);
   const datasets = useMissionDatasets(mission.id);
   const status = missionStatuses[mission.status];
   const inProgress = mission.status === 'inProgress';
@@ -64,6 +70,7 @@ export default function StudentMissionCard({ mission, resultView = false }) {
           type="button"
           aria-label={`${mission.title} ${action}`}
           onClick={() => {
+            selectRound(studentId, mission.id, mission.roundNumber ?? 1);
             if (resultView) {
               navigate(resultPath);
             } else if (mission.status === 'submitted' && mission.hasSubmission) {

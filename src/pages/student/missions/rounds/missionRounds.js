@@ -4,6 +4,7 @@ import { sliceStudentMissionWork } from '../shared/practiceCheckpoint.js';
 import { resolveStudentMissionContent } from '../shared/missionObjectives.js';
 import { getSubmittedArtifactSnapshot } from '../submission/submissionArtifacts.js';
 import { getSavedPracticeFeedback } from '../../../professor/students/progress/practiceFeedback.js';
+import { getMissionDatasets } from '../dataset/studentMissionDatasetData.js';
 
 export function getPracticeRoundState(data, studentId, missionId) {
   return (
@@ -45,6 +46,21 @@ export function getCurrentRoundSubmission(data, studentId, missionId, work = {})
     ...(checkpoint?.work?.submissionState?.submissions?.[key] ?? []),
   ].sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)));
   return getSubmittedArtifactSnapshot(candidates[0], checkpoint) ?? null;
+}
+
+export function getArchivedRoundWork(archive, studentId, missionId) {
+  if (archive.work) return archive.work;
+  const key = JSON.stringify([studentId, missionId]);
+  const work = sliceStudentMissionWork({}, studentId, missionId);
+  const submission = archive.submission;
+  const datasetId =
+    submission.artifacts?.dataset?.id ??
+    submission.savedDashboard?.runs?.[0]?.sourceSnapshot?.datasetId;
+  if (datasetId) work.missionState.datasetSelections = { [studentId]: { [missionId]: datasetId } };
+  work.submissionState.submissions[key] = [submission];
+  work.submissionState.drafts[key] = submission.report;
+  if (submission.savedDashboard) work.dashboardState.saved[key] = submission.savedDashboard;
+  return work;
 }
 
 export function getArchivedStudentResults(data, studentId) {
@@ -96,6 +112,13 @@ export function startNextPracticeRound(
     throw new Error('수정 중인 결과물을 제출하거나 수정을 취소한 후 새 회차를 시작해 주세요.');
   if (!now || !resetId) throw new Error('새 회차의 저장 정보를 확인해 주세요.');
   const review = getSavedPracticeFeedback(data, student.id, missionId, submission.submittedAt);
+  const source = submission.savedDashboard?.runs?.[0]?.sourceSnapshot;
+  const selectedDatasetId = submission.artifacts?.dataset?.id ?? source?.datasetId;
+  const roundWork = sliceStudentMissionWork(work, student.id, missionId);
+  if (!roundWork.submissionState.submissions[key]) {
+    const saved = data.studentPracticeSnapshots?.[key]?.work;
+    if (saved) Object.assign(roundWork, sliceStudentMissionWork(saved, student.id, missionId));
+  }
   const archive = structuredClone({
     number: round.currentNumber,
     startedAt: round.startedAt,
@@ -112,6 +135,16 @@ export function startNextPracticeRound(
     },
     submission,
     review,
+    work: roundWork,
+    datasets: getMissionDatasets(missionId, data.datasets ?? [], mission).map(dataset => ({
+      ...dataset,
+      currentVersionId:
+        dataset.id === selectedDatasetId
+          ? (submission.artifacts?.dataset?.versionId ??
+            source?.versionId ??
+            dataset.currentVersionId)
+          : dataset.currentVersionId,
+    })),
   });
   const withoutCurrent = values =>
     Object.fromEntries(Object.entries(values ?? {}).filter(([id]) => id !== key));

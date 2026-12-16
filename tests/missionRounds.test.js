@@ -4,6 +4,7 @@ import {
   getPracticeRoundState,
   getRoundMissionDefinition,
   getArchivedStudentResults,
+  getArchivedRoundWork,
   startNextPracticeRound,
 } from '../src/pages/student/missions/rounds/missionRounds.js';
 import {
@@ -16,6 +17,7 @@ import {
   getProfessorSubmissionRows,
   getProfessorSubmissionDetail,
 } from '../src/pages/professor/students/progress/practiceSubmissions.js';
+import { projectReadOnlyPracticeState } from '../src/stores/studentPracticeViewState.js';
 
 const student = {
   id: 'student',
@@ -115,6 +117,8 @@ test('starting a new round archives immutable submitted content, preserves feedb
   assert.equal(round.currentNumber, 2);
   assert.equal(round.history.length, 1);
   assert.deepEqual(round.history[0].submission, submission);
+  assert.equal(round.history[0].work.missionState.datasetSelections.student.mission, 'dataset');
+  assert.equal(round.history[0].work.missionState.datasetSelections.other, undefined);
   assert.equal(round.history[0].review.content, '기존 피드백');
   assert.equal(saved.practiceReviews[key], undefined);
   assert.equal(saved.practiceReviewDrafts[key], undefined);
@@ -276,4 +280,55 @@ test('visiting the rounds page preserves the actual last practice step', () => {
   );
   assert.equal(saved.studentPracticeSnapshots[key].step, 'submission');
   assert.equal(saved.studentPracticeRounds[key].currentNumber, 1);
+});
+
+test('read-only round projections show historical work and block actions without altering the active round', () => {
+  const { data, work } = fixture();
+  const archived = startNextPracticeRound(data, actor, mission.id, work, options)
+    .studentPracticeRounds[key].history[0];
+  const snapshot = getArchivedRoundWork(archived, student.id, mission.id);
+  let writes = 0;
+  const live = {
+    drafts: {
+      [key]: { interpretation: 'current round draft' },
+      [otherKey]: { interpretation: 'other student' },
+    },
+    submissions: {},
+    updateDraft: () => {
+      writes += 1;
+    },
+    submit: () => {
+      writes += 1;
+    },
+  };
+  const projected = projectReadOnlyPracticeState(
+    live,
+    snapshot.submissionState,
+    student.id,
+    mission.id
+  );
+  assert.equal(projected.submissions[key][0].report.interpretation, '제출 내용');
+  assert.equal(projected.drafts[key], undefined);
+  assert.equal(projected.drafts[otherKey].interpretation, 'other student');
+  assert.equal(projected.updateDraft(key, { interpretation: 'blocked' }), false);
+  assert.equal(projected.submit(key), false);
+  assert.equal(writes, 0);
+  projected.submissions[key][0].report.interpretation = 'view-local change';
+  assert.equal(archived.submission.report.interpretation, '제출 내용');
+  assert.equal(snapshot.submissionState.submissions[key][0].report.interpretation, '제출 내용');
+  assert.equal(live.drafts[key].interpretation, 'current round draft');
+  assert.equal(live.submissions[key], undefined);
+});
+
+test('legacy rounds remain readable without borrowing active-round work', () => {
+  const legacy = {
+    submission: {
+      ...structuredClone(submission),
+      artifacts: { dataset: { id: 'old-dataset', name: '기존 데이터' } },
+    },
+  };
+  const snapshot = getArchivedRoundWork(legacy, student.id, mission.id);
+  assert.equal(snapshot.missionState.datasetSelections.student.mission, 'old-dataset');
+  assert.deepEqual(snapshot.analysisState.runs, {});
+  assert.deepEqual(snapshot.submissionState.submissions[key][0], legacy.submission);
 });

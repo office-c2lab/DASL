@@ -1,3 +1,4 @@
+import { createStudentPracticeViewStore } from './studentPracticeViewContext.js';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import {
@@ -5,7 +6,7 @@ import {
   isDashboardComponent,
 } from '../pages/student/missions/visualization/missionDashboard.js';
 
-export const useStudentDashboardStore = create(
+const liveStudentDashboardStore = create(
   persist(
     set => ({
       drafts: {},
@@ -42,4 +43,9 @@ export const useStudentDashboardStore = create(
     }),
     { name: 'dasl.studentMissionDashboards', storage: createJSONStorage(() => sessionStorage) }
   )
+);
+
+export const useStudentDashboardStore = createStudentPracticeViewStore(
+  liveStudentDashboardStore,
+  'dashboardState'
 );

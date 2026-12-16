@@ -1,3 +1,4 @@
+import { createStudentPracticeViewStore } from './studentPracticeViewContext.js';
 import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -13,7 +14,7 @@ const datasetOf = saved =>
 const belongs = (entry, datasetId) =>
   Boolean(entry && (!datasetId || dashboardUsesDataset(entry.savedDashboard, datasetId)));
 
-export const useStudentSubmissionStore = create(
+const liveStudentSubmissionStore = create(
   persist(
     (set, get) => ({
       drafts: {},
@@ -121,4 +122,9 @@ export const useStudentSubmissionStore = create(
     }),
     { name: 'dasl.studentMissionSubmissions', storage: createJSONStorage(() => sessionStorage) }
   )
+);
+
+export const useStudentSubmissionStore = createStudentPracticeViewStore(
+  liveStudentSubmissionStore,
+  'submissionState'
 );

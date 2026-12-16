@@ -32,7 +32,7 @@ import StudentMissionsPage from '../pages/student/missions/list/StudentMissionsP
 import StudentResultsPage from '../pages/student/results/StudentResultsPage';
 import StudentMissionOverviewPage from '../pages/student/missions/overview/StudentMissionOverviewPage';
 import StudentMissionRoundsPage from '../pages/student/missions/rounds/StudentMissionRoundsPage';
-import StudentMissionRoundResultPage from '../pages/student/missions/rounds/StudentMissionRoundResultPage';
+import StudentMissionRoundRedirect from '../pages/student/missions/rounds/StudentMissionRoundRedirect';
 import StudentMissionDatasetPage from '../pages/student/missions/dataset/StudentMissionDatasetPage';
 import StudentMissionProfilingPage from '../pages/student/missions/profiling/StudentMissionProfilingPage';
 import RequireLogin from './RequireLogin';
@@ -93,7 +93,7 @@ function createRoleRoutes(role, LoginPage) {
                 { path: 'missions/:missionId/rounds', element: <StudentMissionRoundsPage /> },
                 {
                   path: 'missions/:missionId/rounds/:roundNumber',
-                  element: <StudentMissionRoundResultPage />,
+                  element: <StudentMissionRoundRedirect />,
                 },
                 { path: 'missions/:missionId/dataset', element: <StudentMissionDatasetPage /> },
                 { path: 'missions/:missionId/profiling', element: <StudentMissionProfilingPage /> },

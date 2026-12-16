@@ -82,7 +82,7 @@ function DatasetSelection({ mission }) {
         missionId={mission.id}
         current="dataset"
         previous="overview"
-        next={canPractice ? 'profiling' : undefined}
+        next={canPractice || mission.readOnlyRound ? 'profiling' : undefined}
         nextDisabled={selected.length === 0}
         nextDisabledReason="실습에 사용할 데이터셋을 선택해 주세요."
       />

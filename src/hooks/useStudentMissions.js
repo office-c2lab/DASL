@@ -13,6 +13,7 @@ import {
 } from '../pages/student/missions/rounds/missionRounds';
 import { hasStudentMissionWork } from '../pages/student/missions/shared/practiceCheckpoint';
 import { getSavedPracticeFeedback } from '../pages/professor/students/progress/practiceFeedback';
+import { useStudentPracticeView } from '../stores/studentPracticeViewContext';
 
 export default function useStudentMissions() {
   const studentId = useAuthStore(
@@ -23,7 +24,19 @@ export default function useStudentMissions() {
   const analysisState = useStudentAnalysisStore();
   const submissions = useStudentSubmissionStore(state => state.submissions);
   const data = useMissionAssignmentsStore(state => state.data);
+  const view = useStudentPracticeView();
   return studentMissions.map(example => {
+    if (view?.missionId === example.id)
+      return {
+        ...example,
+        ...view.archive.mission,
+        status: view.archive.review?.content ? 'reviewed' : 'submitted',
+        completedSteps: example.totalSteps,
+        submittedAt: view.archive.submittedAt,
+        readOnlyRound: true,
+        roundNumber: view.archive.number,
+        feedback: view.archive.review,
+      };
     const registered = data.professorMissions?.find(item => item.id === example.id);
     const round = getPracticeRoundState(data, studentId, example.id);
     const mission = getRoundMissionDefinition(example, registered, round);

@@ -1,3 +1,4 @@
+import { createStudentPracticeViewStore } from './studentPracticeViewContext.js';
 import {
   analysisWorkspaceMatchesRun,
   getAnalysisRunReadiness,
@@ -12,7 +13,7 @@ import {
 } from '../pages/student/missions/analysis/missionAnalysisResultData.js';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-export const useStudentAnalysisStore = create(
+const liveStudentAnalysisStore = create(
   persist(
     (set, get) => ({
       workspaces: {},
@@ -167,4 +168,9 @@ export const useStudentAnalysisStore = create(
       }),
     }
   )
+);
+
+export const useStudentAnalysisStore = createStudentPracticeViewStore(
+  liveStudentAnalysisStore,
+  'analysisState'
 );

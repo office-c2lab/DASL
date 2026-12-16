@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { useStudentRoundSelectionStore } from '../../../stores/useStudentRoundSelectionStore';
 import { primaryButtonClass } from '../../../components/buttons/buttonStyles';
 import {
   getStudentMissionDestination,
@@ -15,6 +17,13 @@ const dateFormatter = new Intl.DateTimeFormat('ko-KR', {
 });
 
 export default function StudentResultCard({ mission }) {
+  const studentId = useAuthStore(
+    state => state.profile.userId || state.profile.username || state.name
+  );
+  const selectRound = useStudentRoundSelectionStore(state => state.selectRound);
+  function selectCurrentRound() {
+    if (!mission.archived) selectRound(studentId, mission.id, mission.roundNumber ?? 1);
+  }
   const reviewed = mission.status === 'reviewed';
   const resultPath = mission.archived
     ? getStudentMissionRoundPath(mission.id, mission.roundNumber)
@@ -64,6 +73,7 @@ export default function StudentResultCard({ mission }) {
             {hasFeedback ? (
               <Link
                 to={feedbackPath}
+                onClick={selectCurrentRound}
                 className="inline-flex items-center gap-1.5 text-primary hover:text-deep-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 aria-label={`${mission.title} 교수자 피드백 보기`}
               >
@@ -80,6 +90,7 @@ export default function StudentResultCard({ mission }) {
         <div className="border-t border-border pt-5">
           <Link
             to={resultPath}
+            onClick={selectCurrentRound}
             className={`${primaryButtonClass} w-full`}
             aria-label={`${mission.title} 실습 결과 보기`}
           >

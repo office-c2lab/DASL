@@ -7,6 +7,7 @@ import { useStudentSubmissionStore } from '../stores/useStudentSubmissionStore';
 import { getMockDomain, mutateMockDomain } from './mockDataRepository';
 import { v4 as uuidv4 } from 'uuid';
 import { startNextPracticeRound } from '../pages/student/missions/rounds/missionRounds';
+import { useStudentRoundSelectionStore } from '../stores/useStudentRoundSelectionStore';
 import { managementMissions } from '../pages/professor/missions/missionManagementData';
 import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
@@ -31,6 +32,18 @@ export function saveStudentPracticeCheckpoint(missionId, step) {
   if (!auth.isLoggedIn || auth.role !== 'student')
     throw new Error('학생 로그인 정보를 확인해 주세요.');
   const actor = { role: auth.role, account: auth.profile?.username ?? '' };
+  const selectedData = getMockDomain();
+  const selectedStudent = selectedData.users.find(
+    user => user.role === 'student' && user.username === actor.account
+  );
+  const selectedKey = JSON.stringify([selectedStudent?.id, missionId]);
+  const selectedNumber = useStudentRoundSelectionStore.getState().selections[selectedKey];
+  if (
+    selectedData.studentPracticeRounds?.[selectedKey]?.history.some(
+      item => item.number === selectedNumber
+    )
+  )
+    return;
   const work = getWork();
   mutateMockDomain(data => {
     const student = data.users.find(
@@ -82,6 +95,18 @@ export function startNewStudentPracticeRound(missionId, expectedNumber) {
     )
   );
   restoreStudentPracticeCheckpoint(missionId);
+  const updated = getMockDomain();
+  const student = updated.users.find(
+    user => user.role === 'student' && user.username === auth.profile?.username
+  );
+  if (student)
+    useStudentRoundSelectionStore
+      .getState()
+      .selectRound(
+        student.id,
+        missionId,
+        updated.studentPracticeRounds[JSON.stringify([student.id, missionId])].currentNumber
+      );
 }
 
 export function savePracticeBeforeNavigation(event, missionId, step) {

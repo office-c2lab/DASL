@@ -131,7 +131,7 @@ export default function StudentMissionOverviewPage() {
         missionId={mission.id}
         current="overview"
         previous="list"
-        next={canPractice ? 'dataset' : undefined}
+        next={canPractice || mission.readOnlyRound ? 'dataset' : undefined}
       />
     </section>
   );

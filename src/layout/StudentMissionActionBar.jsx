@@ -3,6 +3,7 @@ import { secondaryButtonClass } from '../components/buttons/buttonStyles';
 import { getStudentMissionDestination } from '../routes/studentMissionNavigation';
 import PageActionBar from './PageActionBar';
 import { savePracticeBeforeNavigation } from '../services/studentPracticeCheckpoint';
+import { useStudentPracticeView } from '../stores/studentPracticeViewContext';
 
 export default function StudentMissionActionBar({
   missionId,
@@ -15,6 +16,7 @@ export default function StudentMissionActionBar({
   summary,
   children,
 }) {
+  const readOnly = Boolean(useStudentPracticeView()?.readOnly);
   const page = getStudentMissionDestination(missionId, current);
   const back = previous && getStudentMissionDestination(missionId, previous);
   const forward = next && getStudentMissionDestination(missionId, next);
@@ -50,7 +52,7 @@ export default function StudentMissionActionBar({
         )
       )}
       {forward &&
-        (nextDisabled ? (
+        (nextDisabled && !readOnly ? (
           <button type="button" disabled title={nextDisabledReason} className={primaryClass}>
             다음단계
           </button>

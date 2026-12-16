@@ -1,4 +1,5 @@
-import { v4 as uuidv4 } from "uuid";
+import { createStudentPracticeViewStore } from './studentPracticeViewContext.js';
+import { v4 as uuidv4 } from 'uuid';
 import { removeRetiredPracticeState } from '../services/practiceFlowMigration.js';
 import {
   ANALYSIS_REVIEW_COLUMN,
@@ -46,7 +47,7 @@ export function getSelectedDatasetIds(selection) {
       : [];
 }
 
-export const useStudentMissionStore = create(
+const liveStudentMissionStore = create(
   persist(
     (set, get) => ({
       preprocessingSessions: {},
@@ -743,4 +744,9 @@ export const useStudentMissionStore = create(
       },
     }
   )
+);
+
+export const useStudentMissionStore = createStudentPracticeViewStore(
+  liveStudentMissionStore,
+  'missionState'
 );

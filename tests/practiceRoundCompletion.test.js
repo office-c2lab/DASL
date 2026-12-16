@@ -25,9 +25,11 @@ test('finishing practice archives results before resetting only that mission and
     );
     const { useAuthStore } = await load('stores/useAuthStore.js');
     const { useStudentRoundSelectionStore } = await load('stores/useStudentRoundSelectionStore.js');
-    const { finishStudentPracticeRound, restoreStudentPracticeCheckpoint } = await load(
-      'services/studentPracticeCheckpoint.js'
-    );
+    const {
+      finishStudentPracticeRound,
+      submitAndFinishStudentPracticeRound,
+      restoreStudentPracticeCheckpoint,
+    } = await load('services/studentPracticeCheckpoint.js');
     const { getArchivedStudentResults } = await load(
       'pages/student/missions/rounds/missionRounds.js'
     );
@@ -163,6 +165,58 @@ test('finishing practice archives results before resetting only that mission and
     restoreStudentPracticeCheckpoint(missionId);
     assert.equal(stores.submissionState.getState().submissions[key], undefined);
     assert.equal(getMockDomain().studentPracticeRounds[key].history.length, 1);
+
+    // The combined action persists the submission and ends its round in one write.
+    const savedDashboard = {
+      datasetId,
+      dashboard: { widgets: [{ id: 'heading', type: 'heading', text: '두 번째 보고서' }] },
+      runs: [],
+    };
+    assert.throws(
+      () => submitAndFinishStudentPracticeRound(missionId, 2, { savedDashboard }),
+      /필수 항목/
+    );
+    const report = {
+      datasetId,
+      interpretation: '새 분석 결과',
+      implications: '새 시사점',
+      sharingDecision: 'internal',
+      sharingReason: '내부 활용',
+    };
+    stores.submissionState.setState({
+      drafts: { ...stores.submissionState.getState().drafts, [key]: report },
+    });
+    stores.dashboardState.setState({
+      saved: { ...stores.dashboardState.getState().saved, [key]: savedDashboard },
+    });
+    const candidate = {
+      savedDashboard,
+      artifacts: { schemaVersion: 2, dataset: { id: datasetId } },
+    };
+    localStorage.setItem = (name, value) => {
+      if (name === mockDomainKey) throw new Error('저장 실패');
+      originalSetItem(name, value);
+    };
+    assert.throws(() => submitAndFinishStudentPracticeRound(missionId, 2, candidate), /저장 실패/);
+    assert.deepEqual(stores.submissionState.getState().drafts[key], report);
+    assert.equal(stores.submissionState.getState().submissions[key], undefined);
+    assert.equal(getMockDomain().studentPracticeRounds[key].currentNumber, 2);
+    assert.equal(getMockDomain().studentPracticeRounds[key].history.length, 1);
+    localStorage.setItem = originalSetItem;
+    submitAndFinishStudentPracticeRound(missionId, 2, candidate);
+    const completed = getMockDomain().studentPracticeRounds[key];
+    assert.equal(completed.currentNumber, 3);
+    assert.deepEqual(
+      completed.history.map(item => item.number),
+      [2, 1]
+    );
+    assert.deepEqual(completed.history[0].submission.report, report);
+    assert.deepEqual(completed.history[0].submission.savedDashboard, savedDashboard);
+    assert.deepEqual(completed.history[0].submission.artifacts, candidate.artifacts);
+    assert.equal(completed.history[1].review.content, review.content);
+    assert.equal(stores.submissionState.getState().drafts[key], undefined);
+    assert.equal(stores.submissionState.getState().submissions[key], undefined);
+    assert.equal(getMockDomain().studentPracticeSnapshots[key].progress.completedSteps, 0);
   } finally {
     await server.close();
   }

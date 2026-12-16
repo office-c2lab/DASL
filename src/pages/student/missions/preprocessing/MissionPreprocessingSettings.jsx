@@ -1,32 +1,30 @@
+import { useMemo, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import PanelCloseButton from '../../../../components/panels/PanelCloseButton';
 import { panelTitleClass } from '../../../../layout/panelStyles';
-import { useMemo, useState } from 'react';
-import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
-import MissionPreprocessingColumnSummary from './MissionPreprocessingColumnSummary';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '../../../../components/buttons/buttonStyles';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import {
-  preprocessingTools,
+  createPreprocessingSettings,
+  getPreprocessingColumnType,
+  getPreprocessingDuplicateRows,
   isMissingValue,
   typeOptions,
-  getPreprocessingColumnType,
-  createPreprocessingSettings,
 } from './missionPreprocessing';
 
-const availableTools = ['missing', 'duplicate', 'type'];
+const missingMethods = [
+  { value: 'remove', label: '결측값이 있는 행 제거' },
+  { value: 'replace', label: '지정 값으로 대체' },
+  { value: 'mean', label: '평균값으로 대체' },
+  { value: 'median', label: '중앙값으로 대체' },
+];
+const actionClass = `${primaryButtonClass} w-full transition-colors`;
+const countClass = count =>
+  `inline-flex min-w-10 shrink-0 items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium tabular-nums ${count ? 'bg-soft-blue text-primary' : 'bg-background text-muted'}`;
 
-const methods = {
-  missing: [
-    { value: 'remove', label: '결측 행 제거' },
-    { value: 'replace', label: '지정 값으로 대체' },
-    { value: 'mean', label: '평균값으로 대체' },
-    { value: 'median', label: '중앙값으로 대체' },
-  ],
-  duplicate: [
-    { value: 'check', label: '중복 확인만' },
-    { value: 'remove', label: '중복 제거 (첫 행 유지)' },
-  ],
-};
 export default function MissionPreprocessingSettings({
   columns,
   settings,
@@ -40,196 +38,203 @@ export default function MissionPreprocessingSettings({
   editingOperation,
   onCancelOperation,
   actions,
-  completed = false,
 }) {
-  const [detailOpen, setDetailOpen] = useState(false);
-  const supported = availableTools.includes(settings.kind);
-  const showDetail = !completed && supported && (detailOpen || editingOperation);
-  const selectedTool = preprocessingTools.find(tool => tool.value === settings.kind);
-  function closeDetail() {
-    if (editingOperation) onCancelOperation();
-    setDetailOpen(false);
-  }
-  const missingColumnCount = useMemo(
-    () =>
-      table.columns.filter((_, index) => table.rows.some(row => isMissingValue(row[index]))).length,
-    [table.columns, table.rows]
+  const [missingDraft, setMissingDraft] = useState(() =>
+    createPreprocessingSettings('missing', '__all__')
   );
-  const columnType = getPreprocessingColumnType(table, settings.column);
-  function applySelected() {
-    if (onApply() === true) setDetailOpen(false);
+  const [typeDraft, setTypeDraft] = useState(() => ({
+    ...createPreprocessingSettings('type'),
+    type: '',
+  }));
+  const missing = editingOperation && settings.kind === 'missing' ? settings : missingDraft;
+  const type = editingOperation && settings.kind === 'type' ? settings : typeDraft;
+  const missingRows = useMemo(
+    () => table.rows.filter(row => row.some(isMissingValue)).length,
+    [table.rows]
+  );
+  const duplicates = useMemo(() => getPreprocessingDuplicateRows(table, '__all__').length, [table]);
+  const blocked = kind => disabled || (editingOperation && settings.kind !== kind);
+  function updateMissing(patch) {
+    const next = { ...missing, ...patch };
+    if (editingOperation) onChange(next);
+    else setMissingDraft(next);
   }
-  function renderTool(value) {
-    const item = preprocessingTools.find(tool => tool.value === value);
-    return (
-      <button
-        key={item.value}
-        type="button"
-        disabled={disabled || (editingOperation && !supported)}
-        onClick={() => {
-          onChange(
-            createPreprocessingSettings(
-              item.value,
-              columns.includes(settings.column) ? settings.column : columns[0]
-            )
-          );
-          setDetailOpen(true);
-        }}
-        className="flex min-h-13 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 text-left text-sm text-text hover:bg-background disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <span>{item.label}</span>
-        <span className="ml-auto inline-flex shrink-0 items-center gap-2">
-          {item.value === 'missing' && missingColumnCount > 0 && (
-            <span className="text-xs text-primary tabular-nums">
-              {missingColumnCount.toLocaleString('ko-KR')}개 컬럼
-            </span>
-          )}
-          <ChevronRight size={15} className="shrink-0 text-muted" aria-hidden="true" />
-        </span>
-      </button>
-    );
+  function updateType(patch) {
+    const next = { ...type, ...patch };
+    if (editingOperation) onChange(next);
+    else setTypeDraft(next);
   }
-  function select(label, field, options) {
-    return (
-      <div className="space-y-2">
-        <p className="text-xs text-muted">{label}</p>
-        <CustomDropdown
-          ariaLabel={label}
-          value={settings[field]}
-          options={options}
-          onChange={value => onChange({ ...settings, [field]: value })}
-          disabled={disabled}
-          floating
-        />
-      </div>
-    );
-  }
+  const numericOnly = ['mean', 'median'].includes(missing.method);
+  const missingColumns = columns.map(column => ({
+    value: column,
+    label: column,
+    disabled:
+      numericOnly && !['integer', 'real'].includes(getPreprocessingColumnType(table, column)),
+  }));
+  const missingColumnValid =
+    missing.method === 'remove' ||
+    (columns.includes(missing.column) &&
+      (!numericOnly ||
+        ['integer', 'real'].includes(getPreprocessingColumnType(table, missing.column))));
   return (
     <aside
       aria-label="전처리 설정"
-      className="flex min-h-[32rem] min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface p-5 lg:min-h-0"
+      className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface"
     >
-      {showDetail ? (
-        <header className="mb-5 shrink-0 border-b border-border pb-5">
-          <div className="flex items-start justify-between gap-2">
-            <button
-              type="button"
-              onClick={closeDetail}
-              className="mb-4 inline-flex min-h-9 cursor-pointer items-center gap-1.5 text-sm font-medium text-muted hover:text-primary"
-            >
-              <ChevronLeft size={16} aria-hidden="true" />
-              작업 선택
-            </button>
-            <PanelCloseButton ariaLabel="전처리 패널 닫기" />
-          </div>
-          <h2 className={panelTitleClass}>{selectedTool.label}</h2>
-          <p className="mt-3 text-sm leading-5 text-pretty break-keep text-muted">
-            {selectedTool.description}
-          </p>
-        </header>
-      ) : (
-        <header className="mb-5 flex shrink-0 items-center justify-between gap-2 border-b border-border pb-5">
-          <h2 className={panelTitleClass}>전처리 설정</h2>
-          <PanelCloseButton ariaLabel="전처리 패널 닫기" />
-        </header>
-      )}
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4">
+        <h2 className={panelTitleClass}>전처리 설정</h2>
+        <PanelCloseButton ariaLabel="전처리 패널 닫기" />
+      </header>
       <div
         tabIndex={0}
         aria-label="전처리 설정 스크롤 영역"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 [scrollbar-gutter:stable]"
       >
-        {!showDetail ? (
-          <div aria-label="전처리 작업 선택" className="space-y-5 pb-5">
-            <p className="text-xs leading-6 text-muted">
-              {completed
-                ? '적용된 결과는 중앙에서 확인할 수 있습니다.'
-                : '처리할 작업을 선택하세요. 적용한 결과는 중앙에서 확인할 수 있습니다.'}
-            </p>
-            <section aria-label="기본 작업" className="space-y-2">
-              {availableTools.map(renderTool)}
-            </section>
+        <div className="divide-y divide-border">
+          <section aria-label="결측값 처리" className="space-y-3 pb-5">
+            <header className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-text">결측값 처리</h3>
+              <span className={countClass(missingRows)}>
+                {missingRows.toLocaleString('ko-KR')}건
+              </span>
+            </header>
+            <CustomDropdown
+              ariaLabel="결측값 처리 방법"
+              value={missing.method}
+              options={missingMethods}
+              disabled={blocked('missing')}
+              onChange={method =>
+                updateMissing({
+                  method,
+                  column:
+                    method === 'remove'
+                      ? '__all__'
+                      : missing.column === '__all__'
+                        ? ''
+                        : missing.column,
+                })
+              }
+            />
+            {missing.method !== 'remove' && (
+              <CustomDropdown
+                ariaLabel="결측값 처리 대상 컬럼"
+                placeholder="대상 컬럼 선택"
+                value={missing.column}
+                options={missingColumns}
+                disabled={blocked('missing')}
+                onChange={column => updateMissing({ column })}
+              />
+            )}
+            {missing.method === 'replace' && (
+              <input
+                aria-label="결측값 대체 값"
+                value={missing.value}
+                onChange={event => updateMissing({ value: event.target.value })}
+                disabled={blocked('missing')}
+                placeholder="대체할 값 입력"
+                className="h-12 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text transition-colors placeholder:text-disabled hover:border-light-blue focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-background disabled:text-disabled"
+              />
+            )}
             <button
               type="button"
-              onClick={onReset}
-              disabled={resetDisabled}
-              className="min-h-9 w-full cursor-pointer rounded-lg border border-border px-3 text-xs text-muted hover:bg-background hover:text-primary disabled:cursor-not-allowed disabled:text-disabled"
+              className={actionClass}
+              disabled={
+                blocked('missing') ||
+                !missingRows ||
+                !missingColumnValid ||
+                (missing.method === 'replace' && isMissingValue(missing.value))
+              }
+              onClick={() =>
+                onApply({
+                  ...missing,
+                  column: missing.method === 'remove' ? '__all__' : missing.column,
+                })
+              }
             >
-              원본으로 초기화
+              결측값 처리
             </button>
-          </div>
-        ) : (
-          <div className="space-y-4 pb-5">
-            {select(settings.kind === 'duplicate' ? '중복 판단 기준' : '대상 컬럼', 'column', [
-              ...(settings.kind === 'duplicate' ? [{ value: '__all__', label: '전체 컬럼' }] : []),
-              ...columns.map(column => ({ value: column, label: column })),
-            ])}
-            <MissionPreprocessingColumnSummary
-              kind={settings.kind}
-              table={table}
-              column={settings.column}
-              criterion={settings.criterion}
+          </section>
+          <section aria-label="중복값 처리" className="space-y-3 py-5">
+            <header className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-text">중복값 처리</h3>
+              <span className={countClass(duplicates)}>{duplicates.toLocaleString('ko-KR')}건</span>
+            </header>
+            <button
+              type="button"
+              className={actionClass}
+              disabled={blocked('duplicate') || !duplicates}
+              onClick={() =>
+                onApply({ ...createPreprocessingSettings('duplicate'), method: 'remove' })
+              }
+            >
+              중복 행 제거
+            </button>
+          </section>
+          <section aria-label="데이터 유형 변경" className="space-y-3 py-5">
+            <h3 className="text-sm font-semibold text-text">데이터 유형 변경</h3>
+            <CustomDropdown
+              ariaLabel="유형 변경 대상 컬럼"
+              placeholder="대상 컬럼 선택"
+              value={type.column}
+              options={columns.map(column => ({ value: column, label: column }))}
+              disabled={blocked('type')}
+              onChange={column => updateType({ column })}
             />
-            {methods[settings.kind] &&
-              select(
-                '처리 방법',
-                'method',
-                methods[settings.kind].map(option => ({
-                  ...option,
-                  disabled:
-                    settings.kind === 'missing' &&
-                    ['mean', 'median'].includes(option.value) &&
-                    !['integer', 'real'].includes(columnType),
-                }))
-              )}
-            {settings.kind === 'type' && select('변경할 유형', 'type', typeOptions)}
-            {settings.kind === 'missing' && settings.method === 'replace' && (
-              <label className="block space-y-2 text-xs text-muted">
-                <span>대체 값</span>
-                <input
-                  value={settings.value}
-                  onChange={event => onChange({ ...settings, value: event.target.value })}
-                  disabled={disabled}
-                  placeholder="대체할 값 입력"
-                  className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text placeholder:text-disabled focus:border-primary focus:outline-2 focus:outline-primary/20 disabled:bg-background"
-                />
-              </label>
-            )}
-          </div>
-        )}
+            <CustomDropdown
+              ariaLabel="변경할 유형"
+              placeholder="변경 유형 선택"
+              value={type.type}
+              options={typeOptions}
+              disabled={blocked('type')}
+              onChange={value => updateType({ type: value })}
+            />
+            <button
+              type="button"
+              className={actionClass}
+              disabled={
+                blocked('type') ||
+                !columns.includes(type.column) ||
+                !typeOptions.some(option => option.value === type.type)
+              }
+              onClick={() => onApply(type)}
+            >
+              유형 변경
+            </button>
+          </section>
+        </div>
       </div>
-      <div className="shrink-0 border-t border-border pt-4">
-        {editingOperation && !supported && (
-          <p role="status" className="mb-3 text-xs leading-5 text-muted">
-            이전 작업의 편집을 취소한 뒤 새 작업을 선택해 주세요.
-          </p>
-        )}
+      <footer className="shrink-0 space-y-3 border-t border-border bg-surface px-5 py-4">
         {error && (
-          <p role="alert" className="mb-3 max-h-20 overflow-y-auto text-xs leading-5 text-primary">
+          <p
+            role="alert"
+            className="max-h-24 overflow-y-auto rounded-lg bg-soft-blue p-3 text-xs leading-5 text-primary"
+          >
             {error}
           </p>
-        )}
-        {showDetail && (
-          <button
-            type="button"
-            disabled={disabled || !columns.length}
-            onClick={applySelected}
-            className={`${primaryButtonClass} w-full`}
-          >
-            {editingOperation ? '작업 수정 적용' : '적용'}
-          </button>
         )}
         {editingOperation && (
           <button
             type="button"
-            onClick={closeDetail}
+            onClick={onCancelOperation}
             disabled={disabled}
-            className="mt-2 min-h-9 w-full cursor-pointer rounded-lg border border-border text-xs text-muted hover:bg-background disabled:cursor-not-allowed"
+            className={`${secondaryButtonClass} w-full disabled:cursor-not-allowed disabled:text-disabled`}
           >
             작업 수정 취소
           </button>
         )}
-        {!showDetail && actions}
-      </div>
+        <div className="border-b border-border pb-3">
+          <button
+            type="button"
+            onClick={onReset}
+            disabled={resetDisabled}
+            className="inline-flex min-h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg text-xs text-muted transition-colors hover:bg-background hover:text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"
+          >
+            <RotateCcw size={14} aria-hidden="true" />
+            원본 데이터로 초기화
+          </button>
+        </div>
+        {actions}
+      </footer>
     </aside>
   );
 }

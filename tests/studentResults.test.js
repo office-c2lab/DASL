@@ -62,14 +62,14 @@ test('search works within review state and sorting does not mutate the source', 
   assert.equal(getStudentResults(missions, { sort: 'title' })[0].id, 'review1');
 });
 
-test('result and feedback actions open the corresponding submitted-result tab', () => {
+test('result and feedback actions lead to round selection outside the practice workspace', () => {
   assert.equal(
     getStudentMissionDestination('mission id', 'result').to,
-    '/student/missions/mission%20id/submission?view=result'
+    '/student/results/mission%20id'
   );
   assert.equal(
     getStudentMissionDestination('mission id', 'feedback').to,
-    '/student/missions/mission%20id/submission?view=feedback'
+    '/student/results/mission%20id'
   );
 });
 

@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   emptyReport,
   getSubmissionError,
-  getSubmissionTitle,
+  prepareStudentSubmission,
 } from '../pages/student/missions/submission/missionSubmission.js';
 import { dashboardUsesDataset } from '../pages/student/missions/visualization/missionDashboard.js';
 
@@ -86,37 +86,13 @@ const liveStudentSubmissionStore = create(
         return true;
       },
       submit: (key, savedDashboard, { artifacts } = {}) => {
-        const state = get();
-        const datasetId = datasetOf(savedDashboard);
-        const revision = belongs(state.revisions[key], datasetId) ? state.revisions[key] : null;
-        const report = revision?.report ?? state.drafts[key];
-        const resultDashboard = revision?.savedDashboard ?? savedDashboard;
-        if (
-          belongs(state.edits[key], datasetId) ||
-          (state.submissions[key]?.some(item => belongs(item, datasetId)) && !revision) ||
-          (datasetId && report?.datasetId && report.datasetId !== datasetId) ||
-          (artifacts && artifacts.dataset?.id !== datasetId) ||
-          getSubmissionError(report, resultDashboard)
-        )
-          return false;
-        const submission = {
+        const patch = prepareStudentSubmission(get(), key, savedDashboard, {
+          artifacts,
           id: uuidv4(),
-          title: getSubmissionTitle({ savedDashboard: resultDashboard }),
           submittedAt: new Date().toISOString(),
-          report: structuredClone(report),
-          savedDashboard: structuredClone(resultDashboard),
-          ...(artifacts ? { artifacts: structuredClone(artifacts) } : {}),
-        };
-        set({
-          submissions: {
-            ...state.submissions,
-            [key]: [submission, ...(state.submissions[key] ?? [])],
-          },
-          revisions: Object.fromEntries(
-            Object.entries(state.revisions).filter(([id]) => id !== key || !revision)
-          ),
-          drafts: { ...state.drafts, [key]: structuredClone(report) },
         });
+        if (!patch) return false;
+        set(patch);
         return true;
       },
     }),

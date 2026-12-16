@@ -275,7 +275,8 @@ export function applyPreprocessingOperation(table, operation) {
   const { kind, column, method } = operation;
   const columnIndex = columns.indexOf(column);
   const tool = preprocessingTools.find(item => item.value === kind);
-  if (!tool || (kind !== 'duplicate' && columnIndex < 0))
+  const allMissingRows = kind === 'missing' && column === '__all__' && method === 'remove';
+  if (!tool || (kind !== 'duplicate' && !allMissingRows && columnIndex < 0))
     throw new Error('대상 컬럼을 선택해 주세요.');
   const next = {
     ...table,
@@ -306,7 +307,8 @@ export function applyPreprocessingOperation(table, operation) {
     detail = typeOptions.find(item => item.value === operation.type)?.label;
   } else if (kind === 'missing') {
     table.rows.forEach((row, index) => {
-      if (isMissingValue(row[columnIndex])) targets.add(index);
+      if (allMissingRows ? row.some(isMissingValue) : isMissingValue(row[columnIndex]))
+        targets.add(index);
     });
     if (method === 'replace' || method === 'mean' || method === 'median') {
       const targetType = getPreprocessingColumnType(table, column);

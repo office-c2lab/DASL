@@ -3,6 +3,10 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../../../../stores/useAuthStore';
 import { useMissionAssignmentsStore } from '../../../../stores/useMissionAssignmentsStore';
 import { useStudentRoundSelectionStore } from '../../../../stores/useStudentRoundSelectionStore';
+import {
+  getStudentResultDetailPath,
+  getStudentResultRoundsPath,
+} from '../../../../routes/studentResultNavigation';
 import { getPracticeRoundState } from './missionRounds';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
 
@@ -19,12 +23,18 @@ export default function StudentMissionRoundRedirect() {
   const selectRound = useStudentRoundSelectionStore(state => state.selectRound);
   const valid =
     number === round.currentNumber || round.history.some(item => item.number === number);
-  const destination = params.get('view') === 'feedback' ? 'feedback' : 'overview';
+  const archive = round.history.some(item => item.number === number);
+  const feedback = params.get('view') === 'feedback';
+  const destination = archive
+    ? `${getStudentResultDetailPath(missionId, number)}${feedback ? '?view=feedback' : ''}`
+    : ['result', 'feedback'].includes(params.get('view'))
+      ? getStudentResultRoundsPath(missionId)
+      : getStudentMissionDestination(missionId, 'overview').to;
   useEffect(() => {
     if (!valid) return;
-    selectRound(studentId, missionId, number);
-    navigate(getStudentMissionDestination(missionId, destination).to, { replace: true });
-  }, [valid, studentId, missionId, number, selectRound, navigate, destination]);
+    if (!archive) selectRound(studentId, missionId, number);
+    navigate(destination, { replace: true });
+  }, [valid, studentId, missionId, number, selectRound, navigate, destination, archive]);
   if (valid) return null;
   return (
     <div className="space-y-4 py-12 text-center text-sm text-muted">

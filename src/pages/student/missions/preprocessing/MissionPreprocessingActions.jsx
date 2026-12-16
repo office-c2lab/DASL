@@ -15,14 +15,7 @@ export default function MissionPreprocessingActions({
 }) {
   return (
     <section aria-label="전처리 결과 작업" className="space-y-3">
-      <p role="status" className="text-xs leading-5 text-muted">
-        {disabledReason ||
-          (completed
-            ? '작업을 변경하려면 전처리 수정을 눌러 주세요.'
-            : editing
-              ? '변경된 결과를 확인한 뒤 전처리를 완료해 주세요.'
-              : '적용 결과를 확인한 뒤 전처리를 완료해 주세요.')}
-      </p>
+    
       <div className="flex flex-wrap gap-2">
         {editing && (
           <button

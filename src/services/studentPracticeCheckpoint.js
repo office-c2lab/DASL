@@ -10,6 +10,7 @@ import { useStudentRoundSelectionStore } from '../stores/useStudentRoundSelectio
 import { managementMissions } from '../pages/professor/missions/missionManagementData';
 import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
+import { prepareStudentSubmission } from '../pages/student/missions/submission/missionSubmission';
 import {
   getPracticeRoundState,
   startNextPracticeRound,
@@ -31,6 +32,14 @@ const getWork = () =>
   Object.fromEntries(Object.entries(stores).map(([name, store]) => [name, store.getState()]));
 
 export function finishStudentPracticeRound(missionId, expectedNumber) {
+  completeStudentPracticeRound(missionId, expectedNumber);
+}
+
+export function submitAndFinishStudentPracticeRound(missionId, expectedNumber, options) {
+  completeStudentPracticeRound(missionId, expectedNumber, options);
+}
+
+function completeStudentPracticeRound(missionId, expectedNumber, submissionOptions) {
   const auth = useAuthStore.getState();
   if (!auth.isLoggedIn || auth.role !== 'student')
     throw new Error('학생 로그인 정보를 확인해 주세요.');
@@ -52,7 +61,22 @@ export function finishStudentPracticeRound(missionId, expectedNumber) {
     const resetId = data.practiceWorkResets?.[key];
     if (resetId && sessionStorage.getItem(`dasl.practiceReset:${key}`) !== resetId)
       throw new Error('실습 정보가 변경되었습니다. 새로고침 후 계속해 주세요.');
-    const next = startNextPracticeRound(data, actor, missionId, work, {
+    let roundWork = work;
+    if (submissionOptions) {
+      const patch = prepareStudentSubmission(
+        work.submissionState,
+        key,
+        submissionOptions.savedDashboard,
+        {
+          artifacts: submissionOptions.artifacts,
+          id: uuidv4(),
+          submittedAt: new Date().toISOString(),
+        }
+      );
+      if (!patch) throw new Error('보고서의 필수 항목과 제출 상태를 확인해 주세요.');
+      roundWork = { ...work, submissionState: { ...work.submissionState, ...patch } };
+    }
+    const next = startNextPracticeRound(data, actor, missionId, roundWork, {
       expectedNumber,
       now: new Date().toISOString(),
       resetId: uuidv4(),

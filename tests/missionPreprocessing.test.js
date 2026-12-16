@@ -26,6 +26,45 @@ const rows = [
 const initial = () => createPreprocessingTable(columns, rows);
 const apply = (operation, table = initial()) => applyPreprocessingOperation(table, operation);
 
+test('compact missing-row removal checks all columns and stays compatible with undo and replay', () => {
+  const sourceColumns = ['지역', '값'];
+  const sourceRows = [
+    ['A', 1],
+    ['', 2],
+    ['B', null],
+    ['C', 3],
+    ['C', 3],
+  ];
+  const before = structuredClone(sourceRows);
+  const operations = [
+    { kind: 'missing', column: '__all__', method: 'remove' },
+    { kind: 'duplicate', column: '__all__', method: 'remove' },
+  ];
+  const result = replayPreprocessing(sourceColumns, sourceRows, operations);
+  assert.deepEqual(result.rows, [
+    ['A', 1],
+    ['C', 3],
+  ]);
+  assert.deepEqual(
+    result.history.map(item => item.affected),
+    [2, 1]
+  );
+  assert.deepEqual(result.rowIds, [0, 3]);
+  const undone = togglePreprocessingOperation(sourceColumns, sourceRows, operations, 0);
+  assert.deepEqual(
+    replayPreprocessing(sourceColumns, sourceRows, undone.operations).rowIds,
+    [0, 1, 2, 3]
+  );
+  assert.throws(
+    () =>
+      replayPreprocessing(sourceColumns, sourceRows, [
+        { kind: 'missing', column: '__all__', method: 'mean' },
+      ]),
+    /대상 컬럼/
+  );
+  assert.deepEqual(sourceRows, before);
+});
+
 test('missing replacement and row removal are cumulative, preserve source, and keep original row identities', () => {
   const original = initial();
   const replaced = apply(

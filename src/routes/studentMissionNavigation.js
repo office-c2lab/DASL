@@ -1,3 +1,4 @@
+import { getStudentResultRoundsPath } from './studentResultNavigation.js';
 import { missionSteps } from '../pages/student/missions/shared/studentMissionData.js';
 
 export const studentMissionStepDestinations = [
@@ -13,8 +14,8 @@ export const studentMissionNavigation = {
   list: { label: '실습 미션 목록' },
   overview: { label: '미션 개요' },
   dataset: { label: '데이터 선택' },
-  result: { label: '실습 결과 확인', path: 'submission?view=result' },
-  feedback: { label: '교수자 피드백 확인', path: 'submission?view=feedback' },
+  result: { label: '실습 결과 확인' },
+  feedback: { label: '교수자 피드백 확인' },
   ...Object.fromEntries(
     studentMissionStepDestinations.map((destination, index) => [
       destination,
@@ -33,6 +34,8 @@ export function getStudentMissionDestination(missionId, destination) {
     to:
       destination === 'list'
         ? '/student/missions'
-        : `/student/missions/${encodeURIComponent(missionId)}/${item.path ?? destination}`,
+        : ['result', 'feedback'].includes(destination)
+          ? getStudentResultRoundsPath(missionId)
+          : `/student/missions/${encodeURIComponent(missionId)}/${item.path ?? destination}`,
   };
 }

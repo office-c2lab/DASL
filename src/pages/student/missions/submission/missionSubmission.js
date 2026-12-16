@@ -1,4 +1,44 @@
-import { getDashboardError } from '../visualization/missionDashboard.js';
+import { dashboardUsesDataset, getDashboardError } from '../visualization/missionDashboard.js';
+
+export function prepareStudentSubmission(
+  state,
+  key,
+  savedDashboard,
+  { artifacts, id, submittedAt }
+) {
+  const datasetId =
+    savedDashboard?.datasetId ??
+    savedDashboard?.dashboard?.datasetId ??
+    savedDashboard?.runs?.[0]?.sourceSnapshot?.datasetId;
+  const belongs = entry =>
+    Boolean(entry && (!datasetId || dashboardUsesDataset(entry.savedDashboard, datasetId)));
+  const revision = belongs(state.revisions?.[key]) ? state.revisions[key] : null;
+  const report = revision?.report ?? state.drafts?.[key];
+  const resultDashboard = revision?.savedDashboard ?? savedDashboard;
+  if (
+    belongs(state.edits?.[key]) ||
+    (state.submissions?.[key]?.some(belongs) && !revision) ||
+    (datasetId && report?.datasetId && report.datasetId !== datasetId) ||
+    (artifacts && artifacts.dataset?.id !== datasetId) ||
+    getSubmissionError(report, resultDashboard)
+  )
+    return null;
+  const submission = {
+    id,
+    title: getSubmissionTitle({ savedDashboard: resultDashboard }),
+    submittedAt,
+    report: structuredClone(report),
+    savedDashboard: structuredClone(resultDashboard),
+    ...(artifacts ? { artifacts: structuredClone(artifacts) } : {}),
+  };
+  return {
+    submissions: { ...state.submissions, [key]: [submission, ...(state.submissions?.[key] ?? [])] },
+    revisions: Object.fromEntries(
+      Object.entries(state.revisions ?? {}).filter(([entry]) => entry !== key || !revision)
+    ),
+    drafts: { ...state.drafts, [key]: structuredClone(report) },
+  };
+}
 
 export const reportSharingOptions = [
   { value: 'public', label: '외부 공개 가능', choiceLabel: '공개 가능' },

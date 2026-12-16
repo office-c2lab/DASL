@@ -85,14 +85,14 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
     });
     setError('');
   }
-  function apply() {
+  function apply(operation = settings) {
     if (unavailable || completed || replay.error) return false;
     try {
       const nextOperations = editingOperation
         ? revisePreprocessingOperations(source.columns, source.rows, operations, editor.index, {
-            ...settings,
+            ...operation,
           }).operations
-        : [...operations, { ...settings }];
+        : [...operations, { ...operation }];
       const next = replayPreprocessing(source.columns, source.rows, nextOperations);
       save(nextOperations);
       setTab('result');
@@ -115,7 +115,6 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
         <MissionToolContent>
           <MissionPreprocessingSettings
             columns={source.columns}
-            completed={completed}
             settings={settings}
             onChange={value => {
               if (editingOperation)

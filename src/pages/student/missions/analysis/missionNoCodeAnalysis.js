@@ -17,25 +17,25 @@ export const noCodeAnalysisTypes = [
   {
     id: 'query',
     label: '데이터 조회',
-    description: '원하는 데이터 조회',
+    
     help: '조회할 컬럼을 여러 개 선택하여 최대 1,000행까지 조회합니다.',
   },
   {
     id: 'basic',
     label: '기본 집계',
-    description: '합계, 평균 및 항목별 비교',
+   
     help: '숫자 컬럼의 합계·평균·개수와 최솟값·최댓값을 확인합니다.',
   },
   {
     id: 'distribution',
     label: '데이터 분포',
-    description: '값의 빈도와 분포 확인',
+   
     help: '문자 값의 빈도 또는 숫자 구간별 분포를 확인합니다.',
   },
   {
     id: 'trend',
     label: '기간별 추이',
-    description: '시간에 따른 변화 분석',
+   
     help: '기간별로 숫자 지표의 합계와 평균을 비교합니다. 기준 시점과 단위를 확인해 주세요.',
   },
 ];

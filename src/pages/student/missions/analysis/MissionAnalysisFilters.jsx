@@ -51,7 +51,7 @@ export default function MissionAnalysisFilters({ target, filters, onChange, disa
                   aria-label={`${index + 1}번 필터 삭제`}
                   disabled={disabled}
                   onClick={() => onChange(filters.filter(item => item.id !== filter.id))}
-                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"
+                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-error hover:bg-error/10 focus-visible:outline-2 focus-visible:outline-error disabled:cursor-not-allowed disabled:text-disabled"
                 >
                   <X size={16} aria-hidden="true" />
                 </button>

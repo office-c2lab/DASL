@@ -14,18 +14,17 @@ export default function StudentResultRoundsPage() {
   const mission = getStudentResultMissions(records).find(item => item.id === missionId);
   return (
     <section aria-label="실습 결과 회차 선택" className="space-y-6">
-      <header className="space-y-3">
+      <header className="flex items-start gap-3 border-b border-border pb-6">
         <Link
           to={studentResultsPath}
-          className="inline-flex min-h-9 items-center gap-2 text-sm text-muted hover:text-primary"
+          aria-label="나의 실습 결과 목록으로 돌아가기"
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <ArrowLeft size={16} aria-hidden="true" />
-          나의 실습 결과
+          <ArrowLeft size={20} aria-hidden="true" />
         </Link>
-        <h1 className="text-xl font-semibold text-text">{mission?.title ?? '실습 결과'}</h1>
-        <p className="text-sm text-muted">
-          확인할 실습 회차를 선택하세요. 제출 완료·검토 완료 기록만 표시됩니다.
-        </p>
+        <h1 className="min-w-0 flex-1 pt-1 break-words text-xl font-semibold text-text">
+          {mission?.title ?? '실습 결과'}
+        </h1>
       </header>
       {mission ? (
         <ol className="space-y-3 overflow-x-auto">

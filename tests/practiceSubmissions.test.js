@@ -5,7 +5,12 @@ import {
   filterProfessorSubmissionRows,
   getProfessorSubmissionDetail,
   getSubmissionReviewStatus,
+  getProfessorSubmissionMissions,
 } from '../src/pages/professor/students/progress/practiceSubmissions.js';
+import {
+  getProfessorSubmissionStudentsPath,
+  getProfessorPracticePath,
+} from '../src/routes/professorPracticeNavigation.js';
 import { savePracticeFeedback } from '../src/pages/professor/students/progress/practiceProgress.js';
 
 const actor = { role: 'professor', account: 'professor01' };
@@ -48,6 +53,53 @@ function fixture() {
     auxiliary: { results: [], feedback: [] },
   };
 }
+
+test('mission selection counts distinct submitted students and retains individual round records', () => {
+  const data = fixture();
+  data.professorMissions.push(
+    { id: 'empty', title: '제출 전 미션', ownerAccount: actor.account },
+    { id: 'private', title: '다른 교수 미션', ownerAccount: 'professor02' }
+  );
+  data.studentPracticeRounds = {
+    [key]: {
+      currentNumber: 2,
+      history: [{ number: 1, submittedAt: '2026-12-01T00:00:00Z', submission: { id: 'old' } }],
+    },
+  };
+  const before = structuredClone(data);
+  const rows = getProfessorSubmissionRows(data, actor);
+  const missions = getProfessorSubmissionMissions(data, actor, rows);
+  assert.deepEqual(
+    missions.map(mission => mission.id),
+    ['mission', 'empty']
+  );
+  assert.equal(missions[0].studentCount, 1);
+  assert.equal(missions[0].submissionCount, 2);
+  assert.equal(missions[1].studentCount, 0);
+  assert.equal(missions[1].submissionCount, 0);
+  assert.deepEqual(
+    rows.map(row => row.roundNumber),
+    [2, 1]
+  );
+  assert.equal(filterProfessorSubmissionRows(rows, { missionId: 'empty' }).length, 0);
+  assert.deepEqual(getProfessorSubmissionMissions(data, { ...actor, role: 'student' }, rows), []);
+  assert.deepEqual(
+    getProfessorSubmissionMissions(data, { ...actor, account: 'unknown' }, rows),
+    []
+  );
+  assert.deepEqual(data, before);
+});
+
+test('feedback navigation selects a mission before the submitted student and preserves existing detail links', () => {
+  assert.equal(
+    getProfessorSubmissionStudentsPath('mission id'),
+    '/professor/students/progress/missions/mission%20id'
+  );
+  assert.equal(
+    getProfessorPracticePath('student id', 'mission id'),
+    '/professor/students/progress/student%20id/mission%20id'
+  );
+});
 
 test('submission list includes only assigned submitted work and filters review, mission and student together', () => {
   const data = fixture();

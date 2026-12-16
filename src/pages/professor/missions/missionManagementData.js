@@ -4,6 +4,19 @@ export const missionVisibility = {
   private: { label: '비공개', className: 'bg-background text-muted' },
 };
 
+export function formatMissionCreatedDate(value) {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+    .format(date)
+    .replaceAll('-', '.');
+}
+
 export const managementMissions = [
   {
     id: 'chuncheon-population',

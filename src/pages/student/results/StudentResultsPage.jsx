@@ -27,7 +27,7 @@ export default function StudentResultsPage() {
 
   return (
     <section aria-label="나의 실습 결과" className="space-y-6">
-      <h1 className="sr-only">나의 실습 결과</h1>
+      
       <ListFilterBar
         value={searchInput}
         onValueChange={setSearchInput}

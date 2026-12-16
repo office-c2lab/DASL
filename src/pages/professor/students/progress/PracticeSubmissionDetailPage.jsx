@@ -6,7 +6,7 @@ import { useMissionAssignmentsStore } from '../../../../stores/useMissionAssignm
 import { useStudentSubmissionStore } from '../../../../stores/useStudentSubmissionStore';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import ReviewTriggerButton from '../../../../components/review/ReviewTriggerButton';
-import { professorPracticeResultsPath } from '../../../../routes/professorPracticeNavigation';
+import { getProfessorSubmissionStudentsPath } from '../../../../routes/professorPracticeNavigation';
 import MissionSubmissionResult from '../../../student/missions/submission/MissionSubmissionResult';
 import { formatSubmissionDate } from '../../../student/missions/submission/missionSubmission';
 import {
@@ -40,11 +40,11 @@ export default function PracticeSubmissionDetailPage() {
       <section className="space-y-4 py-12 text-center">
         <p className="text-sm text-muted">제출 결과를 찾을 수 없거나 조회 권한이 없습니다.</p>
         <Link
-          to={professorPracticeResultsPath}
+          to={getProfessorSubmissionStudentsPath(missionId)}
           state={location.state}
           className={secondaryButtonClass}
         >
-          제출 결과 목록
+          제출한 학생 목록
         </Link>
       </section>
     );
@@ -77,9 +77,9 @@ export default function PracticeSubmissionDetailPage() {
         <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface px-4 sm:px-5">
           <header className="flex shrink-0 items-start gap-3 border-b border-border py-5">
             <Link
-              to={professorPracticeResultsPath}
+              to={getProfessorSubmissionStudentsPath(missionId)}
               state={location.state}
-              aria-label="제출 결과 목록으로 돌아가기"
+              aria-label="제출한 학생 목록으로 돌아가기"
               className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
             >
               <ArrowLeft size={20} aria-hidden="true" />

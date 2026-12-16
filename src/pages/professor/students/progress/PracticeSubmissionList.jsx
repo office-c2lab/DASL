@@ -14,17 +14,16 @@ import {
   practiceReviewStatuses,
 } from './practiceSubmissions';
 
-export default function PracticeSubmissionList({ submissions, active }) {
+export default function PracticeSubmissionList({ submissions, missionId, active }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const restored = location.state?.submissionListState;
-  const [missionId, setMissionId] = useState(restored?.missionId ?? '');
+  const saved = location.state?.submissionListState;
+  const restored = saved?.missionId === missionId ? saved : undefined;
   const [reviewStatus, setReviewStatus] = useState(restored?.reviewStatus ?? 'all');
   const [searchInput, setSearchInput] = useState(restored?.searchInput ?? '');
   const [query, setQuery] = useState(restored?.query ?? '');
   const [page, setPage] = useState(restored?.page ?? 1);
   const { containerRef, rowsPerPage, reserveHeight } = useAdaptiveRowsPerPage();
-  const missions = [...new Map(submissions.map(row => [row.mission.id, row.mission])).values()];
   const filtered = filterProfessorSubmissionRows(submissions, { missionId, reviewStatus, query });
   const { rows, currentPage, totalPages } = paginateUsers(filtered, page, rowsPerPage);
   const listState = {
@@ -35,7 +34,6 @@ export default function PracticeSubmissionList({ submissions, active }) {
     navigate(`${location.pathname}${location.search}`, { replace: true, state: listState });
   }
   function reset() {
-    setMissionId('');
     setReviewStatus('all');
     setSearchInput('');
     setQuery('');
@@ -56,19 +54,6 @@ export default function PracticeSubmissionList({ submissions, active }) {
         placeholder="학생명 검색"
         filters={
           <>
-            <CustomDropdown
-              ariaLabel="제출 미션"
-              value={missionId}
-              onChange={value => {
-                setMissionId(value);
-                setPage(1);
-              }}
-              className="w-full shrink-0 sm:w-56"
-              options={[
-                { value: '', label: '전체 미션' },
-                ...missions.map(mission => ({ value: mission.id, label: mission.title })),
-              ]}
-            />
             <CustomDropdown
               ariaLabel="검토 상태"
               value={reviewStatus}
@@ -106,13 +91,13 @@ export default function PracticeSubmissionList({ submissions, active }) {
           <table className="w-full min-w-200 table-fixed text-left text-sm">
             <caption className="sr-only">학생별 제출 결과</caption>
             <colgroup>
-              {['16%', '44%', '22%', '18%'].map(width => (
+              {['28%', '16%', '32%', '24%'].map(width => (
                 <col key={width} style={{ width }} />
               ))}
             </colgroup>
             <thead className="bg-background text-xs text-muted">
               <tr>
-                {['학생명', '미션명', '제출 일시', '검토 상태'].map(label => (
+                {['학생명', '회차', '제출 일시', '검토 상태'].map(label => (
                   <th
                     key={label}
                     scope="col"
@@ -153,10 +138,7 @@ export default function PracticeSubmissionList({ submissions, active }) {
                       </Link>
                     </th>
                     <td className="px-4 py-4 leading-6 break-words text-text">
-                      {row.mission.title}
-                      {row.roundNumber && (
-                        <span className="mt-1 block text-xs text-muted">{row.roundNumber}회차</span>
-                      )}
+                      {row.roundNumber ?? 1}회차
                     </td>
                     <td className="px-4 py-4 text-xs leading-6 text-muted tabular-nums">
                       <time dateTime={row.submittedAt}>

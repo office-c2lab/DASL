@@ -17,10 +17,10 @@ export default function StudentResultDetailPage() {
   const back = (
     <Link
       to={getStudentResultRoundsPath(missionId)}
-      className="inline-flex min-h-9 items-center gap-2 text-sm text-muted hover:text-primary"
+      aria-label="회차 선택으로 돌아가기"
+      className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
     >
-      <ArrowLeft size={16} aria-hidden="true" />
-      회차 선택
+      <ArrowLeft size={20} aria-hidden="true" />
     </Link>
   );
   if (!detail)
@@ -41,10 +41,10 @@ export default function StudentResultDetailPage() {
       aria-label="회차별 실습 결과"
       className="flex h-[calc(100dvh-3rem)] min-h-[28rem] flex-col gap-4 sm:h-[calc(100dvh-5rem)]"
     >
-      <header className="shrink-0 space-y-2">
+      <header className="flex shrink-0 items-start gap-3 border-b border-border pb-6">
         {back}
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-semibold text-text">{mission.title}</h1>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 pt-1">
+          <h1 className="min-w-0 break-words text-xl font-semibold text-text">{mission.title}</h1>
           <span className="rounded-full bg-soft-blue px-3 py-1 text-sm font-semibold text-primary">
             {mission.roundNumber}회차
           </span>

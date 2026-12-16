@@ -5,6 +5,7 @@ import StatusToggle from '../../../components/forms/StatusToggle';
 import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
 import { getProfessorMissionPath } from '../../../routes/professorMissionNavigation';
 import MissionActionsMenu from './MissionActionsMenu';
+import { formatMissionCreatedDate } from './missionManagementData';
 
 export default function MissionManagementTable({
   rows,
@@ -33,14 +34,15 @@ export default function MissionManagementTable({
         <table className="w-full min-w-240 table-fixed text-left text-sm">
           <caption className="sr-only">미션 관리 목록</caption>
           <colgroup>
-            <col className="w-[65%]" />
+            <col className="w-[51%]" />
             <col className="w-[14%]" />
             <col className="w-[12%]" />
+            <col className="w-[14%]" />
             <col className="w-[9%]" />
           </colgroup>
           <thead className="bg-background text-xs text-muted">
             <tr>
-              {['미션명', '공개 상태', '활용 데이터셋', '관리'].map(label => (
+              {['미션명', '공개 상태', '활용 데이터셋', '등록일', '관리'].map(label => (
                 <th
                   key={label}
                   scope="col"
@@ -77,6 +79,15 @@ export default function MissionManagementTable({
                 <td className="px-4 py-4 text-text tabular-nums">
                   {datasetCount.toLocaleString('ko-KR')}개
                 </td>
+                <td className="px-4 py-4 text-xs whitespace-nowrap text-muted tabular-nums">
+                  {mission.createdAt && !Number.isNaN(new Date(mission.createdAt).getTime()) ? (
+                    <time dateTime={mission.createdAt}>
+                      {formatMissionCreatedDate(mission.createdAt)}
+                    </time>
+                  ) : (
+                    '—'
+                  )}
+                </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <MissionActionsMenu
@@ -91,7 +102,7 @@ export default function MissionManagementTable({
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={4} className="px-4 py-16 text-center text-sm text-muted">
+                <td colSpan={5} className="px-4 py-16 text-center text-sm text-muted">
                   <BookOpen size={28} className="mx-auto mb-3 text-disabled" aria-hidden="true" />
                   {hasMissions ? '검색 조건에 맞는 미션이 없습니다.' : '등록된 미션이 없습니다.'}
                 </td>

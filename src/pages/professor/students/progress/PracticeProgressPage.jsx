@@ -19,10 +19,10 @@ import {
   getPracticeDisplayStatus,
   getPracticeStageLabel,
 } from './practiceProgress';
-import PracticeSubmissionList from './PracticeSubmissionList';
+import PracticeSubmissionMissionList from './PracticeSubmissionMissionList';
 import PracticeProgressBar from './PracticeProgressBar';
 import { studentMissionNavigation } from '../../../../routes/studentMissionNavigation';
-import { getProfessorSubmissionRows } from './practiceSubmissions';
+import { getProfessorSubmissionRows, getProfessorSubmissionMissions } from './practiceSubmissions';
 import { getPracticeListLabel } from '../../../../routes/professorPracticeNavigation';
 
 const statuses = {
@@ -38,7 +38,9 @@ export default function PracticeProgressPage() {
   const rows = getProfessorSubmissionRows(data, { role, account }, { submissions });
   return (
     <section aria-label={getPracticeListLabel(role)}>
-      <PracticeSubmissionList submissions={rows} active />
+      <PracticeSubmissionMissionList
+        missions={getProfessorSubmissionMissions(data, { role, account }, rows)}
+      />
     </section>
   );
 }

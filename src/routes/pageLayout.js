@@ -1,5 +1,5 @@
 export function isProfessorSubmissionPage(pathname) {
-  return /^\/professor\/students\/progress\/[^/]+\/[^/]+\/?$/.test(pathname);
+  return /^\/professor\/students\/progress\/(?!missions\/)[^/]+\/[^/]+\/?$/.test(pathname);
 }
 
 export function isWideMissionPage(pathname) {

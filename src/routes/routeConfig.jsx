@@ -26,6 +26,7 @@ import MissionEditPage from '../pages/professor/missions/MissionEditPage';
 import LegacyMissionAssignmentRedirect from './LegacyMissionAssignmentRedirect';
 import PracticeProgressPage from '../pages/professor/students/progress/PracticeProgressPage';
 import PracticeSubmissionDetailPage from '../pages/professor/students/progress/PracticeSubmissionDetailPage';
+import PracticeMissionSubmissionsPage from '../pages/professor/students/progress/PracticeMissionSubmissionsPage';
 import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
 import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
 import StudentMissionsPage from '../pages/student/missions/list/StudentMissionsPage';
@@ -144,6 +145,10 @@ function createRoleRoutes(role, LoginPage) {
                 { path: 'datasets/*', element: <DatasetListRedirect role={role} /> },
                 ...(role === 'professor'
                   ? [
+                      {
+                        path: 'students/progress/missions/:missionId',
+                        element: <PracticeMissionSubmissionsPage />,
+                      },
                       {
                         path: 'students/progress/:studentId/:missionId',
                         element: <PracticeSubmissionDetailPage />,

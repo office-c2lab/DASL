@@ -10,6 +10,20 @@ export const practiceReviewStatuses = {
 
 export const getSubmissionReviewStatus = row => (row.feedback?.trim() ? 'reviewed' : 'pending');
 
+export function getProfessorSubmissionMissions(data, actor, rows) {
+  if (!getActiveProfessor(data, actor)) return [];
+  return (data.professorMissions ?? managementMissions)
+    .filter(mission => mission.ownerAccount === actor.account)
+    .map(mission => {
+      const submissions = rows.filter(row => row.mission.id === mission.id);
+      return {
+        ...mission,
+        studentCount: new Set(submissions.map(row => row.student.id)).size,
+        submissionCount: submissions.length,
+      };
+    });
+}
+
 export function getProfessorSubmissionRows(data, actor, submissionState = {}) {
   if (actor.role !== 'professor') return [];
   const current = getProfessorPracticeRows(data, actor, (mission, student) => {

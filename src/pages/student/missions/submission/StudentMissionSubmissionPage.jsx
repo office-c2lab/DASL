@@ -1,6 +1,7 @@
 import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorkspace';
 import { getMissionAssistantDatasetsFromRuns } from '../../../../services/missionAiAssistantMock';
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
+import { MissionToolsContext } from '../../../../components/assistant/missionToolsContext';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import ReviewPanel from '../../../../layout/ReviewPanel';
@@ -33,6 +34,7 @@ import {
 } from '../../../../services/studentPracticeCheckpoint';
 
 function SubmissionWorkspace({ mission, studentId, datasetId }) {
+  const tools = useContext(MissionToolsContext);
   const navigate = useNavigate();
   const key = JSON.stringify([studentId, mission.id]);
   const savedDashboard = useStudentDashboardStore(state => state.saved[key]);
@@ -41,7 +43,12 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
   const data = useMissionAssignmentsStore(state => state.data);
   const missionState = useStudentMissionStore();
   const analysisState = useStudentAnalysisStore();
-  const [reportPanelOpen, setReportPanelOpen] = useState(true);
+  const [standalonePanelOpen, setStandalonePanelOpen] = useState(true);
+  const reportPanelOpen = tools ? tools.active === 'stage' : standalonePanelOpen;
+  function setReportPanelOpen(open) {
+    if (tools) tools.setActive(open ? 'stage' : null);
+    else setStandalonePanelOpen(open);
+  }
   const history = (submissionState.submissions[key] ?? []).filter(item =>
     dashboardUsesDataset(item.savedDashboard, datasetId)
   );
@@ -145,7 +152,7 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
                 expanded={reportPanelOpen}
                 completed={false}
                 readOnly={readOnly}
-                onClick={() => setReportPanelOpen(open => !open)}
+                onClick={() => setReportPanelOpen(true)}
               >
                 최종 분석 보고서 {readOnly ? '확인' : '작성'}
               </ReviewTriggerButton>
@@ -245,8 +252,23 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
         </StudentMissionActionBar>
         {confirmation && (
           <ConfirmDialog
+            size="lg"
             title="결과물을 제출하고 실습을 종료할까요?"
-            description="현재 보고서와 대시보드를 제출하고 이번 회차를 종료합니다. 제출 결과와 교수자 피드백은 나의 실습 결과에서 확인할 수 있습니다."
+            description={
+              <div className="space-y-4 leading-7">
+                <p>
+                  현재 보고서와 대시보드를 제출하고
+                  <br />
+                  이번 회차의 실습을 종료합니다.
+                </p>
+                <p>
+                  제출 결과와 교수자 피드백은
+                  <br />
+                  <span className="font-medium text-text">나의 실습 결과</span>에서 확인할 수
+                  있습니다.
+                </p>
+              </div>
+            }
             confirmLabel={submitting ? '결과물 저장 중' : '제출 및 실습 종료'}
             disabled={submitting}
             onCancel={() => {

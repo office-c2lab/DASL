@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { Plus, X } from 'lucide-react';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
+import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import {
   analysisColumns,
   analysisMetricOptions,
@@ -58,24 +59,25 @@ export default function MissionBasicAggregationSettings({
             key={metric.id}
             role="group"
             aria-label={`${index + 1}번 집계 항목`}
-            className="min-w-0 space-y-3 rounded-xl border border-border bg-background p-3"
+            className="min-w-0 space-y-2 border-b border-border pb-4 last:border-0 last:pb-0"
           >
-            <div className="flex min-h-7 items-center justify-between gap-2">
-              <h4 className="text-xs font-semibold text-muted">항목 {index + 1}</h4>
-              {metrics.length > 1 && (
-                <button
-                  type="button"
-                  aria-label={`${index + 1}번 집계 삭제`}
-                  disabled={disabled}
-                  onClick={() => onAggregations(metrics.filter(item => item.id !== metric.id))}
-                  className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              )}
-            </div>
+            {metrics.length > 1 && (
+              <div className="flex min-h-7 items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold text-muted">항목 {index + 1}</h4>
+                {metrics.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`${index + 1}번 집계 삭제`}
+                    disabled={disabled}
+                    onClick={() => onAggregations(metrics.filter(item => item.id !== metric.id))}
+                    className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted">대상 컬럼</p>
               <CustomDropdown
                 ariaLabel={`${index + 1}번 집계 컬럼`}
                 value={metric.column}
@@ -90,7 +92,6 @@ export default function MissionBasicAggregationSettings({
               />
             </div>
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted">계산 방법</p>
               <CustomDropdown
                 ariaLabel={`${index + 1}번 집계 함수`}
                 value={metric.fn}
@@ -112,7 +113,7 @@ export default function MissionBasicAggregationSettings({
           onClick={() =>
             onAggregations([...metrics, { id: uuidv4(), column: '', fn: '', name: '' }])
           }
-          className="inline-flex min-h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-primary hover:bg-soft-blue focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"
+          className={`${secondaryButtonClass} w-full gap-2 disabled:cursor-not-allowed disabled:text-disabled`}
         >
           <Plus size={14} aria-hidden="true" />
           집계 항목 추가

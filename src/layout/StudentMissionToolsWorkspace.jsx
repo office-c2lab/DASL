@@ -6,7 +6,7 @@ import { panelTitleClass } from './panelStyles';
 import {
   ChartNoAxesColumn,
   ClipboardCheck,
-  ListChecks,
+  FilePenLine,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -23,7 +23,7 @@ const stageTools = {
   preprocessing: { label: '전처리 설정', icon: SlidersHorizontal },
   analysis: { label: '분석 설정', icon: SlidersHorizontal },
   visualization: { label: '시각화 설정', icon: ChartNoAxesColumn },
-  submission: { label: '제출 요건 확인', icon: ListChecks },
+  submission: { label: '최종 분석 보고서', icon: FilePenLine },
 };
 
 function ToolsWorkspace({ missionId, stage, children }) {

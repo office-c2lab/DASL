@@ -3,8 +3,7 @@ import { panelTitleClass } from '../../../../layout/panelStyles';
 import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorkspace';
 import { getMissionAssistantDatasetsFromRuns } from '../../../../services/missionAiAssistantMock';
 import MissionToolContent from '../../../../layout/MissionToolContent';
-import { useContext, useState } from 'react';
-import { MissionToolsContext } from '../../../../components/assistant/missionToolsContext';
+import { useState } from 'react';
 import { Plus, Eye, Save, Undo2, Redo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import SearchField from '../../../../components/filters/SearchField';
@@ -27,7 +26,6 @@ import FixedDashboardSettingsDialog from './FixedDashboardSettingsDialog';
 import MissionDashboardPreview from './MissionDashboardPreview';
 
 export default function MissionDashboardEditor({ mission, run, history, studentId, readOnly }) {
-  const tools = useContext(MissionToolsContext);
   const key = JSON.stringify([studentId, mission.id]);
   const store = useStudentDashboardStore();
   const datasetId = run.sourceSnapshot?.datasetId;
@@ -111,19 +109,14 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:flex-row">
         <MissionToolContent>
           <aside
-            hidden={Boolean(settingsWidget && !readOnly)}
             aria-label="분석 결과 선택"
             className="flex max-h-56 min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface lg:max-h-none lg:w-64"
           >
             <header className="shrink-0 border-b border-border p-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 className={panelTitleClass}>분석 결과</h2>
-                <span className="ml-auto shrink-0 text-xs text-muted">{runs.length}개</span>
                 <PanelCloseButton ariaLabel="시각화 패널 닫기" />
               </div>
-              <p className="mt-2 text-xs leading-6 text-muted">
-                대시보드에 표시할 결과를 추가하세요.
-              </p>
             </header>
             <div className="shrink-0 p-3">
               <SearchField
@@ -169,24 +162,6 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
               )}
             </div>
           </aside>
-          {settingsWidget && !readOnly && (
-            <FixedDashboardSettingsDialog
-              key={settingsWidget.id}
-              dashboard={dashboard}
-              widget={settingsWidget}
-              runs={runs}
-              onClose={() => setSettingsId(null)}
-              onApply={updated => {
-                commit({
-                  ...dashboard,
-                  widgets: dashboard.widgets.map(widget =>
-                    widget.id === updated.id ? updated : widget
-                  ),
-                });
-                setSettingsId(null);
-              }}
-            />
-          )}
         </MissionToolContent>
         <section
           aria-label="선택한 시각화 배치"
@@ -194,7 +169,7 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
         >
           <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
             <h2 className="text-sm font-semibold">대시보드 구성</h2>
-            <span className="text-xs text-muted">선택한 시각화 {dashboard.widgets.length}개</span>
+            
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
             <FixedDashboardCanvas
@@ -203,7 +178,6 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
               readOnly={readOnly}
               onConfigure={id => {
                 setSettingsId(id);
-                tools?.setActive('stage');
               }}
               onRemove={removeResult}
               onMove={(id, direction) => commit(moveFixedDashboardWidget(dashboard, id, direction))}
@@ -237,7 +211,7 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
               onClick={() => setPreview(true)}
               className={`${secondaryButtonClass} gap-1.5`}
             >
-              <Eye size={15} aria-hidden="true" />
+              
               미리보기
             </button>
             <button
@@ -246,12 +220,30 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
               onClick={save}
               className={`${primaryButtonClass} gap-1.5`}
             >
-              <Save size={15} aria-hidden="true" />
+              
               저장
             </button>
           </footer>
         </section>
       </div>
+      {settingsWidget && !readOnly && (
+        <FixedDashboardSettingsDialog
+          key={settingsWidget.id}
+          dashboard={dashboard}
+          widget={settingsWidget}
+          runs={runs}
+          onClose={() => setSettingsId(null)}
+          onApply={updated => {
+            commit({
+              ...dashboard,
+              widgets: dashboard.widgets.map(widget =>
+                widget.id === updated.id ? updated : widget
+              ),
+            });
+            setSettingsId(null);
+          }}
+        />
+      )}
       {preview && (
         <MissionDashboardPreview
           dashboard={dashboard}

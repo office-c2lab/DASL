@@ -21,7 +21,7 @@ export default function MissionAnalysisColumnPicker({ label, options, value, onC
           selectedCount === options.length && selectedCount > 0
             ? '전체 컬럼'
             : selectedCount
-              ? `${selectedCount}개 컬럼 선택`
+              ? options.filter(column => value.includes(column)).join(' · ')
               : undefined
         }
         placeholder="조회할 컬럼 선택"

@@ -39,18 +39,30 @@ export default function MissionNoCodeSettings({
             유형 안내 <CircleHelp size={13} aria-hidden="true" />
           </button>
         </div>
-        <CustomDropdown
-          ariaLabel="분석 유형"
-          value={type}
-          options={noCodeAnalysisTypes.map(item => ({
-            value: item.id,
-            label: item.label,
-            icon: analysisTypeIcons[item.id],
-          }))}
-          onChange={onType}
-          disabled={disabled}
-          className="w-full min-w-0"
-        />
+        <div role="group" aria-label="분석 유형" className="grid grid-cols-2 gap-2">
+          {noCodeAnalysisTypes.map(item => {
+            const Icon = analysisTypeIcons[item.id];
+            const active = type === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                disabled={disabled}
+                onClick={() => {
+                  if (!active) onType(item.id);
+                }}
+                className={`flex min-h-16 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 ${active ? 'border-primary bg-soft-blue text-primary' : 'border-border bg-surface text-text hover:border-light-blue hover:bg-background'}`}
+              >
+                <Icon size={18} aria-hidden="true" />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs leading-5 text-muted">
+          {noCodeAnalysisTypes.find(item => item.id === type)?.description}
+        </p>
       </section>
       {guideOpen && (
         <MissionAnalysisTypeGuideDialog initialType={type} onClose={() => setGuideOpen(false)} />
@@ -71,15 +83,15 @@ export default function MissionNoCodeSettings({
             aggregations={aggregations}
             onGroupBy={type === 'basic' ? onGroupBy : onDimension}
             onAggregations={onAggregations}
-            basisLabel={type === 'trend' ? '기간 기준' : '분석 기준'}
+            basisLabel={type === 'trend' ? '기간 기준' : '그룹 기준 (선택)'}
             basisOptions={type === 'trend' ? periods : undefined}
             disabled={disabled}
           />
         ) : (
           <div className="space-y-2">
-            <h3 className="text-sm font-medium text-text">분석 대상 컬럼</h3>
+            <h3 className="text-sm font-medium text-text">분포 확인 컬럼</h3>
             <CustomDropdown
-              ariaLabel="분석 대상 컬럼"
+              ariaLabel="분포 확인 컬럼"
               value={columns[0] ?? ''}
               options={all}
               onChange={value => onColumns([value])}

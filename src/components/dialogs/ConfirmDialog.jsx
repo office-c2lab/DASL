@@ -7,6 +7,7 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel = '확인',
+  size = 'sm',
   destructive = false,
   disabled = false,
   onConfirm,
@@ -35,7 +36,7 @@ export default function ConfirmDialog({
           event.preventDefault();
           onCancel();
         }}
-        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 backdrop:bg-navy/40"
+        className={`fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] ${size === 'lg' ? 'max-w-xl' : 'max-w-sm'} overflow-y-auto rounded-2xl border border-border bg-surface p-0 text-text shadow-xl shadow-navy/10 backdrop:bg-navy/40`}
       >
         <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
           <h2 id={titleId} className="text-lg font-semibold">
@@ -53,7 +54,7 @@ export default function ConfirmDialog({
         <div id={descriptionId} className="px-6 py-6 text-sm leading-6 break-keep text-muted">
           {description}
         </div>
-        <footer className="flex justify-end gap-2 border-t border-border bg-background px-6 py-4">
+        <footer className="flex justify-between gap-2 border-t border-border bg-background px-6 py-4">
           <button ref={cancelRef} type="button" onClick={onCancel} className={secondaryButtonClass}>
             취소
           </button>

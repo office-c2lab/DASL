@@ -449,7 +449,7 @@ function AnalysisWorkspace({ mission }) {
         </section>
         {selected && (
           <MissionToolContent>
-            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4">
               <h2 className={panelTitleClass}>분석 설정</h2>
               <PanelCloseButton ariaLabel="분석 설정 패널 닫기" />
             </header>
@@ -481,17 +481,7 @@ function AnalysisWorkspace({ mission }) {
               onColumns={next => update({ columns: next })}
               disabled={readOnly || busy}
             />
-            <footer className="shrink-0 space-y-3 border-t border-border p-4">
-              {unexecutedChanges && (
-                <p role="status" className="text-xs leading-5 text-muted">
-                  변경한 설정은 분석 실행 후 결과에 반영됩니다.
-                </p>
-              )}
-              {(error || conditionsError) && (
-                <p role="alert" className="text-xs text-primary">
-                  {error || conditionsError}
-                </p>
-              )}
+            <footer className="shrink-0 space-y-3 border-t border-border bg-surface px-5 py-4">
               <button
                 type="button"
                 disabled={readOnly || busy || Boolean(conditionsError) || !noCodeReady}

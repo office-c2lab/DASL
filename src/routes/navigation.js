@@ -3,7 +3,6 @@ import {
   ClipboardCheck,
   FlaskConical,
   GraduationCap,
-  House,
   Settings,
   Users,
 } from 'lucide-react';
@@ -31,7 +30,6 @@ export const roleNavigation = {
     },
   ],
   admin: [
-    { to: '/admin/home', label: '홈 대시보드', icon: House },
     {
       label: '사용자 관리',
       icon: Users,
@@ -54,6 +52,7 @@ export const roleNavigation = {
 export const getRoleHomePath = role => {
   if (role === 'student') return '/student/missions';
   if (role === 'professor') return '/professor/users/students';
+  if (role === 'admin') return '/admin/users/students';
   return `/${role}/home`;
 };
 

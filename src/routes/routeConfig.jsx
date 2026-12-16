@@ -7,7 +7,6 @@ import { Navigate } from 'react-router-dom';
 import AuthLayout from '../layout/AuthLayout';
 import MainLayout from '../layout/MainLayout';
 import ColorPage from '../pages/color/ColorPage';
-import HomePage from '../pages/home/HomePage';
 import AdminLoginPage from '../pages/login/admin/AdminLoginPage';
 import ProfessorLoginPage from '../pages/login/professor/ProfessorLoginPage';
 import StudentLoginPage from '../pages/login/student/StudentLoginPage';
@@ -76,12 +75,11 @@ function createRoleRoutes(role, LoginPage) {
           { index: true, element: <Navigate to={getRoleHomePath(role)} replace /> },
           {
             path: 'home',
-            element:
-              role === 'admin' ? <HomePage /> : <Navigate to={getRoleHomePath(role)} replace />,
+            element: <Navigate to={getRoleHomePath(role)} replace />,
           },
           { path: 'profile', element: <ProfilePage /> },
           ...(role === 'admin'
-            ? [{ path: 'datasets/*', element: <Navigate to="/admin/home" replace /> }]
+            ? [{ path: 'datasets/*', element: <Navigate to={getRoleHomePath(role)} replace /> }]
             : []),
           ...(role === 'student'
             ? [

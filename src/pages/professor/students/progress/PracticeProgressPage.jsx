@@ -18,7 +18,6 @@ import {
   filterProfessorPracticeRows,
   getPracticeDisplayStatus,
   getPracticeStageLabel,
-  formatLastPracticeAt,
 } from './practiceProgress';
 import PracticeSubmissionList from './PracticeSubmissionList';
 import PracticeProgressBar from './PracticeProgressBar';
@@ -129,13 +128,13 @@ export function MissionPracticeProgress({ missionId }) {
             <table className="w-full min-w-200 table-fixed text-left text-sm">
               <caption className="sr-only">학생별 실습 현황</caption>
               <colgroup>
-                {['14%', '28%', '25%', '13%', '20%'].map(width => (
-                  <col key={width} style={{ width }} />
+                {['18%', '34%', '30%', '18%'].map((width, index) => (
+                  <col key={index} style={{ width }} />
                 ))}
               </colgroup>
               <thead className="bg-background text-xs text-muted">
                 <tr>
-                  {['학생명', '현재 실습 단계', '진행률', '상태', '최근 실습 일시'].map(label => (
+                  {['학생명', '현재 실습 단계', '진행률', '상태'].map(label => (
                     <th
                       key={label}
                       scope="col"
@@ -174,21 +173,12 @@ export function MissionPracticeProgress({ missionId }) {
                       >
                         {displayStatus.label}
                       </td>
-                      <td className="px-4 py-3 text-xs leading-6 whitespace-nowrap text-muted tabular-nums">
-                        {row.lastPracticedAt ? (
-                          <time dateTime={row.lastPracticedAt}>
-                            {formatLastPracticeAt(row.lastPracticedAt)}
-                          </time>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
                     </tr>
                   );
                 })}
                 {!rows.length && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-16 text-center text-sm text-muted">
+                    <td colSpan={4} className="px-4 py-16 text-center text-sm text-muted">
                       <ClipboardList
                         size={28}
                         className="mx-auto mb-3 text-disabled"

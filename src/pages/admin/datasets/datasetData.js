@@ -14,11 +14,10 @@ export const exampleDatasetOwners = {
 
 export const initialDatasets = mockDatasets;
 
-export function filterDatasets(datasets, { source = '', status = '', query = '' }) {
+export function filterDatasets(datasets, { status = '', query = '' }) {
   const keyword = query.trim().toLocaleLowerCase('ko-KR');
   return datasets.filter(
     dataset =>
-      (!source || institutionKey(dataset.source) === institutionKey(source)) &&
       (!status || dataset.active === (status === 'active')) &&
       (!keyword ||
         institutionKey(dataset.source).includes(institutionKey(keyword)) ||

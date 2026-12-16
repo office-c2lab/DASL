@@ -11,7 +11,6 @@ import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import { filterDatasets, formatDatasetDate } from './datasetData';
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
 import { canManageDataset, canViewDataset, ownsDataset } from './datasetAccess';
-import { getDatasetInstitutions } from './datasetInstitutions';
 
 export default function DatasetManagementPage() {
   const { actor, listPath, isProfessor } = useDatasetAccess();
@@ -22,9 +21,7 @@ export default function DatasetManagementPage() {
   const datasets = useDatasetsStore(state => state.datasets);
   const toggleDataset = useDatasetsStore(state => state.toggleDataset);
   const [filters, setFilters] = useState({
-    source: '',
-    status: '',
-    ...restored?.filters,
+    status: restored?.filters?.status ?? '',
   });
   const [searchInput, setSearchInput] = useState(restored?.searchInput ?? '');
   const [query, setQuery] = useState(restored?.query ?? '');
@@ -40,7 +37,6 @@ export default function DatasetManagementPage() {
   const visibleDatasets = datasets.filter(
     dataset => canViewDataset(dataset, actor) && (!isProfessor || ownsDataset(dataset, actor))
   );
-  const institutions = getDatasetInstitutions(visibleDatasets);
   const filtered = filterDatasets(visibleDatasets, {
     ...filters,
     query,
@@ -55,7 +51,7 @@ export default function DatasetManagementPage() {
   }
 
   function reset() {
-    setFilters({ source: '', status: '' });
+    setFilters({ status: '' });
     setSearchInput('');
     setQuery('');
     setPage(1);
@@ -81,12 +77,6 @@ export default function DatasetManagementPage() {
         addLabel="데이터셋 등록"
         filters={[
           {
-            key: 'source',
-            label: '출처',
-            all: '전체 출처',
-            options: institutions.map(value => ({ value, label: value })),
-          },
-          {
             key: 'status',
             label: '상태',
             all: '전체 상태',
@@ -102,10 +92,7 @@ export default function DatasetManagementPage() {
             value={filters[filter.key]}
             onChange={value => changeFilter(filter.key, value)}
             options={[{ value: '', label: filter.all }, ...filter.options]}
-            className={
-              filter.key === 'source' ? 'w-full shrink-0 sm:w-40' : 'w-full shrink-0 sm:w-28'
-            }
-            menuClassName={filter.key === 'source' ? 'sm:w-64' : ''}
+            className="w-full shrink-0 sm:w-28"
           />
         ))}
       />

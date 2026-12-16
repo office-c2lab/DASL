@@ -2,7 +2,7 @@ import { Check, Circle } from 'lucide-react';
 import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorkspace';
 import { getMissionAssistantDatasetsFromRuns } from '../../../../services/missionAiAssistantMock';
 import { useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import ReviewTriggerButton from '../../../../components/review/ReviewTriggerButton';
 import ReviewPanel from '../../../../layout/ReviewPanel';
@@ -31,7 +31,7 @@ import useMissionSubmissionAccess from '../../../../hooks/useMissionSubmissionAc
 import { dashboardUsesDataset } from '../visualization/missionDashboard';
 import {
   saveStudentPracticeCheckpoint,
-  savePracticeBeforeNavigation,
+  finishStudentPracticeRound,
 } from '../../../../services/studentPracticeCheckpoint';
 
 const tabs = [
@@ -41,6 +41,7 @@ const tabs = [
 ];
 
 function SubmissionWorkspace({ mission, studentId, datasetId }) {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const key = JSON.stringify([studentId, mission.id]);
   const savedDashboard = useStudentDashboardStore(state => state.saved[key]);
@@ -89,6 +90,20 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
     data.users.find(
       user => user.role === 'professor' && user.username === feedback?.professorAccount
     )?.name ?? mission.professor;
+  function finishPractice() {
+    try {
+      if (!mission.readOnlyRound) {
+        finishStudentPracticeRound(
+          mission.id,
+          data.studentPracticeRounds?.[key]?.currentNumber ?? 1
+        );
+        toast.success('실습을 종료하고 제출 결과를 보관했습니다.');
+      }
+      navigate(getStudentMissionDestination(mission.id, 'list').to);
+    } catch (error) {
+      toast.error(error.message || '실습을 종료하지 못했습니다. 다시 시도해 주세요.');
+    }
+  }
   function modifyReport() {
     if (!canModify) return;
     if (!submitted || edit || submissionState.beginEdit(key, dashboard)) {
@@ -283,7 +298,6 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
                 </footer>
               }
             >
-              
               <MissionReportContent
                 savedDashboard={activeDashboard}
                 report={report}
@@ -304,13 +318,9 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
           reserveClassName="h-0"
         >
           {submitted && !edit && !revision && (
-            <Link
-              to={getStudentMissionDestination(mission.id, 'list').to}
-              onClick={event => savePracticeBeforeNavigation(event, mission.id, 'submission')}
-              className={primaryButtonClass}
-            >
+            <button type="button" onClick={finishPractice} className={primaryButtonClass}>
               실습 종료
-            </Link>
+            </button>
           )}
         </StudentMissionActionBar>
         {confirmation && (

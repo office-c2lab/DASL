@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { v4 as uuidv4 } from 'uuid';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useStudentMissionStore } from '../stores/useStudentMissionStore';
 import { useStudentAnalysisStore } from '../stores/useStudentAnalysisStore';
@@ -9,6 +10,10 @@ import { useStudentRoundSelectionStore } from '../stores/useStudentRoundSelectio
 import { managementMissions } from '../pages/professor/missions/missionManagementData';
 import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
+import {
+  getPracticeRoundState,
+  startNextPracticeRound,
+} from '../pages/student/missions/rounds/missionRounds';
 import {
   saveStudentCheckpoint,
   hasStudentMissionWork,
@@ -24,6 +29,40 @@ const stores = {
 };
 const getWork = () =>
   Object.fromEntries(Object.entries(stores).map(([name, store]) => [name, store.getState()]));
+
+export function finishStudentPracticeRound(missionId, expectedNumber) {
+  const auth = useAuthStore.getState();
+  if (!auth.isLoggedIn || auth.role !== 'student')
+    throw new Error('학생 로그인 정보를 확인해 주세요.');
+  const actor = { role: auth.role, account: auth.profile?.username ?? '' };
+  const work = getWork();
+  let studentId;
+  let nextNumber;
+  mutateMockDomain(data => {
+    const student = data.users.find(
+      user => user.role === 'student' && user.username === actor.account && user.status === 'active'
+    );
+    if (!student) throw new Error('학생 로그인 정보를 확인해 주세요.');
+    studentId = student.id;
+    const key = JSON.stringify([studentId, missionId]);
+    const round = getPracticeRoundState(data, studentId, missionId);
+    const selectedNumber = useStudentRoundSelectionStore.getState().selections[key];
+    if (round.history.some(item => item.number === selectedNumber))
+      throw new Error('이미 종료한 회차입니다. 현재 실습을 확인해 주세요.');
+    const resetId = data.practiceWorkResets?.[key];
+    if (resetId && sessionStorage.getItem(`dasl.practiceReset:${key}`) !== resetId)
+      throw new Error('실습 정보가 변경되었습니다. 새로고침 후 계속해 주세요.');
+    const next = startNextPracticeRound(data, actor, missionId, work, {
+      expectedNumber,
+      now: new Date().toISOString(),
+      resetId: uuidv4(),
+    });
+    nextNumber = getPracticeRoundState(next, studentId, missionId).currentNumber;
+    return next;
+  });
+  restoreStudentPracticeCheckpoint(missionId);
+  useStudentRoundSelectionStore.getState().selectRound(studentId, missionId, nextNumber);
+}
 
 export function saveStudentPracticeCheckpoint(missionId, step) {
   const auth = useAuthStore.getState();

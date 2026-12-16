@@ -1,9 +1,6 @@
-import { Outlet, useMatch, useNavigate } from 'react-router-dom';
-import { LockKeyhole } from 'lucide-react';
+import { Outlet, useMatch } from 'react-router-dom';
 import { useStudentPracticeView } from '../stores/studentPracticeViewContext';
-import { useStudentRoundSelectionStore } from '../stores/useStudentRoundSelectionStore';
 import {
-  getStudentMissionDestination,
   studentMissionNavigation,
   studentMissionStepDestinations,
 } from '../routes/studentMissionNavigation';
@@ -26,9 +23,7 @@ function LegacyRoundStage({ view, stage }) {
     <section className="space-y-5">
       <header>
         <h1 className="text-xl font-semibold text-text">{studentMissionNavigation[stage].label}</h1>
-        <p className="mt-2 text-sm leading-6 text-muted">
-          이 회차는 제출 당시 저장된 기록으로 표시됩니다.
-        </p>
+        <p className="mt-2 text-sm leading-6 text-muted">제출 당시 저장된 실습 기록입니다.</p>
       </header>
       <div className="min-w-0 rounded-xl border border-border bg-surface p-5">
         {stage === 'dataset' ? (
@@ -67,16 +62,13 @@ function LegacyRoundStage({ view, stage }) {
 
 export default function StudentPracticeRoundWorkspace() {
   const view = useStudentPracticeView();
-  const navigate = useNavigate();
   const match = useMatch('/student/missions/:missionId/:stage');
-  const selectRound = useStudentRoundSelectionStore(state => state.selectRound);
   const legacyStage =
     view &&
     !view.archive.work &&
     ['dataset', ...studentMissionStepDestinations].includes(match?.params.stage);
   return (
     <>
-     
       {legacyStage ? (
         <LegacyRoundStage
           key={`${view.archive.number}:${match.params.stage}`}

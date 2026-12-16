@@ -1,14 +1,10 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { ClipboardList } from 'lucide-react';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import ListFilterBar from '../../../components/filters/ListFilterBar';
-import useStudentMissions from '../../../hooks/useStudentMissions';
+import useStudentResults from '../../../hooks/useStudentResults';
 import StudentResultCard from './StudentResultCard';
-import { getStudentResults, resultTabs } from './studentResults';
-import { useAuthStore } from '../../../stores/useAuthStore';
-import { useMissionAssignmentsStore } from '../../../stores/useMissionAssignmentsStore';
-import { getArchivedStudentResults } from '../missions/rounds/missionRounds';
+import { getStudentResultMissions } from './studentResults';
 
 const sortOptions = [
   { value: 'recent', label: '최근 제출순' },
@@ -16,30 +12,14 @@ const sortOptions = [
 ];
 
 export default function StudentResultsPage() {
-  const studentMissions = useStudentMissions();
-  const studentId = useAuthStore(
-    state => state.profile.userId || state.profile.username || state.name
-  );
-  const data = useMissionAssignmentsStore(state => state.data);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const status = resultTabs.some(tab => tab.key === searchParams.get('status'))
-    ? searchParams.get('status')
-    : 'all';
+  const { records } = useStudentResults();
   const [sort, setSort] = useState('recent');
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
-  const allResults = getStudentResults([
-    ...studentMissions,
-    ...getArchivedStudentResults(data, studentId),
-  ]);
-  const results = getStudentResults(allResults, { status, query, sort });
-
-  function changeStatus(value) {
-    setSearchParams(value === 'all' ? {} : { status: value }, { replace: true });
-  }
+  const allResults = getStudentResultMissions(records);
+  const results = getStudentResultMissions(records, { query, sort });
 
   function reset() {
-    changeStatus('all');
     setSort('recent');
     setSearchInput('');
     setQuery('');
@@ -49,12 +29,6 @@ export default function StudentResultsPage() {
     <section aria-label="나의 실습 결과" className="space-y-6">
       <h1 className="sr-only">나의 실습 결과</h1>
       <ListFilterBar
-        categories={resultTabs.map(tab => ({
-          key: tab.key,
-          label: `${tab.label} ${getStudentResults(allResults, { status: tab.key }).length}`,
-        }))}
-        activeCategory={status}
-        onCategoryChange={changeStatus}
         value={searchInput}
         onValueChange={setSearchInput}
         onSearch={setQuery}
@@ -80,10 +54,7 @@ export default function StudentResultsPage() {
       {results.length ? (
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
           {results.map(mission => (
-            <StudentResultCard
-              key={`${mission.id}:${mission.roundNumber ?? 1}`}
-              mission={mission}
-            />
+            <StudentResultCard key={mission.id} mission={mission} />
           ))}
         </div>
       ) : (

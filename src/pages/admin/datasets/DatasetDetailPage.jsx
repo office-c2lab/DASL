@@ -23,7 +23,6 @@ import { getDatasetListPath } from '../../../routes/datasetNavigation';
 const tabs = [
   { key: 'info', label: '기본 정보' },
   { key: 'preview', label: '데이터 미리보기' },
-  { key: 'profile', label: '프로파일링' },
   { key: 'missions', label: '사용 미션' },
 ];
 

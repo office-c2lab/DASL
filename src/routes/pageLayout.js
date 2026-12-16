@@ -6,7 +6,9 @@ export function isWideMissionPage(pathname) {
   return (
     /^\/student\/missions\/[^/]+\/(profiling|governance|preprocessing|analysis|visualization|submission)(?:\/|$)/.test(
       pathname
-    ) || isProfessorSubmissionPage(pathname)
+    ) ||
+    /^\/student\/results\/[^/]+\/rounds\/[^/]+\/?$/.test(pathname) ||
+    isProfessorSubmissionPage(pathname)
   );
 }
 

@@ -10,12 +10,12 @@ export default function StudentMissionRoundRedirect() {
   const { missionId, roundNumber } = useParams();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const number = Number(roundNumber);
   const studentId = useAuthStore(
     state => state.profile.userId || state.profile.username || state.name
   );
   const data = useMissionAssignmentsStore(state => state.data);
   const round = getPracticeRoundState(data, studentId, missionId);
+  const number = roundNumber === undefined ? round.currentNumber : Number(roundNumber);
   const selectRound = useStudentRoundSelectionStore(state => state.selectRound);
   const valid =
     number === round.currentNumber || round.history.some(item => item.number === number);
@@ -28,9 +28,9 @@ export default function StudentMissionRoundRedirect() {
   if (valid) return null;
   return (
     <div className="space-y-4 py-12 text-center text-sm text-muted">
-      <p>해당 실습 회차를 찾을 수 없습니다.</p>
-      <Link to={getStudentMissionDestination(missionId, 'rounds').to} className="text-primary">
-        실습 회차
+      <p>해당 실습 기록을 찾을 수 없습니다.</p>
+      <Link to={getStudentMissionDestination(missionId, 'overview').to} className="text-primary">
+        미션 개요
       </Link>
     </div>
   );

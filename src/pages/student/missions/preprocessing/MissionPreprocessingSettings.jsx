@@ -3,7 +3,7 @@ import { panelTitleClass } from '../../../../layout/panelStyles';
 import { useMemo, useState } from 'react';
 import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import MissionPreprocessingColumnSummary from './MissionPreprocessingColumnSummary';
-import { CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import {
   preprocessingTools,
@@ -138,19 +138,12 @@ export default function MissionPreprocessingSettings({
         aria-label="전처리 설정 스크롤 영역"
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1"
       >
-        {completed ? (
-          <div role="status" className="space-y-3 rounded-xl bg-soft-blue p-4">
-            <CheckCircle2 size={24} aria-hidden="true" className="text-primary" />
-            <p className="text-sm font-semibold text-text">전처리가 완료되었습니다.</p>
-            <p className="text-xs leading-6 text-muted">
-              중앙에서 결과를 확인하고 다음 단계로 진행하세요. 작업을 변경하려면 전처리 수정을 눌러
-              주세요.
-            </p>
-          </div>
-        ) : !showDetail ? (
+        {!showDetail ? (
           <div aria-label="전처리 작업 선택" className="space-y-5 pb-5">
             <p className="text-xs leading-6 text-muted">
-              처리할 작업을 선택하세요. 적용한 결과는 중앙에서 확인할 수 있습니다.
+              {completed
+                ? '적용된 결과는 중앙에서 확인할 수 있습니다.'
+                : '처리할 작업을 선택하세요. 적용한 결과는 중앙에서 확인할 수 있습니다.'}
             </p>
             <section aria-label="기본 작업" className="space-y-2">
               {availableTools.map(renderTool)}

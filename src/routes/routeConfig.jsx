@@ -30,8 +30,9 @@ import SystemLogPage from '../pages/admin/system/system-logs/SystemLogPage';
 import BackupManagementPage from '../pages/admin/system/backup/BackupManagementPage';
 import StudentMissionsPage from '../pages/student/missions/list/StudentMissionsPage';
 import StudentResultsPage from '../pages/student/results/StudentResultsPage';
+import StudentResultRoundsPage from '../pages/student/results/StudentResultRoundsPage';
+import StudentResultDetailPage from '../pages/student/results/StudentResultDetailPage';
 import StudentMissionOverviewPage from '../pages/student/missions/overview/StudentMissionOverviewPage';
-import StudentMissionRoundsPage from '../pages/student/missions/rounds/StudentMissionRoundsPage';
 import StudentMissionRoundRedirect from '../pages/student/missions/rounds/StudentMissionRoundRedirect';
 import StudentMissionDatasetPage from '../pages/student/missions/dataset/StudentMissionDatasetPage';
 import StudentMissionProfilingPage from '../pages/student/missions/profiling/StudentMissionProfilingPage';
@@ -89,8 +90,13 @@ function createRoleRoutes(role, LoginPage) {
                   path: 'feedback',
                   element: <Navigate to="/student/results?status=reviewed" replace />,
                 },
+                { path: 'results/:missionId', element: <StudentResultRoundsPage /> },
+                {
+                  path: 'results/:missionId/rounds/:roundNumber',
+                  element: <StudentResultDetailPage />,
+                },
                 { path: 'missions/:missionId/overview', element: <StudentMissionOverviewPage /> },
-                { path: 'missions/:missionId/rounds', element: <StudentMissionRoundsPage /> },
+                { path: 'missions/:missionId/rounds', element: <StudentMissionRoundRedirect /> },
                 {
                   path: 'missions/:missionId/rounds/:roundNumber',
                   element: <StudentMissionRoundRedirect />,

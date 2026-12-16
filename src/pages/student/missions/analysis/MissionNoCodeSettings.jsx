@@ -1,10 +1,9 @@
-import { v4 as uuidv4 } from 'uuid';
+import { analysisTypeIcons } from './missionAnalysisIcons';
 import { useState } from 'react';
+import { CircleHelp } from 'lucide-react';
 import MissionAnalysisTypeGuideDialog from './MissionAnalysisTypeGuideDialog';
 import MissionBasicAggregationSettings from './MissionBasicAggregationSettings';
 import MissionAnalysisColumnPicker from './MissionAnalysisColumnPicker';
-import { Plus, Check, CircleHelp } from 'lucide-react';
-import { analysisTypeIcons } from './missionAnalysisIcons';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import { noCodeAnalysisTypes, noCodeColumns } from './missionNoCodeAnalysis';
 import { analysisPeriodColumns } from './missionAnalysisConditions';
@@ -28,86 +27,43 @@ export default function MissionNoCodeSettings({
   const all = noCodeColumns(target);
   const periods = analysisPeriodColumns(target);
   return (
-    <div className="mission-no-code-settings space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-text">분석 유형</h2>
-        <button
-          type="button"
-          onClick={() => setGuideOpen(true)}
-          className="inline-flex cursor-pointer items-center gap-1 text-xs text-muted hover:text-primary"
-        >
-          분석 유형 안내 <CircleHelp size={13} aria-hidden="true" />
-        </button>
-      </div>
+    <div className="mission-no-code-settings min-w-0 space-y-5">
+      <section aria-label="분석 유형 선택" className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-text">분석 유형</h3>
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            유형 안내 <CircleHelp size={13} aria-hidden="true" />
+          </button>
+        </div>
+        <CustomDropdown
+          ariaLabel="분석 유형"
+          value={type}
+          options={noCodeAnalysisTypes.map(item => ({
+            value: item.id,
+            label: item.label,
+            icon: analysisTypeIcons[item.id],
+          }))}
+          onChange={onType}
+          disabled={disabled}
+          className="w-full min-w-0"
+        />
+      </section>
       {guideOpen && (
         <MissionAnalysisTypeGuideDialog initialType={type} onClose={() => setGuideOpen(false)} />
       )}
-      <fieldset className="grid min-w-0 grid-cols-[repeat(4,minmax(9rem,1fr))] gap-2 overflow-x-auto">
-        <legend className="sr-only">분석 유형 선택</legend>
-        {noCodeAnalysisTypes.map(item => {
-          const Icon = analysisTypeIcons[item.id];
-          const active = type === item.id;
-          return (
-            <label
-              key={item.id}
-              className={`relative flex min-h-20 min-w-36 cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3 ${active ? 'border-primary bg-soft-blue' : 'border-border bg-surface'} ${disabled ? 'cursor-not-allowed' : ''}`}
-            >
-              <input
-                type="radio"
-                name="analysis-type"
-                aria-label={item.label}
-                checked={active}
-                disabled={disabled}
-                onChange={() => onType(item.id)}
-                className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-              />
-              <span
-                className={`flex items-center justify-between ${active ? 'text-primary' : 'text-muted'}`}
-              >
-                <Icon size={16} aria-hidden="true" />
-                {active && <Check size={13} aria-hidden="true" />}
-              </span>
-              <span className={`text-sm font-medium ${active ? 'text-primary' : 'text-text'}`}>
-                {item.label}
-              </span>
-            </label>
-          );
-        })}
-      </fieldset>
-      <section className="space-y-4 border-t border-border pt-6" aria-label="노코드 분석 설정">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-text">분석 설정</h2>
-          {['basic', 'trend'].includes(type) && (
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() =>
-                onAggregations([
-                  ...(aggregations.length
-                    ? aggregations
-                    : [{ id: 'initial', column: '', fn: '', name: '' }]),
-                  { id: uuidv4(), column: '', fn: '', name: '' },
-                ])
-              }
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm text-xs text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"
-            >
-              <Plus size={14} aria-hidden="true" />
-              분석 항목 추가
-            </button>
-          )}
-        </div>
+      <section className="min-w-0 border-t border-border pt-5" aria-label="분석 조건">
         {type === 'query' ? (
-          <div className="space-y-3">
-            <div className="">
-              <MissionAnalysisColumnPicker
-                label="조회할 컬럼"
-                options={all}
-                value={columns}
-                onChange={onColumns}
-                disabled={disabled}
-              />
-            </div>
-          </div>
+          <MissionAnalysisColumnPicker
+            label="조회할 컬럼"
+            options={all}
+            value={columns}
+            onChange={onColumns}
+            disabled={disabled}
+          />
         ) : ['basic', 'trend'].includes(type) ? (
           <MissionBasicAggregationSettings
             target={target}
@@ -120,17 +76,17 @@ export default function MissionNoCodeSettings({
             disabled={disabled}
           />
         ) : (
-          <div className="flex flex-wrap items-center gap-2 text-sm leading-6 text-text">
+          <div className="space-y-2">
+            <h3 className="text-sm font-medium text-text">분석 대상 컬럼</h3>
             <CustomDropdown
               ariaLabel="분석 대상 컬럼"
               value={columns[0] ?? ''}
               options={all}
               onChange={value => onColumns([value])}
               disabled={disabled}
-              placeholder="분석할 컬럼"
-              className="w-full min-w-0 sm:w-auto sm:min-w-40 sm:max-w-60"
+              placeholder="분포를 확인할 컬럼 선택"
+              className="w-full min-w-0"
             />
-            <span>의 분포를 확인합니다.</span>
           </div>
         )}
       </section>

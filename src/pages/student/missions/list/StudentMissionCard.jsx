@@ -1,27 +1,25 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
 import {
   primaryButtonClass,
   deepPrimaryButtonClass,
 } from '../../../../components/buttons/buttonStyles';
+import { getStudentMissionListStatus } from './studentMissionList';
 import { missionStatuses } from '../shared/studentMissionData';
 import useMissionDatasets from '../../../../hooks/useMissionDatasets';
 import { useAuthStore } from '../../../../stores/useAuthStore';
 import { useStudentRoundSelectionStore } from '../../../../stores/useStudentRoundSelectionStore';
 
-export default function StudentMissionCard({ mission, resultView = false }) {
+export default function StudentMissionCard({ mission }) {
   const navigate = useNavigate();
   const studentId = useAuthStore(
     state => state.profile.userId || state.profile.username || state.name
   );
   const selectRound = useStudentRoundSelectionStore(state => state.selectRound);
   const datasets = useMissionDatasets(mission.id);
-  const status = missionStatuses[mission.status];
-  const inProgress = mission.status === 'inProgress';
-  const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
-  const resultPath = getStudentMissionDestination(mission.id, 'result').to;
-  const action = resultView ? '실습 결과 확인' : status.action;
+  const status = missionStatuses[getStudentMissionListStatus(mission)];
+  const inProgress = getStudentMissionListStatus(mission) === 'inProgress';
+  const action = status.action;
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-surface p-4 sm:p-5">
@@ -36,8 +34,9 @@ export default function StudentMissionCard({ mission, resultView = false }) {
       </div>
       <h2 className="text-base leading-6 font-semibold text-text">
         <Link
-          to={resultView ? resultPath : getStudentMissionDestination(mission.id, 'overview').to}
+          to={getStudentMissionDestination(mission.id, 'overview').to}
           className="text-text hover:text-primary"
+          onClick={() => selectRound(studentId, mission.id, mission.roundNumber ?? 1)}
           aria-label={`${mission.title} 상세 정보 보기`}
         >
           {mission.title}
@@ -60,33 +59,19 @@ export default function StudentMissionCard({ mission, resultView = false }) {
         </div>
       </dl>
       <div className="mt-5 border-t border-border pt-4">
-        {status.notice && (
-          <div className="space-y-1.5">
-            <p className={`text-xs font-semibold ${status.className}`}>{status.notice.title}</p>
-            <p className="text-xs leading-5 text-muted">{status.notice.description}</p>
-          </div>
-        )}
         <button
           type="button"
           aria-label={`${mission.title} ${action}`}
           onClick={() => {
             selectRound(studentId, mission.id, mission.roundNumber ?? 1);
-            if (resultView) {
-              navigate(resultPath);
-            } else if (mission.status === 'submitted' && mission.hasSubmission) {
-              navigate(getStudentMissionDestination(mission.id, 'submission').to);
-            } else if (canPractice) {
-              navigate(
-                getStudentMissionDestination(
-                  mission.id,
-                  inProgress ? mission.resumeDestination : 'overview'
-                ).to
-              );
-            } else {
-              toast.info(status.preparationMessage);
-            }
+            navigate(
+              getStudentMissionDestination(
+                mission.id,
+                inProgress ? (mission.resumeDestination ?? 'overview') : 'overview'
+              ).to
+            );
           }}
-          className={`${inProgress && !resultView ? deepPrimaryButtonClass : primaryButtonClass} mt-2 w-full gap-2`}
+          className={`${inProgress ? deepPrimaryButtonClass : primaryButtonClass} mt-2 w-full gap-2`}
         >
           {action}
         </button>

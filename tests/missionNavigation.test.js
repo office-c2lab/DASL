@@ -1,3 +1,5 @@
+import { getStudentMissionList } from '../src/pages/student/missions/list/studentMissionList.js';
+import { getStudentResults } from '../src/pages/student/results/studentResults.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -6,13 +8,13 @@ import {
 } from '../src/pages/student/missions/shared/studentMissionData.js';
 import {
   studentMissionStepDestinations,
+  studentMissionNavigation,
   getStudentMissionDestination,
 } from '../src/routes/studentMissionNavigation.js';
 import { isWideMissionPage } from '../src/routes/pageLayout.js';
 import {
   getMissionPracticeState,
   isCompletedMission,
-  getMissionListSection,
 } from '../src/pages/student/missions/shared/missionProgress.js';
 
 test('six mission steps lead directly from preprocessing to analysis and consistent labels', () => {
@@ -84,58 +86,19 @@ test('submitted work completes all six steps and returns to the submitted result
   );
 });
 
-test('active missions and completed results form disjoint lists, including newly submitted work', () => {
+test('completed missions stay in the mission list and also appear among submitted results', () => {
   const submissions = { [JSON.stringify(['student', 'chuncheon-population'])]: [{ id: 'final' }] };
   const missions = studentMissions.map(mission =>
     getMissionPracticeState(mission, 'student', [], {}, {}, { submissions })
   );
-  const active = missions.filter(mission => !isCompletedMission(mission));
-  const completed = missions.filter(isCompletedMission);
-  assert.equal(active.length + completed.length, missions.length);
-  assert.equal(
-    active.some(mission => mission.id === 'chuncheon-population'),
-    false
-  );
-  assert.equal(
-    completed.some(mission => mission.id === 'chuncheon-population'),
-    true
-  );
-  assert.equal(
-    active.some(mission => isCompletedMission(mission)),
-    false
-  );
-  assert.equal(
-    completed.some(mission => mission.status === 'reviewed'),
-    true
-  );
-  assert.equal(
-    active.some(mission => mission.status === 'expired'),
-    false
-  );
-  assert.equal(isCompletedMission({ status: 'notStarted' }), false);
-  assert.equal(isCompletedMission({ status: 'inProgress' }), false);
-});
-
-test('reviewed missions appear only in professor feedback while submitted results stay in My Results', () => {
-  const groups = Object.fromEntries(
-    ['missions', 'results', 'feedback'].map(section => [
-      section,
-      studentMissions.filter(mission => getMissionListSection(mission) === section),
-    ])
-  );
-  assert.equal(Object.values(groups).flat().length, studentMissions.length);
-  assert.ok(groups.feedback.length > 0);
-  assert.ok(groups.results.length > 0);
-  assert.ok(groups.feedback.every(mission => mission.status === 'reviewed'));
-  assert.ok(groups.results.every(mission => mission.status === 'submitted'));
-  assert.ok(groups.missions.every(mission => !isCompletedMission(mission)));
-  const reviewed = groups.feedback[0];
-  assert.ok(reviewed.feedback.content.trim());
-  assert.ok(Number.isFinite(Date.parse(reviewed.feedback.reviewedAt)));
-  assert.equal(
-    getStudentMissionDestination(reviewed.id, 'result').to,
-    `/student/missions/${reviewed.id}/submission?view=result`
-  );
+  const list = getStudentMissionList(missions);
+  const results = getStudentResults(missions);
+  assert.equal(list.length, studentMissions.length);
+  assert.ok(list.some(mission => mission.id === 'chuncheon-population'));
+  assert.ok(results.some(mission => mission.id === 'chuncheon-population'));
+  assert.ok(list.some(mission => mission.status === 'reviewed'));
+  assert.ok(results.every(isCompletedMission));
+  assert.ok(list.some(mission => !isCompletedMission(mission)));
 });
 
 test('missions have no submission deadlines and formerly expired work remains available', () => {
@@ -144,6 +107,15 @@ test('missions have no submission deadlines and formerly expired work remains av
   const available = getMissionPracticeState(mission, 'student', [], {});
   assert.equal(available.status, 'notStarted');
   assert.equal(available.resumeDestination, 'dataset');
-  assert.equal(getMissionListSection(available), 'missions');
+  assert.deepEqual(getStudentMissionList([available]), [available]);
   assert.equal(isCompletedMission(available), false);
+});
+
+test('mission navigation has no round menu while preserving the six learning stages', () => {
+  assert.equal(Object.hasOwn(studentMissionNavigation, 'rounds'), false);
+  assert.equal(
+    Object.values(studentMissionNavigation).some(item => /회차/.test(item.label)),
+    false
+  );
+  assert.equal(studentMissionStepDestinations.length, 6);
 });

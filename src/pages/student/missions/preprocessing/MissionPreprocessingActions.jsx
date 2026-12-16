@@ -18,7 +18,7 @@ export default function MissionPreprocessingActions({
       <p role="status" className="text-xs leading-5 text-muted">
         {disabledReason ||
           (completed
-            ? '전처리가 완료되었습니다.'
+            ? '작업을 변경하려면 전처리 수정을 눌러 주세요.'
             : editing
               ? '변경된 결과를 확인한 뒤 전처리를 완료해 주세요.'
               : '적용 결과를 확인한 뒤 전처리를 완료해 주세요.')}

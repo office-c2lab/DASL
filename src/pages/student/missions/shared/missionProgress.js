@@ -9,12 +9,6 @@ import { missionSteps } from './studentMissionData.js';
 import { getMissionDatasetKey } from '../profiling/missionProfiling.js';
 
 export const isCompletedMission = mission => ['submitted', 'reviewed'].includes(mission.status);
-export const getMissionListSection = mission =>
-  mission.status === 'reviewed'
-    ? 'feedback'
-    : mission.status === 'submitted'
-      ? 'results'
-      : 'missions';
 
 export function getDatasetProgress(dataset, studentId, missionId, state) {
   const {

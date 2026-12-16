@@ -283,34 +283,7 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
                 </footer>
               }
             >
-              <section
-                aria-label="제출 요건 확인"
-                className="mb-5 rounded-xl border border-border bg-background p-4"
-              >
-                <h3 className="mb-3 text-sm font-semibold">제출 요건 확인</h3>
-                <ul className="space-y-2">
-                  {[
-                    ['대시보드 저장', Boolean(activeDashboard?.dashboard?.widgets?.length)],
-                    ['분석 결과 해석', Boolean(report.interpretation?.trim())],
-                    ['주요 시사점', Boolean(report.implications?.trim())],
-                    ['공유 및 반출 범위', Boolean(report.sharingDecision)],
-                    ['공유 및 반출 판단 근거', Boolean(report.sharingReason?.trim())],
-                  ].map(([label, complete]) => {
-                    const Icon = complete ? Check : Circle;
-                    return (
-                      <li key={label} className="flex items-center gap-2 text-xs text-muted">
-                        <Icon
-                          size={14}
-                          aria-hidden="true"
-                          className={complete ? 'text-primary' : 'text-disabled'}
-                        />
-                        <span>{label}</span>
-                        <span className="ml-auto">{complete ? '완료' : '필요'}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
+              
               <MissionReportContent
                 savedDashboard={activeDashboard}
                 report={report}

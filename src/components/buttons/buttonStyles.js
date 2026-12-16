@@ -9,4 +9,4 @@ const primaryButtonBaseClass =
 
 export const primaryButtonClass = `${primaryButtonBaseClass} bg-primary hover:bg-deep-blue focus-visible:outline-primary`;
 
-export const deepPrimaryButtonClass = `${primaryButtonBaseClass} bg-navy hover:bg-navy/90 focus-visible:outline-navy`;
+export const deepPrimaryButtonClass = `${primaryButtonBaseClass} bg-deep-blue hover:bg-deep-blue/90 focus-visible:outline-deep-blue`;

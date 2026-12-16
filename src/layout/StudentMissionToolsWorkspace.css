@@ -60,10 +60,3 @@ body:has(.mission-tools) .dasl-main-content {
 .mission-tools-content > aside[hidden] {
   display: none;
 }
-.mission-tools-content .mission-no-code-settings fieldset {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  overflow: visible;
-}
-.mission-tools-content .mission-no-code-settings fieldset > label {
-  min-width: 0;
-}

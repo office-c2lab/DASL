@@ -5,8 +5,6 @@ import { useStudentAnalysisStore } from '../stores/useStudentAnalysisStore';
 import { useStudentDashboardStore } from '../stores/useStudentDashboardStore';
 import { useStudentSubmissionStore } from '../stores/useStudentSubmissionStore';
 import { getMockDomain, mutateMockDomain } from './mockDataRepository';
-import { v4 as uuidv4 } from 'uuid';
-import { startNextPracticeRound } from '../pages/student/missions/rounds/missionRounds';
 import { useStudentRoundSelectionStore } from '../stores/useStudentRoundSelectionStore';
 import { managementMissions } from '../pages/professor/missions/missionManagementData';
 import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
@@ -56,7 +54,7 @@ export function saveStudentPracticeCheckpoint(missionId, step) {
     const key = JSON.stringify([student.id, missionId]);
     const resetId = data.practiceWorkResets?.[key];
     if (resetId && sessionStorage.getItem(`dasl.practiceReset:${key}`) !== resetId)
-      throw new Error('실습 회차가 변경되었습니다. 새로고침 후 최신 회차에서 계속해 주세요.');
+      throw new Error('실습 정보가 변경되었습니다. 새로고침 후 계속해 주세요.');
     const datasets = Array.isArray(mission.datasetIds)
       ? data.datasets.filter(dataset => dataset.active && mission.datasetIds.includes(dataset.id))
       : getMissionDatasets(missionId, data.datasets);
@@ -78,35 +76,6 @@ export function saveStudentPracticeCheckpoint(missionId, step) {
       new Date().toISOString()
     );
   });
-}
-
-export function startNewStudentPracticeRound(missionId, expectedNumber) {
-  const auth = useAuthStore.getState();
-  if (!auth.isLoggedIn || auth.role !== 'student')
-    throw new Error('학생 로그인 정보를 확인해 주세요.');
-  restoreStudentPracticeCheckpoint(missionId);
-  mutateMockDomain(data =>
-    startNextPracticeRound(
-      data,
-      { role: auth.role, account: auth.profile?.username ?? '' },
-      missionId,
-      getWork(),
-      { expectedNumber, now: new Date().toISOString(), resetId: uuidv4() }
-    )
-  );
-  restoreStudentPracticeCheckpoint(missionId);
-  const updated = getMockDomain();
-  const student = updated.users.find(
-    user => user.role === 'student' && user.username === auth.profile?.username
-  );
-  if (student)
-    useStudentRoundSelectionStore
-      .getState()
-      .selectRound(
-        student.id,
-        missionId,
-        updated.studentPracticeRounds[JSON.stringify([student.id, missionId])].currentNumber
-      );
 }
 
 export function savePracticeBeforeNavigation(event, missionId, step) {

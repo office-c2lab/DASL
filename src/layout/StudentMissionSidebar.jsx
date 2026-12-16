@@ -8,35 +8,19 @@ import {
   studentMissionStepDestinations,
 } from '../routes/studentMissionNavigation';
 import useMissionGovernanceAccess from '../hooks/useMissionGovernanceAccess';
-import { ArrowLeft, ClipboardList, Database, History } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Database } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { savePracticeBeforeNavigation } from '../services/studentPracticeCheckpoint';
-import { useAuthStore } from '../stores/useAuthStore';
-import { useMissionAssignmentsStore } from '../stores/useMissionAssignmentsStore';
-import { getPracticeRoundState } from '../pages/student/missions/rounds/missionRounds';
-import { useStudentRoundSelectionStore } from '../stores/useStudentRoundSelectionStore';
 import { useStudentPracticeView } from '../stores/studentPracticeViewContext';
 
 export default function StudentMissionSidebar({ mission }) {
   const { pathname } = useLocation();
   const stagePath = pathname.split('/').slice(4).join('/');
-  const current = stagePath.startsWith('rounds') ? 'rounds' : stagePath || 'overview';
+  const current = stagePath.startsWith('rounds') ? 'overview' : stagePath || 'overview';
   const saveBeforeMove = event => savePracticeBeforeNavigation(event, mission.id, current);
   const overview = getStudentMissionDestination(mission.id, 'overview');
   const dataset = getStudentMissionDestination(mission.id, 'dataset');
   const list = getStudentMissionDestination(mission.id, 'list');
-  const rounds = getStudentMissionDestination(mission.id, 'rounds');
-  const studentId = useAuthStore(
-    state => state.profile.userId || state.profile.username || state.name
-  );
-  const data = useMissionAssignmentsStore(state => state.data);
-  const round = getPracticeRoundState(data, studentId, mission.id);
-  const selected = useStudentRoundSelectionStore(
-    state => state.selections[JSON.stringify([studentId, mission.id])]
-  );
-  const selectedNumber = round.history.some(item => item.number === selected)
-    ? selected
-    : round.currentNumber;
   const view = useStudentPracticeView();
   const preprocessingAccess = useMissionPreprocessingAccess(mission.id);
   const profilingAccess = useMissionProfilingAccess(mission.id);
@@ -67,22 +51,6 @@ export default function StudentMissionSidebar({ mission }) {
         </h2>
       </section>
 
-    <NavLink
-        to={rounds.to}
-        onClick={saveBeforeMove}
-        aria-label={`${rounds.label} ${selectedNumber}회차`}
-        title={rounds.label}
-        className={({ isActive }) =>
-          `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
-        }
-      >
-        <History size={16} className="shrink-0" aria-hidden="true" />
-        <span className="sidebar-label whitespace-nowrap">실습 회차</span>
-        <span className="sidebar-label ml-auto whitespace-nowrap tabular-nums">
-          {selectedNumber}회차
-        </span>
-      </NavLink>
-
       <NavLink
         to={overview.to}
         onClick={saveBeforeMove}
@@ -96,7 +64,6 @@ export default function StudentMissionSidebar({ mission }) {
         <ClipboardList size={16} className="shrink-0" aria-hidden="true" />
         <span className="sidebar-label whitespace-nowrap">{overview.label}</span>
       </NavLink>
-  
 
       <div>
         <p className="sidebar-label mb-2 px-1 text-xs text-muted">실습 단계</p>

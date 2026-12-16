@@ -11,7 +11,7 @@ import { getPracticeListLabel, professorPracticeListPath } from './professorPrac
 export const roleNavigation = {
   student: [
     { to: '/student/missions', label: '실습 미션', icon: FlaskConical, end: false },
-    { to: '/student/results', label: '나의 실습 결과', icon: ClipboardCheck },
+    { to: '/student/results', label: '나의 실습 결과', icon: ClipboardCheck, end: false },
   ],
   professor: [
     {

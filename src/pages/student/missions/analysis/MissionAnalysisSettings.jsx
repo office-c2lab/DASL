@@ -22,7 +22,7 @@ export default function MissionAnalysisSettings({
       aria-label="분석 설정 스크롤 영역"
       className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 py-5 sm:px-4"
     >
-      <div className="mission-no-code-settings mx-auto w-full max-w-4xl space-y-6">
+      <div className="mission-no-code-settings w-full min-w-0 space-y-5">
         <MissionNoCodeSettings
           groupBy={groupBy}
           aggregations={aggregations}

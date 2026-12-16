@@ -267,19 +267,24 @@ test('previous rounds remain visible to their student and can be reviewed by the
   );
 });
 
-test('visiting the rounds page preserves the actual last practice step', () => {
+test('the removed rounds page cannot overwrite the last saved practice step', () => {
   const { data, work } = fixture();
-  const saved = saveStudentCheckpoint(
-    data,
-    actor,
-    mission.id,
-    'rounds',
-    work,
-    { status: 'submitted', completedSteps: 6, submittedAt: submission.submittedAt },
-    'now'
+  const before = structuredClone(data);
+  assert.throws(
+    () =>
+      saveStudentCheckpoint(
+        data,
+        actor,
+        mission.id,
+        'rounds',
+        work,
+        { status: 'submitted', completedSteps: 6, submittedAt: submission.submittedAt },
+        'now'
+      ),
+    /저장할 실습 단계/
   );
-  assert.equal(saved.studentPracticeSnapshots[key].step, 'submission');
-  assert.equal(saved.studentPracticeRounds[key].currentNumber, 1);
+  assert.deepEqual(data, before);
+  assert.equal(data.studentPracticeSnapshots[key].step, 'submission');
 });
 
 test('read-only round projections show historical work and block actions without altering the active round', () => {

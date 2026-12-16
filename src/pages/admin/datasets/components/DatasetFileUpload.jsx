@@ -119,7 +119,7 @@ export default function DatasetFileUpload({
         )}
         <p role="status" className="max-w-full break-all text-sm font-medium text-text">
           {reading
-            ? '파일을 검증하고 있습니다.'
+            ? '파일을 업로드하고 있습니다.'
             : value
               ? value.fileName
               : spacious
@@ -128,7 +128,7 @@ export default function DatasetFileUpload({
         </p>
         <p className="mt-2 text-xs text-muted">
           {spacious && value
-            ? '파일 검증이 완료되었습니다.'
+            ? '업로드가 완료되었습니다.'
             : value
               ? `${formatFileSize(value.fileSize)} · ${value.rowCount.toLocaleString('ko-KR')}행 · ${value.columnCount}열`
               : 'CSV, XLSX, XLS · 최대 20MB'}
@@ -158,20 +158,7 @@ export default function DatasetFileUpload({
           )}
         </div>
       </div>
-      {spacious && value && (
-        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {[
-            ['파일 크기', formatFileSize(value.fileSize)],
-            ['전체 행', `${value.rowCount.toLocaleString('ko-KR')}행`],
-            ['전체 컬럼', `${value.columnCount}개`],
-          ].map(([title, detail]) => (
-            <div key={title} className="min-w-0 border-l border-border pl-4">
-              <dt className="text-xs text-muted">{title}</dt>
-              <dd className="mt-1.5 break-words text-sm font-semibold text-text">{detail}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+ 
     </div>
   );
 }

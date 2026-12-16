@@ -10,6 +10,7 @@ function normalizeOption(option) {
     label: option.label ?? String(option.value),
     value: option.value,
     disabled: Boolean(option.disabled),
+    icon: option.icon,
   };
 }
 
@@ -61,6 +62,7 @@ export default function CustomDropdown({
       (multiple ? selectedValues.includes(option.value) : option.value === value)
   );
   const selectedOption = normalizedOptions[selectedIndex];
+  const SelectedIcon = !multiple ? selectedOption?.icon : null;
   const selectedOptions = multiple
     ? selectedValues
         .map(item => normalizedOptions.find(option => !option.selectAll && option.value === item))
@@ -270,6 +272,7 @@ export default function CustomDropdown({
         aria-expanded={isOpen}
         aria-controls={isOpen ? `${dropdownId}-listbox` : undefined}
       >
+        {SelectedIcon && <SelectedIcon size={16} aria-hidden="true" className="shrink-0" />}
         <span className="min-w-0 flex-1 truncate">
           {selectedLabel ??
             (multiple
@@ -305,6 +308,7 @@ export default function CustomDropdown({
                 ? selectedValues.includes(option.value)
                 : option.value === value;
             const isHighlighted = index === highlightedIndex;
+            const OptionIcon = option.icon;
 
             return (
               <li
@@ -330,6 +334,7 @@ export default function CustomDropdown({
                         : 'text-text hover:bg-background'
                   }`}
                 >
+                  {OptionIcon && <OptionIcon size={16} aria-hidden="true" className="shrink-0" />}
                   <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">
                     {option.label}
                   </span>

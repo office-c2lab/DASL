@@ -19,6 +19,24 @@ export default function MissionPreprocessingHistory({ history, disabled, onToggl
   if (!history.length)
     return <p className="py-14 text-center text-sm text-muted">적용한 전처리 작업이 없습니다.</p>;
 
+  function toggleButton(item, index) {
+    return (
+      <button
+        type="button"
+        aria-label={`${index + 1}번 작업 ${item.reverted ? '다시 실행' : '되돌리기'}`}
+        onClick={() => onToggle(index)}
+        disabled={disabled}
+        className="inline-flex min-h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs text-primary hover:bg-soft-blue focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"
+      >
+        {item.reverted ? (
+          <RotateCw size={15} aria-hidden="true" />
+        ) : (
+          <RotateCcw size={15} aria-hidden="true" />
+        )}
+        {item.reverted ? '다시 실행' : '되돌리기'}
+      </button>
+    );
+  }
   return (
     <MissionWorkHistoryTable
       caption="전처리 작업별 조건과 처리 결과"
@@ -28,7 +46,7 @@ export default function MissionPreprocessingHistory({ history, disabled, onToggl
         ['대상 컬럼', 'w-28'],
         ['처리 조건', 'w-48'],
         ['처리 결과', 'min-w-72', 2],
-        ['관리', 'w-28'],
+        ...(onToggle ? [['관리', 'w-28']] : []),
       ]}
     >
       {history.map((item, index) => (
@@ -50,22 +68,7 @@ export default function MissionPreprocessingHistory({ history, disabled, onToggl
           <td className="min-w-36 py-4 pr-3 pl-2 text-left leading-5 whitespace-nowrap text-muted tabular-nums">
             남은 데이터 {item.rowCount.toLocaleString()}행
           </td>
-          <td className="px-2 py-3">
-            <button
-              type="button"
-              aria-label={`${index + 1}번 작업 ${item.reverted ? '다시 실행' : '되돌리기'}`}
-              onClick={() => onToggle(index)}
-              disabled={disabled}
-              className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-primary hover:bg-soft-blue focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled"
-            >
-              {item.reverted ? (
-                <RotateCw size={15} aria-hidden="true" />
-              ) : (
-                <RotateCcw size={15} aria-hidden="true" />
-              )}
-              {item.reverted ? '다시 실행' : '되돌리기'}
-            </button>
-          </td>
+          {onToggle && <td className="px-2 py-3">{toggleButton(item, index)}</td>}
         </tr>
       ))}
     </MissionWorkHistoryTable>

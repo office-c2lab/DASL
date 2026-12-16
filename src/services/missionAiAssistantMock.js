@@ -5,11 +5,81 @@ export function getMissionAssistantScope(context) {
     context.stage,
     context.datasets
       .map(dataset => [dataset.id, dataset.versionId ?? '', dataset.fingerprint ?? ''])
-      .sort(([a], [b]) => a.localeCompare(b)),
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
   ]);
 }
 
+export const missionAssistantStageGuides = {
+  profiling: {
+    title: '데이터 품질을 함께 살펴볼게요.',
+    description: '결측값, 이상값, 데이터 분포를 확인하고 품질 검토 기준을 정리할 수 있어요.',
+    questions: [
+      '데이터 품질 검토는 어떤 순서로 진행하나요?',
+      '결측값과 이상값은 어떻게 판단하나요?',
+      '데이터 분포를 확인할 때 무엇을 봐야 하나요?',
+    ],
+    answer:
+      '프로파일링을 실행한 뒤 결측값, 중복값, 이상값과 컬럼별 분포를 확인해 보세요. 데이터의 의미와 분석 목적을 근거로 품질을 판단하고, 실제 결과를 확인하여 데이터 품질 검토에 기록해 주세요.',
+  },
+  governance: {
+    title: '보안 및 거버넌스 판단을 도와드릴게요.',
+    description:
+      '컬럼의 식별 가능성과 민감도를 살펴보고 데이터 활용 범위와 판단 근거를 정리할 수 있어요.',
+    questions: [
+      '개인 식별 가능성이 있는 컬럼은 어떻게 구분하나요?',
+      '민감도와 허용 활용 범위는 어떻게 판단하나요?',
+      '보안 및 거버넌스 검토 근거는 어떻게 작성하나요?',
+    ],
+    answer:
+      '컬럼별 식별 가능성과 민감도를 분류하고, 다른 컬럼과 결합했을 때 개인을 식별할 수 있는지도 확인해 보세요. 실습에서 제공한 보안 기준과 데이터 활용 목적을 바탕으로 민감도, 허용 활용 범위와 판단 근거를 작성해 주세요. 대화만으로 분류나 검토 결과가 변경되지는 않아요.',
+  },
+  preprocessing: {
+    title: '전처리 방법을 함께 정리해 볼게요.',
+    description:
+      '결측값 처리, 중복 데이터 처리, 데이터 유형 변경 방법을 살펴보고 적용 전후를 비교할 수 있어요.',
+    questions: [
+      '전처리 작업은 어떤 순서로 진행하나요?',
+      '결측값을 제거할지 대체할지 어떻게 판단하나요?',
+      '전처리를 완료하기 전에 무엇을 확인하나요?',
+    ],
+    answer:
+      '품질 검토에서 확인한 내용을 바탕으로 결측값을 제거하거나 대체하고, 중복 데이터를 확인하거나 제거해 보세요. 숫자·문자·날짜 등 데이터 유형도 분석 목적에 맞게 변경할 수 있어요. 적용 전후의 행 수와 값의 변화를 비교하고, 결과를 확인한 뒤 전처리 완료를 눌러 주세요.',
+  },
+  visualization: {
+    title: '분석 결과를 시각화해 볼게요.',
+    description: '분석 결과에 맞는 표현 방식과 축을 선택하고 대시보드를 구성할 수 있어요.',
+    questions: [
+      '분석 결과에 맞는 차트는 어떻게 선택하나요?',
+      '시각화의 축과 단위는 어떻게 설정하나요?',
+      '대시보드 저장 전에 무엇을 확인하나요?',
+    ],
+    answer:
+      '도구의 분석 결과 목록에서 대시보드에 표시할 결과를 추가해 보세요. 항목 간 비교는 막대 차트, 시간에 따른 변화는 선 차트처럼 분석 목적에 맞는 표현 방식을 선택하세요. 각 카드의 설정에서 축과 분석 값을 확인하고 제목과 단위를 점검한 뒤 대시보드를 저장해 주세요.',
+  },
+};
+
+export function getMissionAssistantDatasetsFromRuns(runs = []) {
+  const datasets = new Map();
+  for (const run of runs) {
+    const source = run.sourceSnapshot;
+    if (!source?.datasetId) continue;
+    const key = JSON.stringify([source.datasetId, source.versionId, source.fingerprint]);
+    datasets.set(key, {
+      id: source.datasetId,
+      name: source.datasetName ?? run.targetName,
+      versionId: source.versionId,
+      fingerprint: source.fingerprint,
+      columns: source.columns ?? [],
+      rowCount: source.preparedRowCount ?? 0,
+      columnCount: source.columns?.length ?? 0,
+    });
+  }
+  return [...datasets.values()];
+}
+
 export function getMissionAssistantQuestions(context) {
+  const guide = missionAssistantStageGuides[context.stage];
+  if (guide) return guide.questions;
   if (context.stage === 'submission')
     return [
       '대시보드의 주요 분석 결과를 설명해 줘.',
@@ -44,6 +114,8 @@ export function buildMissionAssistantAnswer(context, question) {
         `• ${dataset.name}: ${dataset.rowCount.toLocaleString('ko-KR')}행 · ${dataset.columnCount}열`
     )
     .join('\n');
+  if (missionAssistantStageGuides[context.stage])
+    return missionAssistantStageGuides[context.stage].answer;
   if (/표시|억제|소규모|민감|식별|보안/.test(question))
     return '데이터 분석에서는 데이터 단위나 민감도 분류에 따른 조회 제한과 최소 집계 건수 제한을 적용하지 않아요. 분석 목적에 맞는 컬럼과 집계 방법을 선택하고 결과의 의미를 확인해 주세요.';
   if (/구조|몇.*행|몇.*열|데이터셋|선택한 데이터/.test(question))

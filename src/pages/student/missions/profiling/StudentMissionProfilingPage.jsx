@@ -1,16 +1,16 @@
 import { v4 as uuidv4 } from 'uuid';
-import ReviewTriggerButton from '../../../../components/review/ReviewTriggerButton';
-import { getAnalysisReviewTarget, isAnalysisReviewTarget } from './missionReviewScope';
-import { hasPendingQualityDraft } from './missionReviewState';
+import MissionToolContent from '../../../../layout/MissionToolContent';
+import MissionProfilingPanel from './MissionProfilingPanel';
+import { isAnalysisReviewTarget } from './missionReviewScope';
 import useMissionGovernanceAccess from '../../../../hooks/useMissionGovernanceAccess';
-import { getProfilingCompletion, getReviewResultView } from './missionReviewState';
+import { getReviewResultView } from './missionReviewState';
 import {
   PROFILING_ANALYSIS_VERSION,
   inferTableTypes,
   isNumericType,
 } from '../../../../services/profiling/profilingTypes.js';
-import { useId, useMemo, useState } from 'react';
-import { ChartNoAxesCombined, CircleHelp, CirclePlay, LoaderCircle } from 'lucide-react';
+import { useId, useMemo, useRef, useState } from 'react';
+import { ChartNoAxesCombined, CircleHelp } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
@@ -40,20 +40,14 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   const [view, setView] = useState('auto');
   const [distributionColumn, setDistributionColumn] = useState('');
   const [busy, setBusy] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
+  const runningRef = useRef(false);
+  const [runError, setRunError] = useState('');
   const [guideOpen, setGuideOpen] = useState(false);
   const reviewPanelId = useId();
   const storageKey = getMissionDatasetKey(studentId, mission.id, dataset.id);
   const result = useStudentMissionStore(state => state.profilingRuns[storageKey]);
   const saveRun = useStudentMissionStore(state => state.saveProfilingRun);
   const draft = useStudentMissionStore(state => state.profilingDrafts[storageKey]);
-  const review = useStudentMissionStore(state => state.profilingReviews[storageKey]);
-  const draftBank = useStudentMissionStore(state => state.qualityReviewDraftBank[storageKey]);
-  const reviewSession = useStudentMissionStore(state => state.qualityReviewSessions[storageKey]);
-  const qualityDraft = useStudentMissionStore(state => state.qualityReviewDrafts[storageKey]);
-  const issues = useStudentMissionStore(state => state.qualityIssues[storageKey]);
-  const startReview = useStudentMissionStore(state => state.startQualityReview);
-  const switchQualityTarget = useStudentMissionStore(state => state.switchQualityReviewTarget);
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
   const columns = version.columns;
   const types = useMemo(
@@ -64,21 +58,6 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   const checks = profilingChecks
     .filter(check => check.value !== 'statistics' || hasNumeric)
     .map(check => check.value);
-  const reviewed = getProfilingCompletion({
-    dataset,
-    result,
-    conditions: draft,
-    completed: review,
-    issues,
-    activeDraft: qualityDraft,
-    draftBank,
-  }).complete;
-  const reviewStarted = Boolean(
-    result &&
-    (reviewSession === result.id ||
-      qualityDraft?.runId === result.id ||
-      issues?.some(issue => issue.runId === result.id))
-  );
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
   const controlsDisabled = readOnly || busy || source.loading || Boolean(source.error);
   const activeView = view === 'auto' ? (result ? 'result' : 'source') : view;
@@ -118,16 +97,21 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   }
 
   async function run() {
-    if (controlsDisabled || !columns.length || !checks.length) return;
+    if (runningRef.current || controlsDisabled || !columns.length || !checks.length) return;
+    runningRef.current = true;
     setBusy(true);
+    setRunError('');
     try {
+      await new Promise(resolve => setTimeout(resolve, 0));
       const computed = runMissionProfiling(dataset, columns, checks, source.table);
       saveRun(storageKey, { ...computed, id: uuidv4() });
       setView(checks.length === 1 && checks.includes('distribution') ? 'distribution' : 'result');
       toast.success('프로파일링이 완료되었습니다.');
     } catch (error) {
+      setRunError(error.message);
       toast.error(error.message);
     } finally {
+      runningRef.current = false;
       setBusy(false);
     }
   }
@@ -135,7 +119,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   return (
     <>
       <div
-        className={`grid items-stretch gap-5 lg:h-[calc(100dvh-7.25rem)] lg:min-h-[28rem] ${reviewOpen ? 'xl:grid-cols-[minmax(0,1fr)_22rem]' : 'grid-cols-1'}`}
+        className={`grid items-stretch gap-5 lg:h-[calc(100dvh-7.25rem)] lg:min-h-[28rem] grid-cols-1`}
       >
         <ProfilingCard title="프로파일링 결과">
           <div className="mb-4 flex shrink-0 flex-wrap gap-x-4 gap-y-2 border-b border-border">
@@ -193,74 +177,49 @@ function DatasetProfiling({ dataset, studentId, mission }) {
           ) : (
             <MissionProfilingResults result={result} stale={stale} />
           )}
-          <div className="mt-auto flex shrink-0 items-center justify-end gap-4 pt-5">
-            {showSource && (
-              <p role="status" className="mr-auto min-w-0 text-xs text-muted tabular-nums">
-                전체 {version.rowCount.toLocaleString('ko-KR')}행 ·{' '}
-                {version.columns.length.toLocaleString('ko-KR')}개 컬럼
-              </p>
-            )}
-            {showSource || !result || (stale && !readOnly) ? (
-              <button
-                type="button"
-                onClick={run}
-                disabled={controlsDisabled || !columns.length || !checks.length}
-                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-disabled"
-              >
-                {busy ? (
-                  <LoaderCircle
-                    size={16}
-                    className="animate-spin motion-reduce:animate-none"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <CirclePlay size={16} aria-hidden="true" />
-                )}
-                {busy ? '전체 데이터 분석 중' : '프로파일링 실행'}
-              </button>
-            ) : (
-              <ReviewTriggerButton
-                panelId={reviewPanelId}
-                expanded={reviewOpen}
-                completed={reviewed}
-                started={reviewStarted}
+          {showSource && (
+            <p role="status" className="mt-auto shrink-0 pt-5 text-xs text-muted tabular-nums">
+              전체 {version.rowCount.toLocaleString('ko-KR')}행 ·{' '}
+              {version.columns.length.toLocaleString('ko-KR')}개 컬럼
+            </p>
+          )}
+        </ProfilingCard>
+        <MissionToolContent>
+          <MissionProfilingPanel
+            onRun={run}
+            runDisabled={controlsDisabled || !columns.length || !checks.length}
+            busy={busy}
+            message={
+              runError ||
+              (source.loading
+                ? '원본 데이터를 불러오는 중입니다.'
+                : source.error ||
+                  (readOnly
+                    ? '제출·종료된 실습은 프로파일링을 실행할 수 없습니다.'
+                    : stale
+                      ? '데이터 또는 조건이 변경되었습니다. 프로파일링을 다시 실행해 주세요.'
+                      : !columns.length
+                        ? '프로파일링할 컬럼이 없습니다.'
+                        : ''))
+            }
+          >
+            {({ profilingAction }) => (
+              <MissionQualityReviewDrawer
+                embedded
+                id={reviewPanelId}
+                dataset={dataset}
+                storageKey={storageKey}
+                result={result}
+                stale={stale}
                 readOnly={readOnly}
-                initialLabel="품질 검토하기"
-                disabled={!result || stale || busy || (readOnly && !reviewed)}
-                disabledReason={
-                  stale
-                    ? '변경한 조건으로 프로파일링을 다시 실행해 주세요.'
-                    : !result
-                      ? '프로파일링을 먼저 실행해 주세요.'
-                      : undefined
-                }
-                onClick={() => {
-                  if (reviewOpen) {
-                    setReviewOpen(false);
-                    return;
-                  }
-                  if (!result || stale || busy) return;
-                  if (!reviewed && !readOnly) startReview(storageKey, result.id);
-                  if (!readOnly && !hasPendingQualityDraft(qualityDraft))
-                    switchQualityTarget(storageKey, getAnalysisReviewTarget(result));
-                  setReviewOpen(true);
-                }}
+                disabled={busy}
+                profilingAction={profilingAction}
+                needsProfiling={!result || stale}
+                onTargetChange={syncReviewTarget}
               />
             )}
-          </div>
-        </ProfilingCard>
-        {reviewOpen && result && (
-          <MissionQualityReviewDrawer
-            id={reviewPanelId}
-            dataset={dataset}
-            storageKey={storageKey}
-            result={result}
-            stale={stale}
-            readOnly={readOnly}
-            onClose={() => setReviewOpen(false)}
-            onTargetChange={syncReviewTarget}
-          />
-        )}
+          </MissionProfilingPanel>
+        </MissionToolContent>
       </div>
       {guideOpen && <MissionProfilingGuideDialog onClose={() => setGuideOpen(false)} />}
       <StudentMissionActionBar

@@ -74,7 +74,7 @@ function DatasetGovernance({ dataset, studentId, mission }) {
   return (
     <>
       <div
-        className={`grid items-stretch gap-5 lg:h-[calc(100dvh-7.25rem)] lg:min-h-[28rem] ${decisionOpen ? 'xl:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}
+        className={`grid items-stretch gap-5 lg:h-[calc(100dvh-7.25rem)] lg:min-h-[28rem] grid-cols-1`}
       >
         <section
           aria-label="보안 및 거버넌스 판단"
@@ -189,25 +189,26 @@ function DatasetGovernance({ dataset, studentId, mission }) {
               )}
             </>
           )}
-          <div className="mt-auto flex shrink-0 items-center justify-end gap-4 pt-5">
-            {tab === 'source' && (
-              <p role="status" className="mr-auto min-w-0 text-xs text-muted tabular-nums">
-                전체 {version.rowCount.toLocaleString('ko-KR')}행 ·{' '}
-                {version.columns.length.toLocaleString('ko-KR')}개 컬럼
-              </p>
-            )}
-            <ReviewTriggerButton
-              panelId={decisionPanelId}
-              expanded={decisionOpen}
-              completed={completed}
-              started={reviewStarted}
-              readOnly={readOnly}
-              initialLabel="보안 및 거버넌스 검토하기"
-              disabled={source.loading || Boolean(error)}
-              disabledReason={source.loading ? '원본 데이터를 불러오는 중입니다.' : error}
-              onClick={() => setDecisionOpen(open => !open)}
-            />
-          </div>
+          {tab === 'source' && (
+            <p
+              role="status"
+              className="mt-auto min-w-0 shrink-0 pt-5 text-xs text-muted tabular-nums"
+            >
+              전체 {version.rowCount.toLocaleString('ko-KR')}행 ·{' '}
+              {version.columns.length.toLocaleString('ko-KR')}개 컬럼
+            </p>
+          )}
+          <ReviewTriggerButton
+            panelId={decisionPanelId}
+            expanded={decisionOpen}
+            completed={completed}
+            started={reviewStarted}
+            readOnly={readOnly}
+            initialLabel="보안 및 거버넌스 검토하기"
+            disabled={source.loading || Boolean(error)}
+            disabledReason={source.loading ? '원본 데이터를 불러오는 중입니다.' : error}
+            onClick={() => setDecisionOpen(open => !open)}
+          />
         </section>
         {decisionOpen && (
           <MissionGovernanceDecision

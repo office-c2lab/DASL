@@ -56,6 +56,7 @@ export default function MissionRepeatableFields({
           </button>
         </div>
       ))}
+      <div className='flex justify-end'>
       <button
         type="button"
         disabled={disabled}
@@ -73,6 +74,9 @@ export default function MissionRepeatableFields({
         <Plus size={16} aria-hidden="true" />
         {label} 추가
       </button>
+
+      </div>
+      
     </div>
   );
 }

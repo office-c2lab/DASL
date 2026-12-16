@@ -1,6 +1,9 @@
+import PanelCloseButton from '../../../../components/panels/PanelCloseButton';
+import { panelTitleClass } from '../../../../layout/panelStyles';
 import { v4 as uuidv4 } from 'uuid';
 import {
   analysisWorkspaceMatchesRun,
+  getActiveAnalysisRun,
   createAnalysisSourceSnapshot,
   getMissionAnalysisCompletion,
   getAnalysisRunReadiness,
@@ -17,8 +20,9 @@ import {
   noCodeAnalysisTypes,
 } from './missionNoCodeAnalysis';
 import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorkspace';
-import MissionAiAssistantButton from '../shared/MissionAiAssistantButton';
-import { useState } from 'react';
+import MissionToolContent from '../../../../layout/MissionToolContent';
+import { MissionToolsContext } from '../../../../components/assistant/missionToolsContext';
+import { useContext, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
@@ -45,6 +49,8 @@ import ConfirmDialog from '../../../../components/dialogs/ConfirmDialog';
 import { getAnalysisResultName, getCompletedAnalysisRuns } from './missionAnalysisResultsList';
 
 function AnalysisWorkspace({ mission }) {
+  const tools = useContext(MissionToolsContext);
+  const openSettings = () => tools?.setActive('stage');
   const studentId = useAuthStore(
     state => state.profile.userId || state.profile.username || state.name
   );
@@ -99,12 +105,9 @@ function AnalysisWorkspace({ mission }) {
       : columns.length === 1 &&
         Boolean(columns[0]) &&
         (!['trend', 'regional'].includes(analysisType) || Boolean(dimension)));
-  const currentRun = history.find(
-    run =>
-      run.id === workspace?.activeRunId &&
-      run.status !== 'error' &&
-      run.fingerprint === selected?.fingerprint &&
-      analysisWorkspaceMatchesRun(workspace, run)
+  const currentRun = getActiveAnalysisRun({ history, workspace, target: selected });
+  const unexecutedChanges = Boolean(
+    currentRun && !analysisWorkspaceMatchesRun(workspace, currentRun)
   );
   const viewedRun = history.find(run => run.id === workspace?.viewedRunId && run.result);
   const displayedRun = viewedRun ?? currentRun;
@@ -178,11 +181,9 @@ function AnalysisWorkspace({ mission }) {
       filters: structuredClone(run.filters ?? []),
       groupBy: analysisGroupColumns(run.groupBy),
       aggregations: structuredClone(run.aggregations ?? []),
-      activeRunId: dataChanged || run.status === 'error' ? null : run.id,
-      tab: 'settings',
-      viewedRunId: null,
     });
     setError('');
+    openSettings();
   }
   function execute() {
     if (readOnly || !selected || busy) return;
@@ -229,7 +230,6 @@ function AnalysisWorkspace({ mission }) {
         { activate: false }
       );
       if (isCurrent()) {
-        update({ activeRunId: null });
         setError(cause.message);
       }
     } finally {
@@ -278,7 +278,6 @@ function AnalysisWorkspace({ mission }) {
             <div aria-label="분석 보기" className="flex min-w-0 flex-1 gap-5 overflow-x-auto">
               {[
                 ['source', '분석 대상 데이터'],
-                ['settings', '분석 설정'],
                 ['result', '분석 결과'],
                 ['history', '분석 결과 목록'],
               ].map(([value, label]) => (
@@ -299,7 +298,6 @@ function AnalysisWorkspace({ mission }) {
                 </button>
               ))}
             </div>
-            <MissionAiAssistantButton />
           </div>
           {tables.loading && tab !== 'history' && !viewedRun ? (
             <MissionSourceData
@@ -330,7 +328,7 @@ function AnalysisWorkspace({ mission }) {
                 </>
               )}
             </div>
-          ) : tab === 'source' ? (
+          ) : tab === 'source' || tab === 'settings' ? (
             <>
               {tables.error && (
                 <p role="alert" className="mt-3 text-xs text-primary">
@@ -345,37 +343,6 @@ function AnalysisWorkspace({ mission }) {
                 />
               </div>
             </>
-          ) : tab === 'settings' ? (
-            <MissionAnalysisSettings
-              target={selected}
-              columns={columns}
-              analysisType={analysisType}
-              dimension={dimension}
-              filters={filters}
-              groupBy={groupBy}
-              aggregations={aggregations}
-              onFilters={next => update({ filters: next, activeRunId: null })}
-              onGroupBy={next => update({ groupBy: next, activeRunId: null })}
-              onAggregations={next => update({ aggregations: next, activeRunId: null })}
-              onType={type =>
-                update({
-                  analysisType: type,
-                  columns: type === 'query' ? noCodeColumns(selected) : [],
-                  dimension: '',
-                  groupBy: [],
-                  activeRunId: null,
-                })
-              }
-              onDimension={next =>
-                update({
-                  dimension: next,
-                  groupBy: groupBy.filter(column => column !== next),
-                  activeRunId: null,
-                })
-              }
-              onColumns={next => update({ columns: next, activeRunId: null })}
-              disabled={readOnly || busy}
-            />
           ) : tab === 'result' ? (
             <MissionAnalysisResults
               run={displayedRun}
@@ -447,28 +414,13 @@ function AnalysisWorkspace({ mission }) {
                 tab === 'result' &&
                 !viewedRun &&
                 currentRun &&
-                !resultReadiness.allowed && (
-                  <p className="mr-auto text-xs text-muted">{resultReadiness.reason}</p>
+                (unexecutedChanges || !resultReadiness.allowed) && (
+                  <p role="status" className="mr-auto text-xs text-muted">
+                    {unexecutedChanges
+                      ? '설정이 변경되었습니다. 분석 실행 후 결과를 확정해 주세요.'
+                      : resultReadiness.reason}
+                  </p>
                 )}
-              {tab === 'settings' ? (
-                <button
-                  type="button"
-                  disabled={readOnly || busy || Boolean(conditionsError) || !noCodeReady}
-                  onClick={execute}
-                  className={primaryButtonClass}
-                >
-                  {busy ? '분석 실행 중' : '분석 실행'}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={!selected}
-                  onClick={() => update({ tab: 'settings', viewedRunId: null })}
-                  className={primaryButtonClass}
-                >
-                  분석 설정
-                </button>
-              )}
               {tab === 'result' && !viewedRun && currentRun && (
                 <button
                   type="button"
@@ -478,6 +430,7 @@ function AnalysisWorkspace({ mission }) {
                     tables.loading ||
                     Boolean(tables.error) ||
                     !resultReadiness.allowed ||
+                    unexecutedChanges ||
                     completedRun?.id === currentRun.id
                   }
                   onClick={() => {
@@ -494,6 +447,62 @@ function AnalysisWorkspace({ mission }) {
             </footer>
           )}
         </section>
+        {selected && (
+          <MissionToolContent>
+            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
+              <h2 className={panelTitleClass}>분석 설정</h2>
+              <PanelCloseButton ariaLabel="분석 설정 패널 닫기" />
+            </header>
+            <MissionAnalysisSettings
+              target={selected}
+              columns={columns}
+              analysisType={analysisType}
+              dimension={dimension}
+              filters={filters}
+              groupBy={groupBy}
+              aggregations={aggregations}
+              onFilters={next => update({ filters: next })}
+              onGroupBy={next => update({ groupBy: next })}
+              onAggregations={next => update({ aggregations: next })}
+              onType={type =>
+                update({
+                  analysisType: type,
+                  columns: type === 'query' ? noCodeColumns(selected) : [],
+                  dimension: '',
+                  groupBy: [],
+                })
+              }
+              onDimension={next =>
+                update({
+                  dimension: next,
+                  groupBy: groupBy.filter(column => column !== next),
+                })
+              }
+              onColumns={next => update({ columns: next })}
+              disabled={readOnly || busy}
+            />
+            <footer className="shrink-0 space-y-3 border-t border-border p-4">
+              {unexecutedChanges && (
+                <p role="status" className="text-xs leading-5 text-muted">
+                  변경한 설정은 분석 실행 후 결과에 반영됩니다.
+                </p>
+              )}
+              {(error || conditionsError) && (
+                <p role="alert" className="text-xs text-primary">
+                  {error || conditionsError}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={readOnly || busy || Boolean(conditionsError) || !noCodeReady}
+                onClick={execute}
+                className={`${primaryButtonClass} w-full`}
+              >
+                {busy ? '분석 실행 중' : '분석 실행'}
+              </button>
+            </footer>
+          </MissionToolContent>
+        )}
       </MissionAssistantWorkspace>
       {deleteTargets.length > 0 && (
         <ConfirmDialog

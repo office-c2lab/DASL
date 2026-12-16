@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 import { useState } from 'react';
 import MissionAnalysisTypeGuideDialog from './MissionAnalysisTypeGuideDialog';
 import MissionBasicAggregationSettings from './MissionBasicAggregationSettings';
@@ -50,7 +50,7 @@ export default function MissionNoCodeSettings({
           return (
             <label
               key={item.id}
-              className={`relative flex min-h-28 min-w-36 cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3 ${active ? 'border-primary bg-soft-blue' : 'border-border bg-surface'} ${disabled ? 'cursor-not-allowed' : ''}`}
+              className={`relative flex min-h-20 min-w-36 cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3 ${active ? 'border-primary bg-soft-blue' : 'border-border bg-surface'} ${disabled ? 'cursor-not-allowed' : ''}`}
             >
               <input
                 type="radio"
@@ -70,7 +70,6 @@ export default function MissionNoCodeSettings({
               <span className={`text-sm font-medium ${active ? 'text-primary' : 'text-text'}`}>
                 {item.label}
               </span>
-              <span className="text-sm leading-5 text-muted">{item.description}</span>
             </label>
           );
         })}

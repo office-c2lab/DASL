@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 import { hasReviewTarget } from './missionReviewEvidence';
 import { getAnalysisReviewTarget, isAnalysisReviewTarget } from './missionReviewScope';
 import {
@@ -44,19 +44,21 @@ export default function MissionQualityAssessment({
     draft && !isAnalysisReviewTarget(draft.column, draft.type) && hasPendingQualityDraft(draft);
   const target = legacy
     ? { column: draft.column, type: draft.type, columns: [draft.column], checks: [draft.type] }
-    : getAnalysisReviewTarget(result);
+    : getAnalysisReviewTarget(result ?? { columns: [], checks: [] });
   const targetColumn = target.column;
   const targetType = target.type;
-  const profile = result.profiles.find(item => item.name === targetColumn);
+  const profile = result?.profiles.find(item => item.name === targetColumn);
   const available = hasReviewTarget(result, targetColumn, targetType);
-  const disabled = stale || readOnly;
+  const disabled = !result || !available || stale || readOnly;
   const reference = getQualityReference(result, targetColumn, targetType);
 
-  const duplicate = findDuplicateQualityReview(
-    issues,
-    { runId: result.id, versionId: result.versionId, column: targetColumn, type: targetType },
-    draft?.editingIssueId
-  );
+  const duplicate =
+    result &&
+    findDuplicateQualityReview(
+      issues,
+      { runId: result.id, versionId: result.versionId, column: targetColumn, type: targetType },
+      draft?.editingIssueId
+    );
   function updateDraft(changes) {
     if (disabled) return;
     onValidationError?.('');
@@ -140,7 +142,9 @@ export default function MissionQualityAssessment({
       )}
       {!available && (
         <p role="status" className="text-xs text-muted">
-          현재 분석에서 검토할 수 없는 범위입니다. 분석 조건을 확인해 주세요.
+          {result
+            ? '현재 분석에서 검토할 수 없는 범위입니다. 분석 조건을 확인해 주세요.'
+            : '프로파일링을 실행한 뒤 작성해 주세요.'}
         </p>
       )}
       <div>

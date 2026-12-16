@@ -1,10 +1,13 @@
+import PanelCloseButton from '../components/panels/PanelCloseButton';
+import { panelTitleClass } from './panelStyles';
 // Adapted from sift/src/pages/AIAssistantPanel.jsx with local mock conversations.
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, MessageSquarePlus, Send, Sparkles, X } from 'lucide-react';
+import { ArrowRight, MessageSquarePlus, Send, Sparkles } from 'lucide-react';
 import ConfirmDialog from '../components/dialogs/ConfirmDialog';
 import { useMissionAssistantStore } from '../stores/useMissionAssistantStore';
 import {
   getMissionAssistantScope,
+  missionAssistantStageGuides,
   getMissionAssistantQuestions,
 } from '../services/missionAiAssistantMock';
 import './MissionAiAssistantPanel.css';
@@ -26,7 +29,13 @@ function WaitingMessage() {
   );
 }
 
-export default function MissionAiAssistantPanel({ id, triggerId, context, onClose }) {
+export default function MissionAiAssistantPanel({
+  id,
+  triggerId,
+  context,
+  onClose,
+  embedded = false,
+}) {
   const dialogRef = useRef(null);
   const contentRef = useRef(null);
   const inputRef = useRef(null);
@@ -42,6 +51,7 @@ export default function MissionAiAssistantPanel({ id, triggerId, context, onClos
     closeRef.current = onClose;
   }, [onClose]);
   useEffect(() => {
+    if (embedded) return;
     const dialog = dialogRef.current;
     const trigger = document.getElementById(triggerId) ?? document.activeElement;
     const media = window.matchMedia('(min-width: 1280px)');
@@ -73,7 +83,7 @@ export default function MissionAiAssistantPanel({ id, triggerId, context, onClos
       const target = document.getElementById(triggerId) ?? trigger;
       if (target?.isConnected) target.focus({ preventScroll: true });
     };
-  }, [triggerId]);
+  }, [triggerId, embedded]);
   useEffect(() => {
     const content = contentRef.current;
     content?.scrollTo({
@@ -84,9 +94,10 @@ export default function MissionAiAssistantPanel({ id, triggerId, context, onClos
   function ask(question) {
     void state.ask(scope, context, question);
   }
+  const Panel = embedded ? 'section' : 'dialog';
   return (
     <>
-      <dialog
+      <Panel
         id={id}
         ref={dialogRef}
         aria-labelledby={titleId}
@@ -94,12 +105,16 @@ export default function MissionAiAssistantPanel({ id, triggerId, context, onClos
           event.preventDefault();
           onClose();
         }}
-        className="mission-ai-panel fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-80 max-w-full min-w-0 flex-col overflow-hidden border border-border bg-surface p-3 text-text shadow-xl shadow-navy/10 outline-none open:flex backdrop:bg-navy/30 xl:static xl:h-full xl:max-h-none xl:shrink-0 xl:rounded-2xl xl:shadow-none"
+        className={
+          embedded
+            ? 'mission-ai-panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface p-3 text-text'
+            : 'mission-ai-panel fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-80 max-w-full min-w-0 flex-col overflow-hidden border border-border bg-surface p-3 text-text shadow-xl shadow-navy/10 outline-none open:flex backdrop:bg-navy/30 xl:static xl:h-full xl:max-h-none xl:shrink-0 xl:rounded-2xl xl:shadow-none'
+        }
       >
         <header className="flex shrink-0 items-center gap-2 border-b border-border pb-3">
           <Sparkles size={21} aria-hidden="true" className="shrink-0 text-primary" />
-          <h2 id={titleId} className="min-w-0 flex-1 text-sm font-semibold text-text">
-            AI 데이터 어시스턴트
+          <h2 id={titleId} className={`min-w-0 flex-1 ${panelTitleClass}`}>
+            AI 학습 도우미
           </h2>
           <button
             type="button"
@@ -109,26 +124,21 @@ export default function MissionAiAssistantPanel({ id, triggerId, context, onClos
           >
             <MessageSquarePlus size={14} aria-hidden="true" />새 대화
           </button>
-          <button
-            type="button"
-            aria-label="AI 어시스턴트 닫기"
-            onClick={onClose}
-            className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-background hover:text-text"
-          >
-            <X size={17} aria-hidden="true" />
-          </button>
+          <PanelCloseButton onClose={onClose} ariaLabel="AI 어시스턴트 닫기" />
         </header>
         <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
           <div className="space-y-2 rounded-xl border border-border bg-soft-blue p-3">
             <strong className="text-sm font-semibold text-text">
               {context.stage === 'submission'
                 ? '보고서 작성을 도와드릴게요.'
-                : '데이터에 대해 질문해 보세요.'}
+                : (missionAssistantStageGuides[context.stage]?.title ??
+                  '데이터에 대해 질문해 보세요.')}
             </strong>
             <p className="text-xs leading-5 text-muted">
               {context.stage === 'submission'
                 ? '저장된 대시보드와 분석 결과를 참고하여 결과 해석과 시사점을 함께 정리할 수 있어요.'
-                : '분석 조건, 기초 통계, 데이터 정제와 결과 해석을 함께 살펴볼 수 있어요.'}
+                : (missionAssistantStageGuides[context.stage]?.description ??
+                  '분석 조건, 기초 통계, 데이터 정제와 결과 해석을 함께 살펴볼 수 있어요.')}
             </p>
             <p className="text-xs leading-5 text-muted">
               {context.stage === 'submission' ? '참조 분석 결과 · ' : '선택 데이터 · '}
@@ -215,7 +225,7 @@ export default function MissionAiAssistantPanel({ id, triggerId, context, onClos
             <Send size={15} aria-hidden="true" />
           </button>
         </form>
-      </dialog>
+      </Panel>
       {confirmNewChat && (
         <ConfirmDialog
           title="새로운 대화를 시작할까요?"

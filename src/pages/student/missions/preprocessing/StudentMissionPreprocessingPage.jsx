@@ -1,3 +1,4 @@
+import MissionToolContent from '../../../../layout/MissionToolContent';
 import ConfirmDialog from '../../../../components/dialogs/ConfirmDialog';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -22,6 +23,7 @@ import {
 import MissionSourceData from '../shared/MissionSourceData';
 import MissionPreprocessingSettings from './MissionPreprocessingSettings';
 import MissionPreprocessingPreview from './MissionPreprocessingPreview';
+import MissionPreprocessingActions from './MissionPreprocessingActions';
 
 const emptyOperations = [];
 function DatasetPreprocessing({ mission, dataset, studentId }) {
@@ -34,11 +36,11 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
   const operations = session?.operations ?? emptyOperations;
   const [newSettings, setSettings] = useState(() =>
     createPreprocessingSettings(
-      'role',
+      'missing',
       dataset.versions.find(item => item.id === dataset.currentVersionId)?.columns[0]
     )
   );
-  const [tab, setTab] = useState('result');
+  const [tab, setTab] = useState('source');
   const [error, setError] = useState('');
   const [resetOpen, setResetOpen] = useState(false);
   const editing = Boolean(session?.editing);
@@ -84,7 +86,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
     setError('');
   }
   function apply() {
-    if (unavailable || completed || replay.error) return;
+    if (unavailable || completed || replay.error) return false;
     try {
       const nextOperations = editingOperation
         ? revisePreprocessingOperations(source.columns, source.rows, operations, editor.index, {
@@ -100,37 +102,80 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
           ? `${last.affected}개 중복 행을 확인했습니다. 전처리 결과에서 확인 대상을 표시합니다.`
           : `${last.label} 적용 · ${last.affected}개 처리·확인`
       );
+      return true;
     } catch (cause) {
       setError(cause.message);
+      return false;
     }
   }
   // Keep absolutely positioned table captions inside the viewport-bound workspace.
   return (
     <div className="relative flex h-[calc(100dvh-6rem)] min-h-0 flex-col overflow-hidden sm:h-[calc(100dvh-7.25rem)]">
-      <div className="grid min-h-0 flex-1 items-stretch gap-5 overflow-y-auto overscroll-contain lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
-        <MissionPreprocessingSettings
-          columns={source.columns}
-          settings={settings}
-          onChange={value => {
-            if (editingOperation)
-              store.updatePreprocessingEditor(key, { ...editor, settings: value });
-            else setSettings(value);
-            setError('');
-          }}
-          table={settingsTable}
-          editingOperation={editingOperation}
-          onCancelOperation={() => {
-            store.updatePreprocessingEditor(key, null);
-            setError('');
-          }}
-          onApply={apply}
-          onReset={() => {
-            if (!unavailable && !completed && !editingOperation) setResetOpen(true);
-          }}
-          resetDisabled={unavailable || completed || editingOperation || !operations.length}
-          disabled={unavailable || completed || Boolean(replay.error)}
-          error={error || replay.error}
-        />
+      <div className="grid min-h-0 flex-1 items-stretch gap-5 overflow-y-auto overscroll-contain lg:grid-cols-1 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <MissionToolContent>
+          <MissionPreprocessingSettings
+            columns={source.columns}
+            completed={completed}
+            settings={settings}
+            onChange={value => {
+              if (editingOperation)
+                store.updatePreprocessingEditor(key, { ...editor, settings: value });
+              else setSettings(value);
+              setError('');
+            }}
+            table={settingsTable}
+            editingOperation={editingOperation}
+            onCancelOperation={() => {
+              store.updatePreprocessingEditor(key, null);
+              setError('');
+            }}
+            onApply={apply}
+            onReset={() => {
+              if (!unavailable && !completed && !editingOperation) setResetOpen(true);
+            }}
+            resetDisabled={unavailable || completed || editingOperation || !operations.length}
+            disabled={unavailable || completed || Boolean(replay.error)}
+            error={error || replay.error}
+            actions={
+              <MissionPreprocessingActions
+                completed={completed}
+                editing={editing}
+                disabled={unavailable}
+                saveDisabled={
+                  unavailable ||
+                  Boolean(replay.error) ||
+                  editingOperation ||
+                  !replay.result.rows.length
+                }
+                disabledReason={
+                  source.loading
+                    ? '원본 데이터를 불러오는 중입니다.'
+                    : sourceError ||
+                      replay.error ||
+                      (editingOperation
+                        ? '작업 수정을 적용하거나 취소해 주세요.'
+                        : !replay.result.rows.length
+                          ? '저장할 데이터가 없습니다.'
+                          : '')
+                }
+                onCancelEdit={() => {
+                  if (unavailable) return;
+                  store.cancelPreprocessingEdit(key);
+                  setError('');
+                }}
+                onComplete={() => {
+                  if (unavailable || replay.error || editingOperation || !replay.result.rows.length)
+                    return;
+                  save(operations, true);
+                  toast.info('전처리를 완료했습니다.');
+                }}
+                onEdit={() => {
+                  if (!unavailable) store.beginPreprocessingEdit(key, sourceId);
+                }}
+              />
+            }
+          />
+        </MissionToolContent>
         {source.loading || sourceError ? (
           <section className="flex min-h-96 min-w-0 rounded-2xl border border-border bg-surface p-5 lg:min-h-0 lg:overflow-hidden">
             <MissionSourceData
@@ -144,16 +189,9 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
             originalRows={source.rows}
             result={replay.result}
             sourceChanged={Boolean(saved && !session)}
-            restorationFailed={Boolean(replay.error)}
             tab={tab}
             onTabChange={setTab}
-            completed={completed}
-            editing={editing}
-            editingOperation={editingOperation}
-            onCancelEdit={() => {
-              store.cancelPreprocessingEdit(key);
-              setError('');
-            }}
+            historyDisabled={unavailable || completed || editingOperation}
             onToggleOperation={index => {
               if (unavailable || completed || editingOperation) return;
               try {
@@ -173,14 +211,6 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
                 );
               }
             }}
-            disabled={unavailable}
-            onComplete={() => {
-              if (unavailable || replay.error || editingOperation || !replay.result.rows.length)
-                return;
-              save(operations, true);
-              toast.info('전처리 결과를 저장했습니다.');
-            }}
-            onEdit={() => store.beginPreprocessingEdit(key, sourceId)}
           />
         )}
       </div>
@@ -197,7 +227,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
             try {
               const next = resetPreprocessingOperations(source.columns, source.rows, operations);
               save(next.operations, false, true);
-              setTab('result');
+              setTab('source');
               toast.info('원본으로 초기화했습니다. 작업 이력은 유지됩니다.');
             } catch (cause) {
               setError(cause.message);
@@ -214,7 +244,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
         nextDisabledReason={
           source.loading
             ? '원본 데이터를 불러오는 중입니다.'
-            : sourceError || replay.error || '전처리 결과를 저장해 주세요.'
+            : sourceError || replay.error || '전처리 완료를 눌러 주세요.'
         }
         reserveClassName="h-0"
       />

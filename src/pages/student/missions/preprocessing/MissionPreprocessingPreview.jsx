@@ -5,7 +5,6 @@ import { ArrowRight, CircleHelp } from 'lucide-react';
 import MissionPreprocessingGuideDialog from './MissionPreprocessingGuideDialog';
 import { profilingText } from '../../../../services/profiling/profilingTypes';
 import { countMissingValues, roleOptions, typeOptions } from './missionPreprocessing';
-import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 
 export default function MissionPreprocessingPreview({
   columns,
@@ -13,17 +12,12 @@ export default function MissionPreprocessingPreview({
   result,
   tab,
   onTabChange,
-  completed,
-  disabled,
-  onComplete,
-  onEdit,
-  editing,
-  editingOperation,
-  onCancelEdit,
-  onToggleOperation,
   sourceChanged,
-  restorationFailed,
+  historyDisabled,
+  onToggleOperation,
 }) {
+  const hasResult = result.history.length > 0;
+  const activeTab = tab === 'result' && !hasResult ? 'source' : tab;
   const [showChanges, setShowChanges] = useState(true);
   const [guideOpen, setGuideOpen] = useState(false);
   const [onlyFlagged, setOnlyFlagged] = useState(false);
@@ -54,9 +48,17 @@ export default function MissionPreprocessingPreview({
           <button
             key={value}
             type="button"
-            aria-pressed={tab === value}
-            onClick={() => onTabChange(value)}
-            className={`cursor-pointer border-b-2 pb-3 text-xs font-medium sm:text-sm ${tab === value ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
+            aria-pressed={activeTab === value}
+            onClick={() => {
+              if (value !== 'result' || hasResult) onTabChange(value);
+            }}
+            disabled={value === 'result' && !hasResult}
+            title={
+              value === 'result' && !hasResult
+                ? '전처리 작업을 적용하면 결과를 확인할 수 있습니다.'
+                : undefined
+            }
+            className={`disabled:cursor-not-allowed disabled:text-disabled cursor-pointer border-b-2 pb-3 text-xs font-medium sm:text-sm ${activeTab === value ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
           >
             {label}
           </button>
@@ -70,21 +72,21 @@ export default function MissionPreprocessingPreview({
           전처리 방법 안내 <CircleHelp size={16} aria-hidden="true" />
         </button>
       </div>
-      {tab === 'source' ? (
+      {sourceChanged && (
+        <p
+          role="status"
+          className="mt-4 max-h-24 shrink-0 overflow-y-auto rounded-lg bg-soft-blue p-3 text-xs leading-5 text-primary"
+        >
+          원본 또는 검토 결과가 변경되어 현재 데이터를 기준으로 전처리를 다시 진행합니다.
+        </p>
+      )}
+      {activeTab === 'source' ? (
         <div className="mt-4 flex min-h-0 flex-1 flex-col">
           <MissionSourceData datasetName="실습" source={{ columns, rows: originalRows }} />
         </div>
       ) : (
         <>
-          {sourceChanged && (
-            <p
-              role="status"
-              className="mt-4 max-h-24 shrink-0 overflow-y-auto rounded-lg bg-soft-blue p-3 text-xs leading-5 text-primary"
-            >
-              원본 또는 검토 결과가 변경되어 현재 데이터를 기준으로 전처리를 다시 진행합니다.
-            </p>
-          )}
-          {tab === 'history' ? (
+          {activeTab === 'history' ? (
             <div className="flex min-h-0 flex-1 flex-col">
               <div
                 tabIndex={0}
@@ -93,7 +95,7 @@ export default function MissionPreprocessingPreview({
               >
                 <MissionPreprocessingHistory
                   history={result.history}
-                  disabled={disabled || completed || editingOperation}
+                  disabled={historyDisabled}
                   onToggle={onToggleOperation}
                 />
               </div>
@@ -116,18 +118,19 @@ export default function MissionPreprocessingPreview({
                           className="border-b border-border px-3 py-3 font-medium whitespace-nowrap"
                         >
                           <span>{column}</span>
-                          {tab === 'result' && (result.roles[column] || result.types[column]) && (
-                            <span className="mt-1 block text-[10px] text-primary">
-                              {[
-                                roleOptions.find(item => item.value === result.roles[column])
-                                  ?.label,
-                                typeOptions.find(item => item.value === result.types[column])
-                                  ?.label,
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </span>
-                          )}
+                          {activeTab === 'result' &&
+                            (result.roles[column] || result.types[column]) && (
+                              <span className="mt-1 block text-[10px] text-primary">
+                                {[
+                                  roleOptions.find(item => item.value === result.roles[column])
+                                    ?.label,
+                                  typeOptions.find(item => item.value === result.types[column])
+                                    ?.label,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </span>
+                            )}
                         </th>
                       ))}
                     </tr>
@@ -141,9 +144,10 @@ export default function MissionPreprocessingPreview({
                         >
                           {columns.map((column, index) => {
                             const changed =
-                              tab === 'result' &&
+                              activeTab === 'result' &&
                               !Object.is(row[index] ?? null, originalRows[rowId]?.[index] ?? null);
-                            const flagged = tab === 'result' && marked.has(`${rowId}:${index}`);
+                            const flagged =
+                              activeTab === 'result' && marked.has(`${rowId}:${index}`);
                             return (
                               <td key={column} className="px-3 py-3 whitespace-nowrap text-text">
                                 <span
@@ -181,95 +185,66 @@ export default function MissionPreprocessingPreview({
           )}
         </>
       )}
-      <div
-        aria-label="전처리 결과 작업"
-        className="mt-4 flex shrink-0 flex-wrap items-center gap-3 border-t border-border pt-4"
-      >
-        {tab === 'source' && (
-          <p role="status" className="mr-auto text-xs text-muted tabular-nums">
-            전체 {originalRows.length.toLocaleString('ko-KR')}행 ·{' '}
-            {columns.length.toLocaleString('ko-KR')}열
-          </p>
-        )}
-        {tab === 'result' && (
-          <div className="mr-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
-            <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
-              <input
-                type="checkbox"
-                checked={showChanges}
-                onChange={event => setShowChanges(event.target.checked)}
-                className="accent-primary"
-              />
-              변경된 값 표시
-            </label>
-            <dl
-              aria-label="전처리 전후 비교"
-              aria-live="polite"
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 border-l border-border pl-3 tabular-nums"
-            >
-              {[
-                ['행', originalRows.length, result.rows.length],
-                ['열', columns.length, columns.length],
-                ['결측값', missingBefore, missingAfter],
-              ].map(([label, before, after]) => (
-                <div key={label} className="inline-flex items-center gap-1 whitespace-nowrap">
-                  <dt>{label}</dt>
-                  <dd className="inline-flex items-center gap-1">
-                    <span>{before.toLocaleString('ko-KR')}</span>
-                    <ArrowRight size={12} aria-hidden="true" />
-                    <span className="sr-only">에서</span>
-                    <span className={before !== after ? 'font-medium text-primary' : undefined}>
-                      {after.toLocaleString('ko-KR')}
-                    </span>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {markedRows.size > 0 && (
+      {activeTab !== 'history' && (
+        <div
+          aria-label="전처리 결과 표시 및 비교"
+          className="mt-4 flex shrink-0 flex-wrap items-center gap-3 border-t border-border pt-4"
+        >
+          {activeTab === 'source' && (
+            <p role="status" className="mr-auto text-xs text-muted tabular-nums">
+              전체 {originalRows.length.toLocaleString('ko-KR')}행 ·{' '}
+              {columns.length.toLocaleString('ko-KR')}열
+            </p>
+          )}
+          {activeTab === 'result' && (
+            <div className="mr-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
               <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
                 <input
                   type="checkbox"
-                  checked={onlyFlagged}
-                  onChange={event => setOnlyFlagged(event.target.checked)}
+                  checked={showChanges}
+                  onChange={event => setShowChanges(event.target.checked)}
                   className="accent-primary"
                 />
-                확인 대상만 보기
+                변경된 값 표시
               </label>
-            )}
-          </div>
-        )}
-        <div className="ml-auto flex items-center gap-2">
-          {editing && (
-            <button
-              type="button"
-              onClick={onCancelEdit}
-              disabled={disabled}
-              className={`${secondaryButtonClass} disabled:opacity-50`}
-            >
-              수정 취소
-            </button>
-          )}
-          {completed ? (
-            <button
-              type="button"
-              onClick={onEdit}
-              disabled={disabled}
-              className="min-h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
-            >
-              전처리 수정
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onComplete}
-              disabled={disabled || restorationFailed || editingOperation || !result.rows.length}
-              className="min-h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
-            >
-              {editing ? '수정 사항 저장' : '전처리 결과 저장'}
-            </button>
+              <dl
+                aria-label="전처리 전후 비교"
+                aria-live="polite"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 border-l border-border pl-3 tabular-nums"
+              >
+                {[
+                  ['행', originalRows.length, result.rows.length],
+                  ['열', columns.length, columns.length],
+                  ['결측값', missingBefore, missingAfter],
+                ].map(([label, before, after]) => (
+                  <div key={label} className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <dt>{label}</dt>
+                    <dd className="inline-flex items-center gap-1">
+                      <span>{before.toLocaleString('ko-KR')}</span>
+                      <ArrowRight size={12} aria-hidden="true" />
+                      <span className="sr-only">에서</span>
+                      <span className={before !== after ? 'font-medium text-primary' : undefined}>
+                        {after.toLocaleString('ko-KR')}
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {markedRows.size > 0 && (
+                <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
+                  <input
+                    type="checkbox"
+                    checked={onlyFlagged}
+                    onChange={event => setOnlyFlagged(event.target.checked)}
+                    className="accent-primary"
+                  />
+                  확인 대상만 보기
+                </label>
+              )}
+            </div>
           )}
         </div>
-      </div>
+      )}
       {guideOpen && <MissionPreprocessingGuideDialog onClose={() => setGuideOpen(false)} />}
     </section>
   );

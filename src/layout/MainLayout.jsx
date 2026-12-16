@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import StudentMissionToolsWorkspace from './StudentMissionToolsWorkspace';
 import StudentPracticeResume from './StudentPracticeResume';
 import { getPageWidthClass, isProfessorSubmissionPage } from '../routes/pageLayout';
 import StudentPracticeViewProvider from './StudentPracticeViewProvider';
@@ -24,7 +25,9 @@ export default function MainLayout() {
             id="main-content"
             className={`mx-auto w-full px-4 pt-6 sm:px-12 sm:pt-10 ${compactBottom ? 'pb-4' : 'pb-6 sm:pb-10'} ${widthClass}`}
           >
-            <StudentPracticeRoundWorkspace />
+            <StudentMissionToolsWorkspace>
+              <StudentPracticeRoundWorkspace />
+            </StudentMissionToolsWorkspace>
           </main>
         </div>
       </div>

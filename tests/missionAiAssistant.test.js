@@ -131,3 +131,60 @@ test('mock failures restore the draft and can be retried without saving an incom
   assert.equal(state().conversations[scope].messages.length, 2);
   assert.equal(state().conversations[scope].error, '');
 });
+
+test('every learning stage has relevant guidance and governance retains its own security advice', async () => {
+  const { missionAssistantStageGuides } = await import('../src/services/missionAiAssistantMock.js');
+  for (const stage of [
+    'profiling',
+    'governance',
+    'preprocessing',
+    'analysis',
+    'visualization',
+    'submission',
+  ]) {
+    const stageContext = { ...context, stage };
+    assert.equal(getMissionAssistantQuestions(stageContext).length, 3);
+    assert.ok(
+      buildMissionAssistantAnswer(stageContext, getMissionAssistantQuestions(stageContext)[0])
+        .length > 30
+    );
+    if (missionAssistantStageGuides[stage]) {
+      assert.ok(missionAssistantStageGuides[stage].title);
+      assert.match(buildMissionAssistantAnswer(stageContext, '검토'), /직접|확인|작성/);
+    }
+  }
+  const governance = buildMissionAssistantAnswer(
+    { ...context, stage: 'governance' },
+    '민감 정보 보안 기준'
+  );
+  assert.match(governance, /식별 가능성과 민감도/);
+  assert.doesNotMatch(governance, /제한을 적용하지/);
+});
+
+test('dashboard context uses recorded prepared sources and deduplicates matching revisions', async () => {
+  const { getMissionAssistantDatasetsFromRuns } =
+    await import('../src/services/missionAiAssistantMock.js');
+  const run = {
+    sourceSnapshot: {
+      datasetId: 'a',
+      datasetName: '전처리 데이터',
+      versionId: 'v1',
+      fingerprint: 'prepared',
+      preparedRowCount: 42,
+      columns: ['지역', '인구'],
+    },
+  };
+  const datasets = getMissionAssistantDatasetsFromRuns([{}, run, run]);
+  assert.equal(datasets.length, 1);
+  assert.equal(datasets[0].rowCount, 42);
+  assert.equal(datasets[0].columnCount, 2);
+  assert.equal(datasets[0].fingerprint, 'prepared');
+  assert.deepEqual(getMissionAssistantDatasetsFromRuns(), []);
+  assert.equal(
+    getMissionAssistantDatasetsFromRuns([
+      run,
+      { sourceSnapshot: { ...run.sourceSnapshot, fingerprint: 'revised' } },
+    ]).length,
+    2
+  );
+});

@@ -53,6 +53,21 @@ export function analysisWorkspaceMatchesRun(workspace, run) {
     JSON.stringify(workspace.filters ?? []) === JSON.stringify(run.filters ?? [])
   );
 }
+// Draft settings may differ from the last execution without changing its displayed result.
+export function getActiveAnalysisRun({ history = [], workspace, target }) {
+  if (!target) return null;
+  return (
+    history.find(
+      run =>
+        run.id === workspace?.activeRunId &&
+        run.targetId === target.id &&
+        run.fingerprint === target.fingerprint &&
+        run.status !== 'error' &&
+        run.result
+    ) ?? null
+  );
+}
+
 export function createAnalysisSourceSnapshot(target, datasets) {
   const dataset = datasets.find(item => item.id === (target.datasetId ?? target.source.id));
   const version = dataset?.versions.find(

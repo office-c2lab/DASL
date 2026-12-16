@@ -23,6 +23,10 @@ export default function MissionQualityReviewDrawer({
   readOnly,
   onClose,
   onTargetChange,
+  embedded = false,
+  profilingAction,
+  needsProfiling = false,
+  disabled = false,
 }) {
   const [validationError, setValidationError] = useState('');
   const formId = useId();
@@ -34,16 +38,19 @@ export default function MissionQualityReviewDrawer({
   const activeDraft = useStudentMissionStore(state => state.qualityReviewDrafts[storageKey]);
   const issues = useStudentMissionStore(state => state.qualityIssues[storageKey] ?? emptyIssues);
   const editor = getQualityReviewEditor({ result, activeDraft, issues, readOnly });
-  const pending = activeDraft?.runId === result.id && hasPendingQualityDraft(activeDraft);
-  const registered = Boolean(editor.editingIssueId);
+  const pending = Boolean(
+    result && activeDraft?.runId === result.id && hasPendingQualityDraft(activeDraft)
+  );
+  const registered = Boolean(editor?.editingIssueId);
   const editing = Boolean(pending && activeDraft.editingIssueId);
   const mode = getReviewMode({ registered, editing });
 
   function startEdit() {
     setValidationError('');
-    if (editor.editingIssueId) beginEdit(storageKey, editor.editingIssueId);
+    if (editor?.editingIssueId) beginEdit(storageKey, editor.editingIssueId);
   }
   function syncEditor() {
+    if (!result) return;
     const state = useStudentMissionStore.getState();
     const current = state.qualityReviewDrafts[storageKey];
     if (
@@ -60,11 +67,13 @@ export default function MissionQualityReviewDrawer({
     onTargetChange?.(useStudentMissionStore.getState().qualityReviewDrafts[storageKey]);
   }
   function finishRegistration() {
+    if (!result) return;
     setValidationError('');
     completeReview(storageKey, result.id);
     syncEditor();
   }
   function cancel() {
+    if (!result) return;
     setValidationError('');
     if (activeDraft?.editingIssueId) cancelEdit(storageKey);
     else if (activeDraft) discardDraft(storageKey, qualityDraftContext(activeDraft));
@@ -75,32 +84,39 @@ export default function MissionQualityReviewDrawer({
   return (
     <ReviewPanel
       id={id}
+      embedded={embedded}
       title="데이터 품질 검토"
       description="분석 결과를 바탕으로 데이터 품질을 판단하세요."
       ariaLabel={`${dataset.name} 데이터 품질 검토`}
       closeLabel="품질 검토 패널 닫기"
       onClose={onClose}
       footer={
-        !readOnly && (
-          <ReviewPanelActions
-            formId={formId}
-            registered={registered}
-            editing={editing}
-            pending={pending}
-            onEdit={startEdit}
-            onCancel={cancel}
-            disabled={stale}
-            message={stale ? '변경한 조건으로 프로파일링을 다시 실행해 주세요.' : validationError}
-            label="품질 검토 작업"
-          />
-        )
+        <div className="shrink-0">
+          {needsProfiling
+            ? profilingAction
+            : !readOnly && (
+                <ReviewPanelActions
+                  formId={formId}
+                  registered={registered}
+                  editing={editing}
+                  pending={pending}
+                  onEdit={startEdit}
+                  onCancel={cancel}
+                  disabled={stale || disabled}
+                  message={
+                    stale ? '변경한 조건으로 프로파일링을 다시 실행해 주세요.' : validationError
+                  }
+                  label="품질 검토 작업"
+                />
+              )}
+        </div>
       }
     >
       <MissionQualityAssessment
         storageKey={storageKey}
         result={result}
         stale={stale}
-        readOnly={readOnly || mode === 'view'}
+        readOnly={readOnly || disabled || mode === 'view'}
         formId={formId}
         onRegistered={finishRegistration}
         onEdit={startEdit}

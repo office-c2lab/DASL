@@ -4,12 +4,9 @@ import ModalPortal from '../../../../components/dialogs/ModalPortal';
 import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
 
 const methods = [
-  ['컬럼 역할 설정', '분석에 사용할 컬럼의 역할을 지정', '그룹 코드', '집계 기준'],
   ['결측값 처리', '비어 있는 값을 대체하거나 제거', '빈 값', '평균값'],
-  ['이상값 처리', '비정상적으로 크거나 작은 값을 확인하고 처리', '9999', '제외'],
   ['중복 데이터 처리', '동일한 데이터가 반복된 경우 정리', 'A, A, B', 'A, B'],
   ['데이터 유형 변경', '분석에 적합한 데이터 형식으로 변환', '"100"', '100'],
-  ['데이터 필터링', '조건에 해당하는 데이터만 추출', '10, 20, 30', '20, 30'],
 ];
 
 function ComparisonTable({ after = false }) {

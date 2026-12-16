@@ -1,23 +1,19 @@
+import PanelCloseButton from '../../../../components/panels/PanelCloseButton';
+import { panelTitleClass } from '../../../../layout/panelStyles';
 import { useMemo, useState } from 'react';
 import { primaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import MissionPreprocessingColumnSummary from './MissionPreprocessingColumnSummary';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import {
   preprocessingTools,
   isMissingValue,
-  roleOptions,
   typeOptions,
-  getPreprocessingFilterOptions,
   getPreprocessingColumnType,
   createPreprocessingSettings,
 } from './missionPreprocessing';
 
-const toolGroups = [
-  { title: '데이터 구조 설정', tools: ['role', 'type'] },
-  { title: '데이터 품질 개선', tools: ['missing', 'outlier', 'duplicate'] },
-  { title: '분석 대상 설정', tools: ['filter'] },
-];
+const availableTools = ['missing', 'duplicate', 'type'];
 
 const methods = {
   missing: [
@@ -25,11 +21,6 @@ const methods = {
     { value: 'replace', label: '지정 값으로 대체' },
     { value: 'mean', label: '평균값으로 대체' },
     { value: 'median', label: '중앙값으로 대체' },
-  ],
-  outlier: [
-    { value: 'check', label: '이상값 확인만' },
-    { value: 'remove', label: '이상값 행 제거' },
-    { value: 'cap', label: '경계값으로 대체' },
   ],
   duplicate: [
     { value: 'check', label: '중복 확인만' },
@@ -48,9 +39,12 @@ export default function MissionPreprocessingSettings({
   table,
   editingOperation,
   onCancelOperation,
+  actions,
+  completed = false,
 }) {
   const [detailOpen, setDetailOpen] = useState(false);
-  const showDetail = detailOpen || editingOperation;
+  const supported = availableTools.includes(settings.kind);
+  const showDetail = !completed && supported && (detailOpen || editingOperation);
   const selectedTool = preprocessingTools.find(tool => tool.value === settings.kind);
   function closeDetail() {
     if (editingOperation) onCancelOperation();
@@ -62,6 +56,39 @@ export default function MissionPreprocessingSettings({
     [table.columns, table.rows]
   );
   const columnType = getPreprocessingColumnType(table, settings.column);
+  function applySelected() {
+    if (onApply() === true) setDetailOpen(false);
+  }
+  function renderTool(value) {
+    const item = preprocessingTools.find(tool => tool.value === value);
+    return (
+      <button
+        key={item.value}
+        type="button"
+        disabled={disabled || (editingOperation && !supported)}
+        onClick={() => {
+          onChange(
+            createPreprocessingSettings(
+              item.value,
+              columns.includes(settings.column) ? settings.column : columns[0]
+            )
+          );
+          setDetailOpen(true);
+        }}
+        className="flex min-h-13 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 text-left text-sm text-text hover:bg-background disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span>{item.label}</span>
+        <span className="ml-auto inline-flex shrink-0 items-center gap-2">
+          {item.value === 'missing' && missingColumnCount > 0 && (
+            <span className="text-xs text-primary tabular-nums">
+              {missingColumnCount.toLocaleString('ko-KR')}개 컬럼
+            </span>
+          )}
+          <ChevronRight size={15} className="shrink-0 text-muted" aria-hidden="true" />
+        </span>
+      </button>
+    );
+  }
   function select(label, field, options) {
     return (
       <div className="space-y-2">
@@ -84,72 +111,58 @@ export default function MissionPreprocessingSettings({
     >
       {showDetail ? (
         <header className="mb-5 shrink-0 border-b border-border pb-5">
-          <button
-            type="button"
-            onClick={closeDetail}
-            className="mb-4 inline-flex min-h-9 cursor-pointer items-center gap-1.5 text-sm font-medium text-muted hover:text-primary"
-          >
-            <ChevronLeft size={16} aria-hidden="true" />
-            전처리 설정
-          </button>
-          <h2 className="text-base font-semibold text-text">{selectedTool.label}</h2>
+          <div className="flex items-start justify-between gap-2">
+            <button
+              type="button"
+              onClick={closeDetail}
+              className="mb-4 inline-flex min-h-9 cursor-pointer items-center gap-1.5 text-sm font-medium text-muted hover:text-primary"
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+              작업 선택
+            </button>
+            <PanelCloseButton ariaLabel="전처리 패널 닫기" />
+          </div>
+          <h2 className={panelTitleClass}>{selectedTool.label}</h2>
           <p className="mt-3 text-sm leading-5 text-pretty break-keep text-muted">
             {selectedTool.description}
           </p>
         </header>
       ) : (
-        <h2 className="mb-5 shrink-0 border-b border-border pb-5 text-base font-semibold text-text">
-          전처리 설정
-        </h2>
+        <header className="mb-5 flex shrink-0 items-center justify-between gap-2 border-b border-border pb-5">
+          <h2 className={panelTitleClass}>전처리 설정</h2>
+          <PanelCloseButton ariaLabel="전처리 패널 닫기" />
+        </header>
       )}
       <div
         tabIndex={0}
         aria-label="전처리 설정 스크롤 영역"
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1"
       >
-        {!showDetail ? (
-          <div aria-label="전처리 작업 선택" className="space-y-3 pb-5">
-            {toolGroups.map(group => (
-              <section key={group.title} aria-label={group.title}>
-                <h3 className="mb-2 text-xs font-medium text-muted">{group.title}</h3>
-                <div className="space-y-2">
-                  {group.tools.map(value => {
-                    const item = preprocessingTools.find(tool => tool.value === value);
-                    return (
-                      <button
-                        key={item.value}
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => {
-                          onChange(
-                            createPreprocessingSettings(
-                              item.value,
-                              columns.includes(settings.column) ? settings.column : columns[0]
-                            )
-                          );
-                          setDetailOpen(true);
-                        }}
-                        className={`flex min-h-13 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 border-border bg-surface text-text hover:bg-background`}
-                      >
-                        <span>{item.label}</span>
-                        <span className="ml-auto inline-flex shrink-0 items-center gap-2">
-                          {item.value === 'missing' && missingColumnCount > 0 && (
-                            <span className="text-xs text-primary tabular-nums">
-                              {missingColumnCount.toLocaleString('ko-KR')}개 컬럼
-                            </span>
-                          )}
-                          <ChevronRight
-                            size={15}
-                            className="shrink-0 text-muted"
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
+        {completed ? (
+          <div role="status" className="space-y-3 rounded-xl bg-soft-blue p-4">
+            <CheckCircle2 size={24} aria-hidden="true" className="text-primary" />
+            <p className="text-sm font-semibold text-text">전처리가 완료되었습니다.</p>
+            <p className="text-xs leading-6 text-muted">
+              중앙에서 결과를 확인하고 다음 단계로 진행하세요. 작업을 변경하려면 전처리 수정을 눌러
+              주세요.
+            </p>
+          </div>
+        ) : !showDetail ? (
+          <div aria-label="전처리 작업 선택" className="space-y-5 pb-5">
+            <p className="text-xs leading-6 text-muted">
+              처리할 작업을 선택하세요. 적용한 결과는 중앙에서 확인할 수 있습니다.
+            </p>
+            <section aria-label="기본 작업" className="space-y-2">
+              {availableTools.map(renderTool)}
+            </section>
+            <button
+              type="button"
+              onClick={onReset}
+              disabled={resetDisabled}
+              className="min-h-9 w-full cursor-pointer rounded-lg border border-border px-3 text-xs text-muted hover:bg-background hover:text-primary disabled:cursor-not-allowed disabled:text-disabled"
+            >
+              원본으로 초기화
+            </button>
           </div>
         ) : (
           <div className="space-y-4 pb-5">
@@ -163,10 +176,6 @@ export default function MissionPreprocessingSettings({
               column={settings.column}
               criterion={settings.criterion}
             />
-            {settings.kind === 'role' && select('컬럼 역할', 'role', roleOptions)}
-            {settings.kind === 'outlier' && (
-              <p className="text-xs text-muted">탐지 기준: 사분위수 범위(IQR)의 1.5배</p>
-            )}
             {methods[settings.kind] &&
               select(
                 '처리 방법',
@@ -180,17 +189,14 @@ export default function MissionPreprocessingSettings({
                 }))
               )}
             {settings.kind === 'type' && select('변경할 유형', 'type', typeOptions)}
-            {settings.kind === 'filter' &&
-              select('조건', 'operator', getPreprocessingFilterOptions(columnType))}
-            {(settings.kind === 'filter' ||
-              (settings.kind === 'missing' && settings.method === 'replace')) && (
+            {settings.kind === 'missing' && settings.method === 'replace' && (
               <label className="block space-y-2 text-xs text-muted">
-                <span>{settings.kind === 'filter' ? '조건 값' : '대체 값'}</span>
+                <span>대체 값</span>
                 <input
                   value={settings.value}
                   onChange={event => onChange({ ...settings, value: event.target.value })}
                   disabled={disabled}
-                  placeholder={settings.kind === 'filter' ? '조건 값 입력' : '대체할 값 입력'}
+                  placeholder="대체할 값 입력"
                   className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text placeholder:text-disabled focus:border-primary focus:outline-2 focus:outline-primary/20 disabled:bg-background"
                 />
               </label>
@@ -199,6 +205,11 @@ export default function MissionPreprocessingSettings({
         )}
       </div>
       <div className="shrink-0 border-t border-border pt-4">
+        {editingOperation && !supported && (
+          <p role="status" className="mb-3 text-xs leading-5 text-muted">
+            이전 작업의 편집을 취소한 뒤 새 작업을 선택해 주세요.
+          </p>
+        )}
         {error && (
           <p role="alert" className="mb-3 max-h-20 overflow-y-auto text-xs leading-5 text-primary">
             {error}
@@ -208,10 +219,10 @@ export default function MissionPreprocessingSettings({
           <button
             type="button"
             disabled={disabled || !columns.length}
-            onClick={onApply}
+            onClick={applySelected}
             className={`${primaryButtonClass} w-full`}
           >
-            {editingOperation ? '작업 수정 적용' : '전처리 적용'}
+            {editingOperation ? '작업 수정 적용' : '적용'}
           </button>
         )}
         {editingOperation && (
@@ -224,14 +235,7 @@ export default function MissionPreprocessingSettings({
             작업 수정 취소
           </button>
         )}
-        <button
-          type="button"
-          onClick={onReset}
-          disabled={resetDisabled}
-          className={`${showDetail ? 'mt-3 ' : ''}min-h-9 w-full cursor-pointer rounded-lg border border-border px-3 text-xs text-muted hover:bg-background hover:text-primary disabled:cursor-not-allowed disabled:text-disabled`}
-        >
-          원본으로 초기화
-        </button>
+        {!showDetail && actions}
       </div>
     </aside>
   );

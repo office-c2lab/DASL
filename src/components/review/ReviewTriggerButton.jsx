@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { MissionToolsContext, useMissionToolTrigger } from '../assistant/missionToolsContext';
 import { getReviewTriggerLabel } from './reviewUiState';
 
 export default function ReviewTriggerButton({
@@ -12,6 +14,10 @@ export default function ReviewTriggerButton({
   onClick,
   children,
 }) {
+  const tools = useContext(MissionToolsContext);
+  useMissionToolTrigger({ onClick, disabled, disabledReason, expanded });
+  // The tools rail owns review entry when this page uses the shared workspace.
+  if (tools) return null;
   return (
     <button
       id={`${panelId}-trigger`}

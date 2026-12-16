@@ -1,4 +1,10 @@
-import { useState } from 'react';
+import PanelCloseButton from '../../../../components/panels/PanelCloseButton';
+import { panelTitleClass } from '../../../../layout/panelStyles';
+import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorkspace';
+import { getMissionAssistantDatasetsFromRuns } from '../../../../services/missionAiAssistantMock';
+import MissionToolContent from '../../../../layout/MissionToolContent';
+import { useContext, useState } from 'react';
+import { MissionToolsContext } from '../../../../components/assistant/missionToolsContext';
 import { Plus, Eye, Save, Undo2, Redo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import SearchField from '../../../../components/filters/SearchField';
@@ -21,6 +27,7 @@ import FixedDashboardSettingsDialog from './FixedDashboardSettingsDialog';
 import MissionDashboardPreview from './MissionDashboardPreview';
 
 export default function MissionDashboardEditor({ mission, run, history, studentId, readOnly }) {
+  const tools = useContext(MissionToolsContext);
   const key = JSON.stringify([studentId, mission.id]);
   const store = useStudentDashboardStore();
   const datasetId = run.sourceSnapshot?.datasetId;
@@ -93,65 +100,94 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
     else toast.info(error || '시각화 설정을 확인해 주세요.');
   }
   return (
-    <>
+    <MissionAssistantWorkspace
+      context={{
+        studentId,
+        missionId: mission.id,
+        stage: 'visualization',
+        datasets: getMissionAssistantDatasetsFromRuns(runs),
+      }}
+    >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:flex-row">
-        <aside
-          aria-label="분석 결과 선택"
-          className="flex max-h-56 min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface lg:max-h-none lg:w-64"
-        >
-          <header className="shrink-0 border-b border-border p-4">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold">분석 결과</h2>
-              <span className="text-xs text-muted">{runs.length}개</span>
+        <MissionToolContent>
+          <aside
+            hidden={Boolean(settingsWidget && !readOnly)}
+            aria-label="분석 결과 선택"
+            className="flex max-h-56 min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-surface lg:max-h-none lg:w-64"
+          >
+            <header className="shrink-0 border-b border-border p-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className={panelTitleClass}>분석 결과</h2>
+                <span className="ml-auto shrink-0 text-xs text-muted">{runs.length}개</span>
+                <PanelCloseButton ariaLabel="시각화 패널 닫기" />
+              </div>
+              <p className="mt-2 text-xs leading-6 text-muted">
+                대시보드에 표시할 결과를 추가하세요.
+              </p>
+            </header>
+            <div className="shrink-0 p-3">
+              <SearchField
+                label="시각화에 사용할 분석 결과 검색"
+                value={resultSearch}
+                onChange={setResultSearch}
+                placeholder="분석 결과 검색"
+                compact
+              />
             </div>
-            <p className="mt-2 text-xs leading-6 text-muted">
-              대시보드에 표시할 결과를 추가하세요.
-            </p>
-          </header>
-          <div className="shrink-0 p-3">
-            <SearchField
-              label="시각화에 사용할 분석 결과 검색"
-              value={resultSearch}
-              onChange={setResultSearch}
-              placeholder="분석 결과 검색"
-              compact
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 pb-3">
+              {results.map(result => {
+                const table = getAnalysisResultTable(result);
+                const Icon = analysisTypeIcons[result.analysisType] ?? analysisTypeIcons.basic;
+                const used = dashboard.widgets.filter(widget => widget.runId === result.id).length;
+                return (
+                  <button
+                    key={result.id}
+                    type="button"
+                    disabled={readOnly}
+                    onClick={() => addResult(result)}
+                    aria-label={`${getDashboardRunTitle(result)} 시각화에 추가`}
+                    className="flex w-full cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface p-3 text-left hover:border-primary hover:bg-soft-blue focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <Icon size={17} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium leading-6 break-words text-text">
+                        {getDashboardRunTitle(result)}
+                      </span>
+                      <span className="mt-1 block text-xs text-muted">
+                        {table.rows.length.toLocaleString('ko-KR')}행 · {table.columns.length}열
+                      </span>
+                      {used > 0 && (
+                        <span className="mt-1 block text-xs text-primary">{used}개 배치됨</span>
+                      )}
+                    </span>
+                    <Plus size={15} className="mt-1 shrink-0 text-primary" aria-hidden="true" />
+                  </button>
+                );
+              })}
+              {!results.length && (
+                <p className="py-8 text-center text-xs text-muted">검색 결과가 없습니다.</p>
+              )}
+            </div>
+          </aside>
+          {settingsWidget && !readOnly && (
+            <FixedDashboardSettingsDialog
+              key={settingsWidget.id}
+              dashboard={dashboard}
+              widget={settingsWidget}
+              runs={runs}
+              onClose={() => setSettingsId(null)}
+              onApply={updated => {
+                commit({
+                  ...dashboard,
+                  widgets: dashboard.widgets.map(widget =>
+                    widget.id === updated.id ? updated : widget
+                  ),
+                });
+                setSettingsId(null);
+              }}
             />
-          </div>
-          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 pb-3">
-            {results.map(result => {
-              const table = getAnalysisResultTable(result);
-              const Icon = analysisTypeIcons[result.analysisType] ?? analysisTypeIcons.basic;
-              const used = dashboard.widgets.filter(widget => widget.runId === result.id).length;
-              return (
-                <button
-                  key={result.id}
-                  type="button"
-                  disabled={readOnly}
-                  onClick={() => addResult(result)}
-                  aria-label={`${getDashboardRunTitle(result)} 시각화에 추가`}
-                  className="flex w-full cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface p-3 text-left hover:border-primary hover:bg-soft-blue focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Icon size={17} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium leading-6 break-words text-text">
-                      {getDashboardRunTitle(result)}
-                    </span>
-                    <span className="mt-1 block text-xs text-muted">
-                      {table.rows.length.toLocaleString('ko-KR')}행 · {table.columns.length}열
-                    </span>
-                    {used > 0 && (
-                      <span className="mt-1 block text-xs text-primary">{used}개 배치됨</span>
-                    )}
-                  </span>
-                  <Plus size={15} className="mt-1 shrink-0 text-primary" aria-hidden="true" />
-                </button>
-              );
-            })}
-            {!results.length && (
-              <p className="py-8 text-center text-xs text-muted">검색 결과가 없습니다.</p>
-            )}
-          </div>
-        </aside>
+          )}
+        </MissionToolContent>
         <section
           aria-label="선택한 시각화 배치"
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background"
@@ -165,7 +201,10 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
               dashboard={dashboard}
               runs={runs}
               readOnly={readOnly}
-              onConfigure={setSettingsId}
+              onConfigure={id => {
+                setSettingsId(id);
+                tools?.setActive('stage');
+              }}
               onRemove={removeResult}
               onMove={(id, direction) => commit(moveFixedDashboardWidget(dashboard, id, direction))}
             />
@@ -213,24 +252,6 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
           </footer>
         </section>
       </div>
-      {settingsWidget && !readOnly && (
-        <FixedDashboardSettingsDialog
-          key={settingsWidget.id}
-          dashboard={dashboard}
-          widget={settingsWidget}
-          runs={runs}
-          onClose={() => setSettingsId(null)}
-          onApply={updated => {
-            commit({
-              ...dashboard,
-              widgets: dashboard.widgets.map(widget =>
-                widget.id === updated.id ? updated : widget
-              ),
-            });
-            setSettingsId(null);
-          }}
-        />
-      )}
       {preview && (
         <MissionDashboardPreview
           dashboard={dashboard}
@@ -238,6 +259,6 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
           onClose={() => setPreview(false)}
         />
       )}
-    </>
+    </MissionAssistantWorkspace>
   );
 }

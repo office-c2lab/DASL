@@ -1,3 +1,6 @@
+import { Check, Circle } from 'lucide-react';
+import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorkspace';
+import { getMissionAssistantDatasetsFromRuns } from '../../../../services/missionAiAssistantMock';
 import { useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -146,51 +149,57 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
     }
   }
   return (
-    <section
-      aria-label="결과 작성 및 제출"
-      className="flex h-[calc(100dvh-6rem)] min-h-0 flex-col sm:h-[calc(100dvh-7.25rem)]"
+    <MissionAssistantWorkspace
+      context={{
+        studentId,
+        missionId: mission.id,
+        stage: 'submission',
+        report,
+        datasets: getMissionAssistantDatasetsFromRuns(activeDashboard?.runs),
+      }}
     >
-      <div
-        className={`grid min-h-0 min-w-0 flex-1 items-stretch gap-5 ${tab === 'write' && reportPanelOpen ? 'xl:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}
+      <section
+        aria-label="결과 작성 및 제출"
+        className="flex h-[calc(100dvh-6rem)] min-h-0 flex-col sm:h-[calc(100dvh-7.25rem)]"
       >
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface p-4 sm:p-5">
-          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border">
-            <nav
-              aria-label="보고서 탭"
-              className="flex min-w-0 gap-6 overflow-x-auto whitespace-nowrap"
+        <div className={`grid min-h-0 min-w-0 flex-1 items-stretch gap-5 grid-cols-1`}>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface p-4 sm:p-5">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border">
+              <nav
+                aria-label="보고서 탭"
+                className="flex min-w-0 gap-6 overflow-x-auto whitespace-nowrap"
+              >
+                {tabs.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={tab === value}
+                    onClick={() => setTab(value)}
+                    className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center border-b-2 pb-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary ${tab === value ? 'border-primary font-semibold text-primary' : 'border-surface font-medium text-muted hover:text-primary'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+            <div
+              className={`flex min-h-0 flex-1 flex-col px-1 ${tab === 'write' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}
             >
-              {tabs.map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={tab === value}
-                  onClick={() => setTab(value)}
-                  className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center border-b-2 pb-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary ${tab === value ? 'border-primary font-semibold text-primary' : 'border-surface font-medium text-muted hover:text-primary'}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
-          </div>
-          <div
-            className={`flex min-h-0 flex-1 flex-col px-1 ${tab === 'write' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}
-          >
-            {tab === 'write' ? (
-              <MissionReportContent savedDashboard={activeDashboard} view="dashboard" />
-            ) : tab === 'preview' ? (
-              <MissionSubmissionResult mission={mission} submission={submitted} />
-            ) : (
-              <MissionSubmissionFeedback
-                submission={submitted}
-                feedback={feedback}
-                professorName={professorName}
-                reviewState={reviewState}
-                onViewResult={() => setTab('preview')}
-              />
-            )}
-          </div>
-          {tab === 'write' && (
-            <div className="mt-auto flex shrink-0 items-center justify-end gap-4 pt-5">
+              {tab === 'write' ? (
+                <MissionReportContent savedDashboard={activeDashboard} view="dashboard" />
+              ) : tab === 'preview' ? (
+                <MissionSubmissionResult mission={mission} submission={submitted} />
+              ) : (
+                <MissionSubmissionFeedback
+                  submission={submitted}
+                  feedback={feedback}
+                  professorName={professorName}
+                  reviewState={reviewState}
+                  onViewResult={() => setTab('preview')}
+                />
+              )}
+            </div>
+            {tab === 'write' && (
               <ReviewTriggerButton
                 panelId="mission-report-panel"
                 expanded={reportPanelOpen}
@@ -200,119 +209,151 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
               >
                 {readOnly ? '보고서 확인' : reportStarted ? '이어서 작성하기' : '보고서 작성하기'}
               </ReviewTriggerButton>
-            </div>
+            )}
+          </div>
+          {tab === 'write' && reportPanelOpen && (
+            <ReviewPanel
+              id="mission-report-panel"
+              title={readOnly ? '분석 보고서' : '분석 보고서 작성'}
+              onClose={() => setReportPanelOpen(false)}
+              footer={
+                <footer
+                  aria-label="보고서 작성 작업"
+                  className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border bg-surface px-5 py-4"
+                >
+                  {canModify && (edit || canSubmit) && (
+                    <p role="status" className="w-full text-xs leading-5 text-muted">
+                      {reason ||
+                        (revision && !edit ? '수정한 보고서는 아직 다시 제출하지 않았습니다.' : '')}
+                    </p>
+                  )}
+                  {edit ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => submissionState.cancelEdit(key)}
+                        className={secondaryButtonClass}
+                      >
+                        수정 취소
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(reason)}
+                        onClick={() => {
+                          if (submissionState.saveEdit(key))
+                            toast.info('수정 사항을 저장했습니다. 최종 제출해 주세요.');
+                        }}
+                        className={`${primaryButtonClass} flex-1`}
+                      >
+                        수정 사항 저장
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {submitted && canModify && (
+                        <button
+                          type="button"
+                          onClick={modifyReport}
+                          className={secondaryButtonClass}
+                        >
+                          보고서 수정
+                        </button>
+                      )}
+                      {canSubmit && (
+                        <button
+                          type="button"
+                          disabled={Boolean(reason) || submitting}
+                          onClick={() => setConfirmation(true)}
+                          className={`${primaryButtonClass} flex-1`}
+                        >
+                          {submitted ? '다시 제출' : '최종 제출'}
+                        </button>
+                      )}
+                      {submitted && !canSubmit && (
+                        <button
+                          type="button"
+                          onClick={() => setTab('preview')}
+                          className={`${primaryButtonClass} flex-1`}
+                        >
+                          최종 제출 결과 조회
+                        </button>
+                      )}
+                    </>
+                  )}
+                </footer>
+              }
+            >
+              <section
+                aria-label="제출 요건 확인"
+                className="mb-5 rounded-xl border border-border bg-background p-4"
+              >
+                <h3 className="mb-3 text-sm font-semibold">제출 요건 확인</h3>
+                <ul className="space-y-2">
+                  {[
+                    ['대시보드 저장', Boolean(activeDashboard?.dashboard?.widgets?.length)],
+                    ['분석 결과 해석', Boolean(report.interpretation?.trim())],
+                    ['주요 시사점', Boolean(report.implications?.trim())],
+                    ['공유 및 반출 범위', Boolean(report.sharingDecision)],
+                    ['공유 및 반출 판단 근거', Boolean(report.sharingReason?.trim())],
+                  ].map(([label, complete]) => {
+                    const Icon = complete ? Check : Circle;
+                    return (
+                      <li key={label} className="flex items-center gap-2 text-xs text-muted">
+                        <Icon
+                          size={14}
+                          aria-hidden="true"
+                          className={complete ? 'text-primary' : 'text-disabled'}
+                        />
+                        <span>{label}</span>
+                        <span className="ml-auto">{complete ? '완료' : '필요'}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+              <MissionReportContent
+                savedDashboard={activeDashboard}
+                report={report}
+                readOnly={readOnly}
+                view="report"
+                panel
+                onChange={patch =>
+                  !readOnly && submissionState.updateDraft(key, { ...patch, datasetId })
+                }
+              />
+            </ReviewPanel>
           )}
         </div>
-        {tab === 'write' && reportPanelOpen && (
-          <ReviewPanel
-            id="mission-report-panel"
-            title={readOnly ? '분석 보고서' : '분석 보고서 작성'}
-            onClose={() => setReportPanelOpen(false)}
-            footer={
-              <footer
-                aria-label="보고서 작성 작업"
-                className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border bg-surface px-5 py-4"
-              >
-                {canModify && (edit || canSubmit) && (
-                  <p role="status" className="w-full text-xs leading-5 text-muted">
-                    {reason ||
-                      (revision && !edit ? '수정한 보고서는 아직 다시 제출하지 않았습니다.' : '')}
-                  </p>
-                )}
-                {edit ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => submissionState.cancelEdit(key)}
-                      className={secondaryButtonClass}
-                    >
-                      수정 취소
-                    </button>
-                    <button
-                      type="button"
-                      disabled={Boolean(reason)}
-                      onClick={() => {
-                        if (submissionState.saveEdit(key))
-                          toast.info('수정 사항을 저장했습니다. 최종 제출해 주세요.');
-                      }}
-                      className={`${primaryButtonClass} flex-1`}
-                    >
-                      수정 사항 저장
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {submitted && canModify && (
-                      <button type="button" onClick={modifyReport} className={secondaryButtonClass}>
-                        보고서 수정
-                      </button>
-                    )}
-                    {canSubmit && (
-                      <button
-                        type="button"
-                        disabled={Boolean(reason) || submitting}
-                        onClick={() => setConfirmation(true)}
-                        className={`${primaryButtonClass} flex-1`}
-                      >
-                        {submitted ? '다시 제출' : '최종 제출'}
-                      </button>
-                    )}
-                    {submitted && !canSubmit && (
-                      <button
-                        type="button"
-                        onClick={() => setTab('preview')}
-                        className={`${primaryButtonClass} flex-1`}
-                      >
-                        최종 제출 결과 조회
-                      </button>
-                    )}
-                  </>
-                )}
-              </footer>
-            }
-          >
-            <MissionReportContent
-              savedDashboard={activeDashboard}
-              report={report}
-              readOnly={readOnly}
-              view="report"
-              panel
-              onChange={patch =>
-                !readOnly && submissionState.updateDraft(key, { ...patch, datasetId })
-              }
-            />
-          </ReviewPanel>
+        <StudentMissionActionBar
+          missionId={mission.id}
+          current="submission"
+          previous="visualization"
+          reserveClassName="h-0"
+        >
+          {submitted && !edit && !revision && (
+            <Link
+              to={getStudentMissionDestination(mission.id, 'list').to}
+              onClick={event => savePracticeBeforeNavigation(event, mission.id, 'submission')}
+              className={primaryButtonClass}
+            >
+              실습 종료
+            </Link>
+          )}
+        </StudentMissionActionBar>
+        {confirmation && (
+          <ConfirmDialog
+            title="결과물을 제출할까요?"
+            description="현재 보고서와 대시보드를 함께 제출합니다. 이전 제출 내역은 유지됩니다."
+            confirmLabel={submitting ? '결과물 저장 중' : submitted ? '다시 제출' : '최종 제출'}
+            disabled={submitting}
+            onCancel={() => {
+              if (!submittingRef.current) setConfirmation(false);
+            }}
+            onConfirm={submitReport}
+          />
         )}
-      </div>
-      <StudentMissionActionBar
-        missionId={mission.id}
-        current="submission"
-        previous="visualization"
-        reserveClassName="h-0"
-      >
-        {submitted && !edit && !revision && (
-          <Link
-            to={getStudentMissionDestination(mission.id, 'list').to}
-            onClick={event => savePracticeBeforeNavigation(event, mission.id, 'submission')}
-            className={primaryButtonClass}
-          >
-            실습 종료
-          </Link>
-        )}
-      </StudentMissionActionBar>
-      {confirmation && (
-        <ConfirmDialog
-          title="결과물을 제출할까요?"
-          description="현재 보고서와 대시보드를 함께 제출합니다. 이전 제출 내역은 유지됩니다."
-          confirmLabel={submitting ? '결과물 저장 중' : submitted ? '다시 제출' : '최종 제출'}
-          disabled={submitting}
-          onCancel={() => {
-            if (!submittingRef.current) setConfirmation(false);
-          }}
-          onConfirm={submitReport}
-        />
-      )}
-    </section>
+      </section>
+    </MissionAssistantWorkspace>
   );
 }
 

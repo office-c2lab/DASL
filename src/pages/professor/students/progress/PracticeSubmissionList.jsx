@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ClipboardCheck, Eye } from 'lucide-react';
+import { ClipboardCheck } from 'lucide-react';
 import ListFilterBar from '../../../../components/filters/ListFilterBar';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import FixedPaginationBar from '../../../../components/pagination/FixedPaginationBar';
@@ -106,13 +106,13 @@ export default function PracticeSubmissionList({ submissions, active }) {
           <table className="w-full min-w-200 table-fixed text-left text-sm">
             <caption className="sr-only">학생별 제출 결과</caption>
             <colgroup>
-              {['14%', '36%', '20%', '15%', '15%'].map(width => (
+              {['16%', '44%', '22%', '18%'].map(width => (
                 <col key={width} style={{ width }} />
               ))}
             </colgroup>
             <thead className="bg-background text-xs text-muted">
               <tr>
-                {['학생명', '미션명', '제출 일시', '검토 상태', '관리'].map(label => (
+                {['학생명', '미션명', '제출 일시', '검토 상태'].map(label => (
                   <th
                     key={label}
                     scope="col"
@@ -162,24 +162,12 @@ export default function PracticeSubmissionList({ submissions, active }) {
                     <td className={`px-4 py-4 text-sm font-medium ${state.className}`}>
                       {state.label}
                     </td>
-                    <td className="px-2 py-3">
-                      <Link
-                        to={reviewed ? path : `${path}?review=open`}
-                        state={listState}
-                        onClick={rememberList}
-                        aria-label={`${row.student.name} ${row.mission.title} ${reviewed ? '결과 보기' : '검토하기'}`}
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-primary hover:bg-soft-blue focus-visible:outline-2 focus-visible:outline-primary"
-                      >
-                        
-                        {reviewed ? '결과 보기' : '검토하기'}
-                      </Link>
-                    </td>
                   </tr>
                 );
               })}
               {!rows.length && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-16 text-center text-sm text-muted">
+                  <td colSpan={4} className="px-4 py-16 text-center text-sm text-muted">
                     <ClipboardCheck
                       size={28}
                       className="mx-auto mb-3 text-disabled"

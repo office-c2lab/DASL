@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { FileSpreadsheet } from 'lucide-react';
 import DatasetFormSection from './components/DatasetFormSection';
@@ -15,19 +15,31 @@ const inputClass =
 const primaryButton =
   'inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:cursor-not-allowed disabled:opacity-60';
 
-export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onClose }) {
+export default function DatasetForm({
+  dataset,
+  onSave,
+  onClose,
+  onSuccess = onClose,
+  embedded = false,
+  onBusyChange,
+}) {
   const formId = useId();
   const role = useAuthStore(state => state.role);
   const account = useAuthStore(state => state.profile.username || state.name);
   const [busy, setBusy] = useState(false);
   const [fileData, setFileData] = useState(null);
   const [fileReading, setFileReading] = useState(false);
+  const submittingRef = useRef(false);
   const isBusy = busy || fileReading;
   const currentVersion = dataset?.versions.find(version => version.id === dataset.currentVersionId);
 
+  useEffect(() => {
+    onBusyChange?.(isBusy);
+  }, [isBusy, onBusyChange]);
+
   async function submit(event) {
     event.preventDefault();
-    if (isBusy) return;
+    if (isBusy || submittingRef.current) return;
     const form = event.currentTarget;
     const values = new FormData(form);
     const name = String(values.get('name')).trim();
@@ -46,6 +58,7 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
       toast.error('데이터 파일을 선택하고 검증을 완료해 주세요.');
       return;
     }
+    submittingRef.current = true;
     setBusy(true);
     try {
       const securityValues = normalizeDatasetSecurity(dataset);
@@ -83,6 +96,7 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
     } catch (error) {
       toast.error(error.message || '데이터셋을 저장할 수 없습니다.');
     } finally {
+      submittingRef.current = false;
       setBusy(false);
     }
   }
@@ -100,7 +114,9 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
 
   return (
     <>
-      <div className="text-text">
+      <div
+        className={embedded ? 'min-h-0 flex-1 overflow-y-auto px-6 py-5 text-text' : 'text-text'}
+      >
         <form id={formId} onSubmit={submit}>
           <fieldset disabled={busy} className="min-w-0 space-y-8">
             <DatasetFormSection title="기본 정보">
@@ -190,9 +206,18 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
           </fieldset>
         </form>
       </div>
-      <PageActionBar label={dataset ? '데이터셋 수정 작업' : '데이터셋 등록 작업'}>
-        <div className="flex w-full items-center justify-between gap-2">{actions}</div>
-      </PageActionBar>
+      {embedded ? (
+        <footer
+          aria-label="데이터셋 등록 작업"
+          className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-surface px-6 py-4"
+        >
+          {actions}
+        </footer>
+      ) : (
+        <PageActionBar label={dataset ? '데이터셋 수정 작업' : '데이터셋 등록 작업'}>
+          <div className="flex w-full items-center justify-between gap-2">{actions}</div>
+        </PageActionBar>
+      )}
     </>
   );
 }

@@ -36,9 +36,6 @@ export default function MissionDatasetPicker({
           disabled={disabled}
           compact
         />
-        <p role="status" className="text-sm text-muted">
-          선택 <span className="font-semibold text-primary">{selectedIds.length}</span>개
-        </p>
       </div>
       <div className="max-h-72 overflow-auto rounded-xl border border-border bg-surface">
         <table className="w-full min-w-100 text-left text-sm">
@@ -52,6 +49,12 @@ export default function MissionDatasetPicker({
                   className="border-b border-border px-4 py-3 font-medium"
                 >
                   {label}
+                  {label === '데이터셋 이름' && (
+                    <span role="status" className="float-right ml-3 text-sm font-normal text-muted">
+                      선택 <span className="font-semibold text-primary">{selectedIds.length}</span>
+                      개
+                    </span>
+                  )}
                 </th>
               ))}
             </tr>

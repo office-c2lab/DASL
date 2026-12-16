@@ -67,7 +67,7 @@ export default function PasswordResetDialog({ user, onReset, onClose }) {
               비밀번호를 시스템에 설정된 초기 비밀번호로 재설정합니다.
             </p>
           </fieldset>
-          <footer className="flex shrink-0 justify-end gap-2 border-t border-border bg-background px-6 py-4">
+          <footer className="flex shrink-0 justify-between gap-2 border-t border-border bg-background px-6 py-4">
             <button
               type="button"
               onClick={onClose}

@@ -96,6 +96,11 @@ export default function MissionDetailPage() {
         >
           {mission.title}
         </h1>
+        <span
+          className={`inline-flex min-h-9 shrink-0 items-center rounded-full px-4 py-2 text-sm font-semibold ${visibility?.className ?? 'bg-background text-muted'}`}
+        >
+          {visibility?.label ?? '미등록'}
+        </span>
       </header>
       <nav
         role="tablist"
@@ -126,23 +131,6 @@ export default function MissionDetailPage() {
         hidden={tab !== 'info'}
       >
         <div className="space-y-8">
-          <MissionFormSection title="기본 정보">
-            <dl className="divide-y divide-border text-sm">
-              {[['공개 상태', visibility?.label ?? '미등록']]
-                .filter(([, value]) => value)
-                .map(([label, value]) => (
-                  <div
-                    key={label}
-                    className="grid gap-2 py-4 first:pt-0 last:pb-0 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-5"
-                  >
-                    <dt className="text-muted">{label}</dt>
-                    <dd className="min-w-0 whitespace-pre-wrap break-words leading-6 text-text">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-            </dl>
-          </MissionFormSection>
           <MissionFormSection title="실습 내용">
             {overview.background && (
               <div className="space-y-2">

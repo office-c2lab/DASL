@@ -43,6 +43,7 @@ export const useDatasetsStore = create((_, get) => {
       });
       if (!owned.source) throw new Error('출처를 입력해 주세요.');
       commit(items => [owned, ...items]);
+      return owned;
     },
     updateDataset: (changes, { fileData } = {}) => {
       const dataset = requireManage(changes.id);

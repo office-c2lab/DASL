@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { Upload } from 'lucide-react';
 import StatusToggle from '../../../components/forms/StatusToggle';
 import { primaryButtonClass, secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import PageActionBar from '../../../layout/PageActionBar';
@@ -12,6 +13,7 @@ import { getMissionObjectives } from '../../student/missions/shared/missionObjec
 import MissionDatasetPicker from './MissionDatasetPicker';
 import { validateMissionRegistration } from './missionRegistration';
 import { createMissionDraft, getMissionFormDatasets } from './missionFormData';
+import DatasetRegistrationDialog from '../datasets/DatasetRegistrationDialog';
 
 export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
   const formId = useId();
@@ -22,6 +24,7 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
   const [draft, setDraft] = useState(() => createMissionDraft(detail));
   const [errors, setErrors] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [datasetDialogOpen, setDatasetDialogOpen] = useState(false);
   const errorRef = useRef(null);
   const submittingRef = useRef(false);
   const actor = { role, account };
@@ -72,27 +75,27 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
       <form id={formId} onSubmit={submit} noValidate>
         <fieldset disabled={saving} className="min-w-0 space-y-8">
           <MissionFormSection title="기본 정보">
-            <div className="grid gap-5">
-              <MissionFormField
-                label="미션명"
-                value={draft.title}
-                onChange={value => change('title', value)}
-                placeholder="미션명을 입력해 주세요."
-              />
-            </div>
-            <div className="flex items-center gap-3 text-sm">
-              <span className="font-medium text-text">공개 상태</span>
-              <StatusToggle
-                label="미션 공개 상태"
-                checked={draft.visibility === 'public'}
-                onChange={checked => change('visibility', checked ? 'public' : 'private')}
-                showState={false}
-                disabled={saving}
-              />
-              <span className={draft.visibility === 'public' ? 'text-primary' : 'text-muted'}>
-                {draft.visibility === 'public' ? '공개' : '비공개'}
-              </span>
-            </div>
+            <MissionFormField
+              label="미션명"
+              value={draft.title}
+              onChange={value => change('title', value)}
+              placeholder="미션명을 입력해 주세요."
+              labelAction={
+                <div className="ml-auto flex items-center gap-2 text-xs text-muted">
+                  <span>공개 상태</span>
+                  <StatusToggle
+                    label="미션 공개 상태"
+                    checked={draft.visibility === 'public'}
+                    onChange={checked => change('visibility', checked ? 'public' : 'private')}
+                    showState={false}
+                    disabled={saving}
+                  />
+                  <span className={draft.visibility === 'public' ? 'text-primary' : 'text-muted'}>
+                    {draft.visibility === 'public' ? '공개' : '비공개'}
+                  </span>
+                </div>
+              }
+            />
           </MissionFormSection>
           <MissionFormSection title="실습 내용">
             <MissionFormField
@@ -120,12 +123,24 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
           </MissionFormSection>
           <MissionFormSection title="활용 데이터셋">
             <div className="space-y-3">
-              <h3 className="text-sm font-medium text-text">
-                데이터셋{' '}
-                <span className="text-primary" aria-hidden="true">
-                  *
-                </span>
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-sm font-medium text-text">
+                  데이터셋{' '}
+                  <span className="text-primary" aria-hidden="true">
+                    *
+                  </span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setDatasetDialogOpen(true)}
+                  disabled={saving}
+                  aria-haspopup="dialog"
+                  className={`${primaryButtonClass} gap-2`}
+                >
+                  <Upload size={16} aria-hidden="true" />
+                  데이터셋 등록
+                </button>
+              </div>
               <MissionDatasetPicker
                 label="데이터셋"
                 datasets={practiceDatasets}
@@ -167,6 +182,19 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
           </button>
         </div>
       </PageActionBar>
+      {datasetDialogOpen && (
+        <DatasetRegistrationDialog
+          onClose={() => setDatasetDialogOpen(false)}
+          onRegistered={dataset => {
+            setDraft(previous => ({
+              ...previous,
+              datasetIds: [...new Set([...previous.datasetIds, dataset.id])],
+            }));
+            setErrors([]);
+            setDatasetDialogOpen(false);
+          }}
+        />
+      )}
     </>
   );
 }

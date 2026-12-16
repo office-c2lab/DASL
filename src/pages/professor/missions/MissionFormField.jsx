@@ -2,6 +2,7 @@ import { useId } from 'react';
 
 export default function MissionFormField({
   label,
+  labelAction,
   value,
   onChange,
   multiline = false,
@@ -16,17 +17,24 @@ export default function MissionFormField({
   const Control = multiline ? 'textarea' : 'input';
   return (
     <div className="min-w-0">
-      <label
-        htmlFor={id}
-        className={hideLabel ? 'sr-only' : 'mb-2 block text-sm font-medium text-text'}
+      <div
+        className={
+          hideLabel ? '' : 'mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2'
+        }
       >
-        {label}{' '}
-        {required && showRequiredIndicator && (
-          <span aria-hidden="true" className="text-primary">
-            *
-          </span>
-        )}
-      </label>
+        <label
+          htmlFor={id}
+          className={hideLabel ? 'sr-only' : 'block text-sm font-medium text-text'}
+        >
+          {label}{' '}
+          {required && showRequiredIndicator && (
+            <span aria-hidden="true" className="text-primary">
+              *
+            </span>
+          )}
+        </label>
+        {labelAction}
+      </div>
       <Control
         id={id}
         value={value}

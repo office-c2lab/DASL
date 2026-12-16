@@ -31,7 +31,7 @@ export default function StudentMissionActionBar({
               className={secondaryButtonClass}
               onClick={event => savePracticeBeforeNavigation(event, missionId, current)}
             >
-              {back.label}
+              이전단계
             </Link>
           )}
           <p aria-live="polite" aria-atomic="true" className="text-xs text-muted">
@@ -45,14 +45,14 @@ export default function StudentMissionActionBar({
             className={`${secondaryButtonClass} mr-auto`}
             onClick={event => savePracticeBeforeNavigation(event, missionId, current)}
           >
-            {back.label}
+            이전단계
           </Link>
         )
       )}
       {forward &&
         (nextDisabled ? (
           <button type="button" disabled title={nextDisabledReason} className={primaryClass}>
-            {forward.label}
+            다음단계
           </button>
         ) : (
           <Link
@@ -60,7 +60,7 @@ export default function StudentMissionActionBar({
             className={primaryClass}
             onClick={event => savePracticeBeforeNavigation(event, missionId, current)}
           >
-            {forward.label}
+            다음단계
           </Link>
         ))}
       {children}

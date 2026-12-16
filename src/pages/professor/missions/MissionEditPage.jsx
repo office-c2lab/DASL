@@ -45,12 +45,7 @@ export default function MissionEditPage() {
           </h1>
           <p className="mt-2 break-words text-sm text-muted">{detail.mission.title}</p>
         </div>
-        <p className="mt-2 text-xs text-muted">
-          <span className="text-primary" aria-hidden="true">
-            *
-          </span>{' '}
-          필수 입력
-        </p>
+       
       </header>
       <MissionForm
         key={missionId}

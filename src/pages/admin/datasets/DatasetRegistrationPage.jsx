@@ -27,18 +27,9 @@ export default function DatasetRegistrationPage() {
           <h1 id="dataset-registration-title" className="pt-1 text-xl font-semibold text-text">
             데이터셋 등록
           </h1>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            {isProfessor
-              ? '새로운 자료를 내 데이터셋에 등록합니다.'
-              : '새로운 자료를 공용 데이터셋에 등록합니다.'}
-          </p>
+         
         </div>
-        <p className="mt-2 shrink-0 text-xs text-muted">
-          <span aria-hidden="true" className="font-semibold text-primary">
-            *
-          </span>{' '}
-          필수 입력
-        </p>
+       
       </header>
       <DatasetForm
         onSave={addDataset}
@@ -46,9 +37,6 @@ export default function DatasetRegistrationPage() {
         onSuccess={() =>
           navigate(getDatasetListPath(actor.role), {
             replace: true,
-            state: {
-              datasetListState: { scope: isProfessor ? 'mine' : 'all' },
-            },
           })
         }
       />

@@ -26,28 +26,19 @@ export default function StudentMissionList({ completed = false }) {
       .map(([value, status]) => ({ value, label: status.label })),
   ];
   const [filter, setFilter] = useState('all');
-  const [category, setCategory] = useState('');
   const [sort, setSort] = useState('default');
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
-  const categoryOptions = [
-    { value: '', label: '전체 카테고리' },
-    ...[...new Set(studentMissions.map(mission => mission.category).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b, 'ko'))
-      .map(value => ({ value, label: value })),
-  ];
   const missions = studentMissions.filter(
     mission =>
       (filter === 'all' || mission.status === filter) &&
-      (!category || mission.category === category) &&
-      [mission.title, mission.category, mission.professor].some(value =>
+      [mission.title, mission.professor].some(value =>
         value.toLocaleLowerCase('ko-KR').includes(query.toLocaleLowerCase('ko-KR'))
       )
   );
 
   function reset() {
     setFilter('all');
-    setCategory('');
     setSort('default');
     setSearchInput('');
     setQuery('');
@@ -74,16 +65,9 @@ export default function StudentMissionList({ completed = false }) {
         onReset={reset}
         searchLabel={completed ? '실습 결과 검색' : '실습 미션 검색'}
         showSearchLabel={false}
-        placeholder="미션 이름, 분야, 담당 교수자 검색"
+        placeholder="미션 이름, 담당 교수자 검색"
         filters={
           <>
-            <CustomDropdown
-              value={category}
-              options={categoryOptions}
-              onChange={setCategory}
-              ariaLabel="미션 카테고리"
-              className="w-full shrink-0 sm:w-44"
-            />
             <CustomDropdown
               value={sort}
               options={sortOptions}
@@ -95,8 +79,7 @@ export default function StudentMissionList({ completed = false }) {
         }
       />
       <div aria-live="polite" aria-atomic="true" className="sr-only">
-        {category || '전체 카테고리'} {filters.find(item => item.value === filter).label} 미션{' '}
-        {missions.length}개
+        {filters.find(item => item.value === filter).label} 미션 {missions.length}개
       </div>
       {missions.length ? (
         <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">

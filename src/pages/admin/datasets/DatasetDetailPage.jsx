@@ -15,7 +15,6 @@ import useDatasetAccess from '../../../hooks/useDatasetAccess';
 import { canManageDataset, canViewDataset } from './datasetAccess';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
-import { formatFileSize } from './datasetData';
 import DatasetBasicInfo from './DatasetBasicInfo';
 import DatasetPreview from './DatasetPreview';
 import DatasetMissions from './DatasetMissions';
@@ -61,14 +60,6 @@ export default function DatasetDetailPage() {
       />
     );
   const current = dataset.versions.find(version => version.id === dataset.currentVersionId);
-  const rows = dataset.rowCount ?? current?.rowCount;
-  const columns = dataset.columnCount ?? current?.columnCount;
-  const stats = [
-    ['전체 행', rows === undefined || rows === null ? '미등록' : rows.toLocaleString('ko-KR')],
-    ['전체 컬럼', columns ?? '미등록'],
-    ['파일 크기', formatFileSize(dataset.fileSize ?? current?.fileSize)],
-    ['사용 미션', `${dataset.missions.length}개`],
-  ];
   return (
     <section aria-label="데이터셋 상세" className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -83,7 +74,6 @@ export default function DatasetDetailPage() {
           </Link>
           <div className="flex min-h-10 min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="break-words text-xl font-semibold text-text">{dataset.name}</h1>
-            <p className="break-all text-sm text-muted">{current?.fileName || '파일 미등록'}</p>
           </div>
         </div>
       </div>
@@ -103,16 +93,6 @@ export default function DatasetDetailPage() {
           </button>
         ))}
       </nav>
-      {tab === 'info' && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {stats.map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-border bg-surface p-4">
-              <p className="text-sm text-muted">{label}</p>
-              <p className="mt-1 text-xl font-semibold text-text">{value}</p>
-            </div>
-          ))}
-        </div>
-      )}
       <div
         className={
           ['info', 'profile'].includes(tab)

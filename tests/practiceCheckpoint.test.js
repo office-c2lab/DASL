@@ -106,7 +106,7 @@ test('managers read the published snapshot even without student session data and
   );
   const unassigned = { ...saved, professorMissionAssignments: [] };
   assert.equal(getProfessorPracticeRows(unassigned, admin).length, 1);
-  assert.equal(getProfessorPracticeRows(unassigned, professor).length, 0);
+  assert.equal(getProfessorPracticeRows(unassigned, professor).length, 1);
 });
 
 test('only the authenticated active student can publish, and invalid missions or steps are rejected', () => {

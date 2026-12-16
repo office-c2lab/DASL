@@ -60,19 +60,21 @@ export function getProfessorPracticeRows(data, actor, getLiveProgress = () => nu
   const seen = new Set();
   const assignments = [
     ...(data.professorMissionAssignments ?? []),
-    ...(isAdmin
-      ? Object.values(data.studentPracticeSnapshots ?? {}).map(snapshot => ({
-          studentId: snapshot.studentId,
-          missionId: snapshot.missionId,
-        }))
-      : []),
+    ...Object.values(data.studentPracticeSnapshots ?? {}).map(snapshot => ({
+      studentId: snapshot.studentId,
+      missionId: snapshot.missionId,
+    })),
+    ...(data.auxiliary?.results ?? []).map(result => ({
+      studentId: result.studentId,
+      missionId: result.missionId,
+    })),
   ];
   return assignments.flatMap(assignment => {
     const mission = missions.get(assignment.missionId);
     const student = students.get(assignment.studentId);
     const key = JSON.stringify([assignment.studentId, assignment.missionId]);
     if (
-      (!isAdmin && assignment.professorId !== professor.id) ||
+      (!isAdmin && assignment.professorId && assignment.professorId !== professor.id) ||
       !mission ||
       !student ||
       seen.has(key)

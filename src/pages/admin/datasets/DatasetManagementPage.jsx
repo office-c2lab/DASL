@@ -8,7 +8,7 @@ import StatusToggle from '../../../components/forms/StatusToggle';
 import FixedPaginationBar from '../../../components/pagination/FixedPaginationBar';
 import useAdaptiveRowsPerPage from '../../../hooks/useAdaptiveRowsPerPage';
 import { useDatasetsStore } from '../../../stores/useDatasetsStore';
-import { datasetCategories, datasetTypes, filterDatasets, formatDatasetDate } from './datasetData';
+import { filterDatasets, formatDatasetDate } from './datasetData';
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
 import { canManageDataset, canViewDataset, ownsDataset } from './datasetAccess';
 import { getDatasetInstitutions } from './datasetInstitutions';
@@ -22,17 +22,14 @@ export default function DatasetManagementPage() {
   const datasets = useDatasetsStore(state => state.datasets);
   const toggleDataset = useDatasetsStore(state => state.toggleDataset);
   const [filters, setFilters] = useState({
-    category: '',
     source: '',
-    type: '',
     status: '',
     ...restored?.filters,
   });
   const [searchInput, setSearchInput] = useState(restored?.searchInput ?? '');
   const [query, setQuery] = useState(restored?.query ?? '');
   const [page, setPage] = useState(restored?.page ?? 1);
-  const [scope, setScope] = useState(restored?.scope ?? 'all');
-  const listState = { datasetListState: { filters, searchInput, query, page, scope } };
+  const listState = { datasetListState: { filters, searchInput, query, page } };
   function rememberList() {
     navigate(location.pathname, { replace: true, state: listState });
   }
@@ -40,14 +37,10 @@ export default function DatasetManagementPage() {
     rememberList();
     navigate(`${listPath}/${encodeURIComponent(dataset.id)}`, { state: listState });
   }
-  const accessibleDatasets = datasets.filter(dataset => canViewDataset(dataset, actor));
-  const institutions = getDatasetInstitutions(accessibleDatasets);
-  const visibleDatasets = accessibleDatasets.filter(
-    dataset =>
-      !isProfessor ||
-      scope === 'all' ||
-      (scope === 'public' ? dataset.scope === 'public' : ownsDataset(dataset, actor))
+  const visibleDatasets = datasets.filter(
+    dataset => canViewDataset(dataset, actor) && (!isProfessor || ownsDataset(dataset, actor))
   );
+  const institutions = getDatasetInstitutions(visibleDatasets);
   const filtered = filterDatasets(visibleDatasets, {
     ...filters,
     query,
@@ -62,8 +55,7 @@ export default function DatasetManagementPage() {
   }
 
   function reset() {
-    setScope('all');
-    setFilters({ category: '', source: '', type: '', status: '' });
+    setFilters({ source: '', status: '' });
     setSearchInput('');
     setQuery('');
     setPage(1);
@@ -72,20 +64,6 @@ export default function DatasetManagementPage() {
   return (
     <section aria-label="데이터셋 관리" className="space-y-6">
       <ListFilterBar
-        categories={
-          isProfessor
-            ? [
-                { key: 'all', label: '전체' },
-                { key: 'public', label: '공용 데이터셋' },
-                { key: 'mine', label: '내 데이터셋' },
-              ]
-            : []
-        }
-        activeCategory={scope}
-        onCategoryChange={value => {
-          setScope(value);
-          setPage(1);
-        }}
         value={searchInput}
         onValueChange={setSearchInput}
         onSearch={value => {
@@ -103,22 +81,10 @@ export default function DatasetManagementPage() {
         addLabel="데이터셋 등록"
         filters={[
           {
-            key: 'category',
-            label: '분야',
-            all: '전체 분야',
-            options: datasetCategories.map(value => ({ value, label: value })),
-          },
-          {
             key: 'source',
-            label: '출처 기관',
-            all: '전체 기관',
+            label: '출처',
+            all: '전체 출처',
             options: institutions.map(value => ({ value, label: value })),
-          },
-          {
-            key: 'type',
-            label: '유형',
-            all: '전체 유형',
-            options: datasetTypes.map(value => ({ value, label: value })),
           },
           {
             key: 'status',
@@ -164,13 +130,13 @@ export default function DatasetManagementPage() {
           <table className="w-full min-w-250 table-fixed text-left text-sm">
             <caption className="sr-only">데이터셋 목록</caption>
             <colgroup>
-              {['32%', '10%', '19%', '15%', '10%', '14%'].map((width, index) => (
+              {['61%', '15%', '10%', '14%'].map((width, index) => (
                 <col key={index} style={{ width }} />
               ))}
             </colgroup>
             <thead className="bg-background text-muted">
               <tr>
-                {['데이터셋 이름', '분야', '데이터 유형', '등록자', '상태', '등록일'].map(label => (
+                {['데이터셋 이름', '등록자', '상태', '등록일'].map(label => (
                   <th
                     key={label}
                     scope="col"
@@ -211,8 +177,6 @@ export default function DatasetManagementPage() {
                       {dataset.name}
                     </Link>
                   </td>
-                  <td className="px-5 py-2.5">{dataset.category}</td>
-                  <td className="px-5 py-2.5">{dataset.type}</td>
                   <td className="break-words px-5 py-2.5">{dataset.registeredBy}</td>
                   <td className="px-5 py-2.5">
                     <StatusToggle
@@ -237,7 +201,7 @@ export default function DatasetManagementPage() {
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={6} className="py-16 text-center text-muted">
+                  <td colSpan={4} className="py-16 text-center text-muted">
                     <Database size={28} className="mx-auto mb-3 text-disabled" aria-hidden="true" />
                     검색 조건에 맞는 데이터셋이 없습니다.
                   </td>

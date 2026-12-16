@@ -14,7 +14,7 @@ export default function MissionDatasetPicker({
   const keyword = query.trim().toLocaleLowerCase('ko-KR');
   const missingIds = selectedIds.filter(id => !datasets.some(dataset => dataset.id === id));
   const filtered = datasets.filter(dataset =>
-    [dataset.name, dataset.source, dataset.category].some(value =>
+    [dataset.name, dataset.source].some(value =>
       String(value ?? '')
         .toLocaleLowerCase('ko-KR')
         .includes(keyword)
@@ -32,7 +32,7 @@ export default function MissionDatasetPicker({
           label={`${label} 검색`}
           value={query}
           onChange={setQuery}
-          placeholder="데이터셋 이름, 분야, 출처 검색"
+          placeholder="데이터셋 이름, 출처 검색"
           disabled={disabled}
           compact
         />
@@ -45,7 +45,7 @@ export default function MissionDatasetPicker({
           <caption className="sr-only">{label} 선택</caption>
           <thead className="sticky top-0 z-10 bg-background text-muted">
             <tr>
-              {['선택', '데이터셋 이름', '분야'].map(label => (
+              {['선택', '데이터셋 이름'].map(label => (
                 <th
                   key={label}
                   scope="col"
@@ -81,7 +81,6 @@ export default function MissionDatasetPicker({
                       <p className="mt-1 text-xs font-normal text-muted">비활성</p>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-muted">{dataset.category}</td>
                 </tr>
               );
             })}
@@ -95,14 +94,14 @@ export default function MissionDatasetPicker({
                     onChange={() => onChange(selectedIds.filter(selected => selected !== id))}
                   />
                 </td>
-                <td colSpan={2} className="px-4 py-3 text-xs text-muted">
+                <td colSpan={1} className="px-4 py-3 text-xs text-muted">
                   사용할 수 없는 기존 데이터셋
                 </td>
               </tr>
             ))}
             {!filtered.length && !missingIds.length && (
               <tr>
-                <td colSpan={3} className="px-4 py-10 text-center text-muted">
+                <td colSpan={2} className="px-4 py-10 text-center text-muted">
                   <Database size={24} className="mx-auto mb-3 text-disabled" aria-hidden="true" />
                   {datasets.length
                     ? '검색 조건에 맞는 데이터셋이 없습니다.'

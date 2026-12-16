@@ -89,31 +89,21 @@ function detail(source) {
   return getProfessorMissionDetail(source.professorMissions, 'mission', source.datasets, actor);
 }
 
-test('registration and editing require institution, department and role, including non-whitespace values', () => {
+test('registration and editing accept drafts without removed mission metadata', () => {
   const source = data();
   const original = structuredClone(source);
-  for (const [key, label] of [
-    ['institution', '소속 기관'],
-    ['department', '담당 부서'],
-    ['role', '수행 역할'],
-  ]) {
-    for (const value of ['', '   ']) {
-      const draft = { ...createMissionDraft(detail(source)), [key]: value };
-      const error = new RegExp(label);
-      assert.throws(
-        () => registerProfessorMission(source, draft, actor, { id: 'new', createdAt: 'created' }),
-        error
-      );
-      assert.throws(
-        () => updateProfessorMission(source, 'mission', draft, actor, 'updated'),
-        error
-      );
-    }
+  const draft = createMissionDraft(detail(source));
+  for (const key of ['category', 'description', 'institution', 'department', 'role']) {
+    assert.equal(Object.hasOwn(draft, key), false);
   }
+  assert.doesNotThrow(() =>
+    registerProfessorMission(source, draft, actor, { id: 'new', createdAt: 'created' })
+  );
+  assert.doesNotThrow(() => updateProfessorMission(source, 'mission', draft, actor, 'updated'));
   assert.deepEqual(source, original);
 });
 
-test('editing drafts keep required role fields and cannot mutate saved data', () => {
+test('editing drafts retain practice content and cannot mutate saved data', () => {
   const source = data();
   const original = structuredClone(source);
   const draft = createMissionDraft(detail(source));

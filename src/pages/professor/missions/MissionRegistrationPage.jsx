@@ -22,12 +22,7 @@ export default function MissionRegistrationPage() {
         <h1 id="mission-registration-title" className="flex-1 text-xl font-semibold text-text">
           미션 등록
         </h1>
-        <p className="text-xs text-muted">
-          <span className="text-primary" aria-hidden="true">
-            *
-          </span>{' '}
-          필수 입력
-        </p>
+       
       </header>
       <MissionForm
         onSave={addMission}

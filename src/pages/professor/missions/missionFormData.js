@@ -4,16 +4,11 @@ import { getMissionRegistrationDatasets } from './missionRegistration.js';
 
 export function createMissionDraft(detail) {
   const mission = detail?.mission;
-  const overview = detail?.overview ?? getMissionOverview({ id: '', description: '' });
+  const overview = detail?.overview ?? getMissionOverview({ id: '' });
   const row = values => ({ ...values, id: uuidv4() });
   return {
     title: mission?.title ?? '',
-    category: mission?.category ?? '',
-    description: detail?.description ?? '',
     background: mission ? (overview.background ?? '') : '',
-    institution: mission ? (overview.institution ?? '') : '',
-    department: mission ? (overview.department ?? '') : '',
-    role: mission ? (overview.role ?? '') : '',
     visibility: mission?.visibility === 'public' ? 'public' : 'private',
     datasetIds: [...(mission?.datasetIds ?? detail?.datasets.map(item => item.id) ?? [])],
     goals:

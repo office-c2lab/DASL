@@ -1,11 +1,8 @@
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 import { stripDatasetPurpose } from '../../../services/datasetCatalogMigration.js';
 import { mockDatasets } from '../../../mocks/mockData';
 import { institutionKey } from './datasetInstitutions';
 import { normalizeDatasetSecurity } from './datasetSecurity';
-
-export const datasetCategories = ['인구', '교통', '보건', '환경', '경제', '기타'];
-export const datasetTypes = ['공공', '합성', '반출 승인 집계 데이터'];
 
 export const exampleDatasetOwners = {
   population: { ownerRole: 'admin', ownerAccount: 'admin01', scope: 'public' },
@@ -17,16 +14,11 @@ export const exampleDatasetOwners = {
 
 export const initialDatasets = mockDatasets;
 
-export function filterDatasets(
-  datasets,
-  { category = '', source = '', type = '', status = '', query = '' }
-) {
+export function filterDatasets(datasets, { source = '', status = '', query = '' }) {
   const keyword = query.trim().toLocaleLowerCase('ko-KR');
   return datasets.filter(
     dataset =>
-      (!category || dataset.category === category) &&
       (!source || institutionKey(dataset.source) === institutionKey(source)) &&
-      (!type || dataset.type === type) &&
       (!status || dataset.active === (status === 'active')) &&
       (!keyword ||
         institutionKey(dataset.source).includes(institutionKey(keyword)) ||
@@ -57,8 +49,6 @@ export function normalizeDataset(dataset) {
   return {
     ...normalized,
     ...normalizeDatasetSecurity(dataset),
-    type: dataset.type === '승인 집계' ? '반출 승인 집계 데이터' : dataset.type,
-    sourceUrl: dataset.sourceUrl ?? '',
     description: dataset.description ?? '',
     fileSize: dataset.fileSize ?? current?.fileSize ?? null,
     rowCount: dataset.rowCount ?? current?.rowCount ?? null,

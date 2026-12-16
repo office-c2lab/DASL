@@ -7,7 +7,6 @@ import {
   Eye,
   EyeOff,
   FileText,
-  Users,
   ChartNoAxesCombined,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -15,7 +14,6 @@ import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog
 import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
 import {
   getProfessorMissionPath,
-  getProfessorMissionAssignmentPath,
   getProfessorMissionProgressPath,
   professorMissionListPath,
 } from '../../../routes/professorMissionNavigation';
@@ -134,7 +132,6 @@ export default function MissionActionsMenu({ mission, listState, onOpen, navigat
             {navigationOnly ? (
               [
                 { label: '상세', path: getProfessorMissionPath(mission.id), icon: FileText },
-                { label: '배정', path: getProfessorMissionAssignmentPath(mission.id), icon: Users },
                 {
                   label: '현황',
                   path: getProfessorMissionProgressPath(mission.id),

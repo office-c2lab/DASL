@@ -40,26 +40,23 @@ export default function MissionDatasetSelectionCard({
         />
       )}
       <div className={`${showSelection ? 'col-start-2' : 'col-start-1'} row-start-1 min-w-0`}>
-        <span className="flex items-start justify-between gap-3 text-xs leading-5">
-          <span className="flex flex-wrap items-center gap-2 text-muted">
-            <span>{dataset.category}</span>
+        <span className="flex items-start justify-between gap-3">
+          <span
+            id={`${id}-title`}
+            className={`min-w-0 text-sm leading-5 font-semibold break-words ${unavailable ? 'text-disabled' : 'text-text'}`}
+          >
+            {dataset.name}
           </span>
           {status && (
             <span
               id={`${id}-status`}
               aria-label={statusLabel}
               title={statusReason || undefined}
-              className={`shrink-0 font-semibold tabular-nums ${statusClassName}`}
+              className={`shrink-0 text-xs leading-5 font-semibold tabular-nums ${statusClassName}`}
             >
               {status}
             </span>
           )}
-        </span>
-        <span
-          id={`${id}-title`}
-          className={`mt-1 block text-sm leading-6 font-semibold ${unavailable ? 'text-disabled' : 'text-text'}`}
-        >
-          {dataset.name}
         </span>
         <span
           id={`${id}-description`}

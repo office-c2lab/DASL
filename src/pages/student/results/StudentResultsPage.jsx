@@ -19,17 +19,10 @@ export default function StudentResultsPage() {
     ? searchParams.get('status')
     : 'all';
   const [sort, setSort] = useState('recent');
-  const [category, setCategory] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
   const allResults = getStudentResults(studentMissions);
-  const categoryOptions = [
-    { value: '', label: '전체 카테고리' },
-    ...[...new Set(allResults.map(mission => mission.category).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b, 'ko'))
-      .map(value => ({ value, label: value })),
-  ];
-  const results = getStudentResults(allResults, { status, category, query, sort });
+  const results = getStudentResults(allResults, { status, query, sort });
 
   function changeStatus(value) {
     setSearchParams(value === 'all' ? {} : { status: value }, { replace: true });
@@ -38,7 +31,6 @@ export default function StudentResultsPage() {
   function reset() {
     changeStatus('all');
     setSort('recent');
-    setCategory('');
     setSearchInput('');
     setQuery('');
   }
@@ -59,16 +51,9 @@ export default function StudentResultsPage() {
         onReset={reset}
         searchLabel="실습 결과 검색"
         showSearchLabel={false}
-        placeholder="미션 이름, 분야, 담당 교수자 검색"
+        placeholder="미션 이름, 담당 교수자 검색"
         filters={
           <>
-            <CustomDropdown
-              value={category}
-              options={categoryOptions}
-              onChange={setCategory}
-              ariaLabel="실습 결과 카테고리"
-              className="w-full shrink-0 sm:w-44"
-            />
             <CustomDropdown
               value={sort}
               options={sortOptions}

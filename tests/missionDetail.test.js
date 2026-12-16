@@ -40,7 +40,7 @@ test('mission detail displays registered content and the assigned version withou
   const original = structuredClone(mission);
   const detail = getProfessorMissionDetail([mission], mission.id, [dataset], actor);
   assert.deepEqual(detail.overview, { ...overview, deliverables: missionDeliverables });
-  assert.equal(detail.description, mission.description);
+  assert.equal(Object.hasOwn(detail, 'description'), false);
   assert.equal(detail.datasets.length, 1);
   assert.equal(detail.datasets[0].version.id, 'v1');
   assert.deepEqual(mission, original);
@@ -93,7 +93,6 @@ test('existing example missions resolve their student overview and prepared data
     [dataset],
     actor
   );
-  assert.ok(detail.description);
   assert.ok(detail.overview.background);
   assert.ok(detail.overview.goals.length);
   assert.ok(detail.overview.instructions.length);

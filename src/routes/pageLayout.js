@@ -9,3 +9,8 @@ export function isWideMissionPage(pathname) {
     ) || isProfessorSubmissionPage(pathname)
   );
 }
+
+export function getPageWidthClass(pathname, fullWidth = false) {
+  if (fullWidth || isWideMissionPage(pathname)) return 'max-w-none';
+  return 'max-w-6xl';
+}

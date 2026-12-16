@@ -14,7 +14,7 @@ export default function DatasetMissions({ dataset }) {
           <caption className="sr-only">데이터셋 사용 미션</caption>
           <thead className="text-xs text-muted">
             <tr>
-              {['미션 이름', '교수자', '상태'].map(label => (
+              {['미션 이름', '상태'].map(label => (
                 <th
                   key={label}
                   scope="col"
@@ -29,8 +29,8 @@ export default function DatasetMissions({ dataset }) {
             {dataset.missions.map(mission => (
               <tr key={mission.id}>
                 <td className="py-3 pr-3">{mission.name}</td>
-                <td className="px-3 py-3">{mission.professor || '미등록'}</td>
-                <td className="px-3 py-3">
+               
+                <td className="px-1 py-3">
                   {missionStatuses[mission.status] ? (
                     <span
                       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${missionStatuses[mission.status].className}`}

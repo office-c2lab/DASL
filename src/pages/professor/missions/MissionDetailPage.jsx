@@ -1,31 +1,37 @@
-import { useId } from 'react';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useId, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
-import { primaryButtonClass, secondaryButtonClass } from '../../../components/buttons/buttonStyles';
+import {
+  destructiveButtonClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '../../../components/buttons/buttonStyles';
 import PageActionBar from '../../../layout/PageActionBar';
 import { missionVisibility } from './missionManagementData';
 import { getProfessorMissionDetail } from './missionDetailData';
 import MissionDetailDatasets from './MissionDetailDatasets';
 import MissionFormSection from './MissionFormSection';
-import MissionDeliverables from '../../../components/missions/MissionDeliverables';
 import MissionObjectivesList from '../../../components/missions/MissionObjectivesList';
 import { getMissionObjectives } from '../../student/missions/shared/missionObjectives';
-import MissionActionsMenu from './MissionActionsMenu';
-import MissionAssignmentPage from '../students/assignments/MissionAssignmentPage';
+import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
+import { professorMissionListPath } from '../../../routes/professorMissionNavigation';
 import { MissionPracticeProgress } from '../students/progress/PracticeProgressPage';
 
 const detailTabs = [
   ['info', '미션 정보'],
-  ['assignments', '학생 배정'],
   ['progress', '실습 현황'],
 ];
 
 export default function MissionDetailPage() {
   const { missionId } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [deleting, setDeleting] = useState(false);
+  const deleteMission = useProfessorMissionsStore(state => state.deleteMission);
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = detailTabs.some(([value]) => value === searchParams.get('tab'))
     ? searchParams.get('tab')
@@ -70,15 +76,9 @@ export default function MissionDetailPage() {
       </section>
     );
 
-  const { mission, overview, description } = detail;
+  const { mission, overview } = detail;
   const visibility = missionVisibility[mission.visibility];
   const practiceDatasets = detail.datasets;
-  const roleRows = [
-    ['담당 교수자', mission.professor || '미등록'],
-    ['소속 기관', overview.institution],
-    ['담당 부서', overview.department],
-    ['수행 역할', overview.role || '미등록'],
-  ].filter(([, value]) => value?.trim());
   return (
     <section aria-labelledby="mission-detail-title" className="space-y-6">
       <header className="flex items-start gap-3 border-b border-border pb-6">
@@ -96,7 +96,6 @@ export default function MissionDetailPage() {
         >
           {mission.title}
         </h1>
-        <MissionActionsMenu key={mission.id} mission={mission} listState={listState} />
       </header>
       <nav
         role="tablist"
@@ -129,11 +128,7 @@ export default function MissionDetailPage() {
         <div className="space-y-8">
           <MissionFormSection title="기본 정보">
             <dl className="divide-y divide-border text-sm">
-              {[
-                ['분야', mission.category],
-                ['공개 상태', visibility?.label ?? '미등록'],
-                ['미션 소개', description],
-              ]
+              {[['공개 상태', visibility?.label ?? '미등록']]
                 .filter(([, value]) => value)
                 .map(([label, value]) => (
                   <div
@@ -149,7 +144,7 @@ export default function MissionDetailPage() {
             </dl>
           </MissionFormSection>
           <MissionFormSection title="실습 내용">
-            {overview.background && overview.background !== description && (
+            {overview.background && (
               <div className="space-y-2">
                 <h3 className="text-sm font-medium text-text">실습 배경 및 역할</h3>
                 <p className="whitespace-pre-wrap text-sm leading-7 text-muted">
@@ -163,19 +158,6 @@ export default function MissionDetailPage() {
                 <MissionObjectivesList objectives={getMissionObjectives(overview)} />
               </div>
             )}
-            {roleRows.length > 0 && (
-              <div className="border-t border-border pt-4">
-                <h3 className="text-sm font-medium text-text">미션 정보</h3>
-                <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-                  {roleRows.map(([label, value]) => (
-                    <div key={label}>
-                      <dt className="text-muted">{label}</dt>
-                      <dd className="mt-1.5 whitespace-pre-wrap text-text">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            )}
           </MissionFormSection>
           <MissionFormSection title="활용 데이터셋">
             <div className="space-y-3">
@@ -185,15 +167,17 @@ export default function MissionDetailPage() {
               <MissionDetailDatasets datasets={practiceDatasets} label="데이터셋" />
             </div>
           </MissionFormSection>
-          <MissionFormSection title="최종 제출 결과물">
-            <MissionDeliverables />
-          </MissionFormSection>
         </div>
         <PageActionBar label="미션 상세 작업">
           <div className="flex w-full items-center justify-between gap-2">
-            <Link to="/professor/missions" state={listState} className={secondaryButtonClass}>
-              목록
-            </Link>
+            <button
+              type="button"
+              onClick={() => setDeleting(true)}
+              aria-haspopup="dialog"
+              className={destructiveButtonClass}
+            >
+              삭제
+            </button>
             <Link
               to={`/professor/missions/${encodeURIComponent(mission.id)}/edit`}
               state={listState}
@@ -205,14 +189,6 @@ export default function MissionDetailPage() {
         </PageActionBar>
       </div>
       <div
-        id={`${tabId}-assignments-panel`}
-        role="tabpanel"
-        aria-labelledby={`${tabId}-assignments`}
-        hidden={tab !== 'assignments'}
-      >
-        <MissionAssignmentPage key={mission.id} embedded />
-      </div>
-      <div
         id={`${tabId}-progress-panel`}
         role="tabpanel"
         aria-labelledby={`${tabId}-progress`}
@@ -220,6 +196,22 @@ export default function MissionDetailPage() {
       >
         <MissionPracticeProgress key={mission.id} missionId={mission.id} />
       </div>
+      {deleting && (
+        <DeleteConfirmDialog
+          name={mission.title}
+          entityLabel="미션"
+          onCancel={() => setDeleting(false)}
+          onConfirm={() => {
+            try {
+              deleteMission(mission.id);
+              toast.success('미션이 삭제되었습니다.');
+              navigate(professorMissionListPath, { replace: true, state: listState });
+            } catch (error) {
+              toast.error(error.message || '미션을 삭제할 수 없습니다.');
+            }
+          }}
+        />
+      )}
     </section>
   );
 }

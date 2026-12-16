@@ -69,9 +69,7 @@ function DatasetSelection({ mission }) {
       </h1>
       <fieldset className="min-w-0 space-y-3">
         <legend className="sr-only">실습에 사용할 데이터셋 선택</legend>
-        {datasets.length > 0 && (
-          <h2 className="text-base font-semibold text-text">데이터셋 · {datasets.length}개</h2>
-        )}
+        
         {datasets.map(renderPracticeDataset)}
         {!datasets.length && (
           <div className="rounded-2xl border border-border bg-surface py-16 text-center text-sm text-muted">

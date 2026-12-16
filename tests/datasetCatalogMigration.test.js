@@ -42,5 +42,5 @@ test('new dataset normalization removes legacy purpose without requiring mission
 
 test('dataset management uses a single path for each role', () => {
   assert.equal(getDatasetListPath('admin'), '/admin/datasets');
-  assert.equal(getDatasetListPath('professor'), '/professor/datasets');
+  assert.equal(getDatasetListPath('professor'), '/professor/missions/datasets');
 });

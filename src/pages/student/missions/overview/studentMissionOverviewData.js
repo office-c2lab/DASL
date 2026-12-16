@@ -86,7 +86,8 @@ export function getMissionOverview(mission) {
   const defaults = {
     institution: '춘천시청',
     role: '데이터 분석 담당자',
-    background: `${mission.description} 데이터 분석 담당자로서 데이터의 품질과 보안성을 검토하고, 분석 과정과 결과를 보고합니다.`,
+    background:
+      '데이터 분석 담당자로서 데이터의 품질과 보안성을 검토하고, 분석 과정과 결과를 보고합니다.',
     department: '데이터정책과',
     goals: [
       '활용 데이터의 구조 및 품질 문제 파악',

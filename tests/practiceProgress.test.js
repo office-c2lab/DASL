@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getProfessorPracticeRows,
+  savePracticeFeedback,
   filterProfessorPracticeRows,
   getPracticeSummary,
   getPracticeStageLabel,
@@ -78,6 +79,40 @@ test('live progress and new submissions override examples and older reviews', ()
   assert.equal(rows[0].percent, 100);
   assert.equal(rows[0].feedback, undefined);
   assert.equal(rows[1].percent, 33);
+});
+
+test('unassigned participants can be reviewed by the mission creator and retain reviewer attribution', () => {
+  const data = fixture();
+  data.professorMissionAssignments = [];
+  const submittedAt = '2026-12-16T01:00:00Z';
+  const key = JSON.stringify(['one', 'mine']);
+  data.studentPracticeSnapshots = {
+    [key]: {
+      studentId: 'one',
+      missionId: 'mine',
+      progress: { status: 'submitted', completedSteps: 6, hasSubmission: true, submittedAt },
+    },
+    other: {
+      studentId: 'two',
+      missionId: 'other',
+      progress: { status: 'submitted', completedSteps: 6, hasSubmission: true, submittedAt },
+    },
+  };
+  const original = structuredClone(data);
+  const rows = getProfessorPracticeRows(data, actor);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].mission.ownerAccount, actor.account);
+  assert.equal(rows[0].student.id, 'one');
+  const saved = savePracticeFeedback(data, actor, 'one', 'mine', '검토 의견', {
+    submittedAt,
+    reviewedAt: '2026-12-16T02:00:00Z',
+  });
+  assert.equal(saved.practiceReviews[key].professorAccount, actor.account);
+  assert.equal(getProfessorPracticeRows(saved, actor)[0].status, 'reviewed');
+  assert.throws(() =>
+    savePracticeFeedback(data, actor, 'two', 'other', '검토 의견', { submittedAt })
+  );
+  assert.deepEqual(data, original);
 });
 
 test('filters combine status, mission, and trimmed name/username search', () => {

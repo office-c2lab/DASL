@@ -1,14 +1,12 @@
 import {
   BookOpen,
   ClipboardCheck,
-  Database,
   FlaskConical,
   GraduationCap,
   House,
   Settings,
   Users,
 } from 'lucide-react';
-import { getDatasetListPath } from './datasetNavigation';
 import { getPracticeListLabel, professorPracticeListPath } from './professorPracticeNavigation';
 
 export const roleNavigation = {
@@ -17,17 +15,10 @@ export const roleNavigation = {
     { to: '/student/results', label: '나의 실습 결과', icon: ClipboardCheck },
   ],
   professor: [
-    { to: '/professor/home', label: '홈 대시보드', icon: House },
     {
       to: '/professor/users/students',
       label: '학생 관리',
       icon: GraduationCap,
-      end: false,
-    },
-    {
-      to: getDatasetListPath('professor'),
-      label: '데이터셋 관리',
-      icon: Database,
       end: false,
     },
     { to: '/professor/missions', label: '미션 관리', icon: BookOpen, end: false },
@@ -60,7 +51,11 @@ export const roleNavigation = {
   ],
 };
 
-export const getRoleHomePath = role => (role === 'student' ? '/student/missions' : `/${role}/home`);
+export const getRoleHomePath = role => {
+  if (role === 'student') return '/student/missions';
+  if (role === 'professor') return '/professor/users/students';
+  return `/${role}/home`;
+};
 
 export const rolePages = Object.entries(roleNavigation).flatMap(([role, items]) =>
   items.flatMap(item =>

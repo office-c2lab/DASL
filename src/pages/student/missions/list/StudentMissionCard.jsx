@@ -19,8 +19,7 @@ export default function StudentMissionCard({ mission, resultView = false }) {
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-surface p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between gap-3 text-xs">
-        <span className="text-muted">{mission.category}</span>
+      <div className="mb-3 flex items-center justify-end gap-3 text-xs">
         <span
           title={status.description}
           className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-medium ${status.badgeClassName}`}
@@ -38,8 +37,7 @@ export default function StudentMissionCard({ mission, resultView = false }) {
           {mission.title}
         </Link>
       </h2>
-      <p className="mt-1.5 mb-4 text-sm leading-5 text-muted">{mission.description}</p>
-      <dl className="mt-auto space-y-3 text-xs">
+      <dl className="mt-auto space-y-3 pt-4 text-xs">
         <div className="flex justify-between gap-3">
           <dt className="text-muted">담당 교수자</dt>
           <dd className="text-text">{mission.professor}</dd>

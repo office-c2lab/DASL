@@ -5,12 +5,9 @@ import { defaultSecurityPolicy } from '../pages/admin/system/security-policy/sec
 import { createProfessorStudentMocks } from './professorStudentsMockData';
 import { managementMissions } from '../pages/professor/missions/missionManagementData';
 
-export const mockCredential = {
-  algorithm: 'PBKDF2',
-  iterations: 100000,
-  salt: 'dasl-mock-seed-v1',
-  digest: 'd2d333daf28be5e7dba0386f88acb6640cf830ee5f435340966795d4980793bc',
-};
+import { initialMockCredential as mockCredential } from './mockAccountPolicy';
+
+export { mockCredential };
 const professorNames = [
   '김도윤',
   '이서연',
@@ -267,7 +264,6 @@ const practiceMockDatasets = specs.map(([id, name, category, type, source, accou
   return {
     id,
     name,
-    category,
     type,
     source,
     sourceUrl: '',

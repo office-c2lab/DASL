@@ -13,6 +13,7 @@ function readSavedId(key) {
 }
 
 export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
+  const accountLabel = role === 'student' ? '학번' : '아이디';
   const savedIdKey = `dasl.savedLoginId.${role}`;
   const navigate = useNavigate();
   const login = useAuthStore(state => state.login);
@@ -30,7 +31,7 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
       try {
         localStorage.removeItem(savedIdKey);
       } catch {
-        setMessage('브라우저에서 아이디 저장 설정을 변경할 수 없습니다.');
+        setMessage(`브라우저에서 ${accountLabel} 저장 설정을 변경할 수 없습니다.`);
       }
     }
   }
@@ -70,13 +71,13 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
           <div>
             <label htmlFor="username" className="text-base font-medium text-muted">
-              아이디
+              {accountLabel}
             </label>
             <input
               id="username"
               name="username"
               autoComplete="username"
-              placeholder="아이디를 입력해 주세요."
+              placeholder={role === 'student' ? '학번을 입력해 주세요.' : '아이디를 입력해 주세요.'}
               value={username}
               onChange={event => setUsername(event.target.value)}
               className={inputClass}
@@ -120,7 +121,7 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
                 onChange={event => changeRememberId(event.target.checked)}
                 className="h-3.5 w-3.5 accent-primary"
               />
-              아이디 저장
+              {accountLabel} 저장
             </label>
           </div>
           <button

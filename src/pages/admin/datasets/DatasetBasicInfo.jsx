@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { CircleCheck, CircleMinus, Download, FileSpreadsheet, LoaderCircle } from 'lucide-react';
+import { Download, FileSpreadsheet, LoaderCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import DatasetFormSection from './components/DatasetFormSection';
-import { formatDatasetDate, formatFileSize } from './datasetData';
+import { formatFileSize } from './datasetData';
 import { readMockArtifact } from '../../../services/mockBackupDatabase';
 
 function InfoRows({ rows }) {
@@ -23,7 +23,6 @@ function InfoRows({ rows }) {
 
 export default function DatasetBasicInfo({ dataset, current }) {
   const [downloading, setDownloading] = useState(false);
-  const StatusIcon = dataset.active ? CircleCheck : CircleMinus;
   async function download() {
     if (downloading || !current?.fileAssetId) return;
     setDownloading(true);
@@ -50,40 +49,16 @@ export default function DatasetBasicInfo({ dataset, current }) {
 
   return (
     <div className="space-y-8 border-t border-border pt-7">
-      <DatasetFormSection
-        title="기본 정보"
-        description="데이터셋의 이름과 분류, 출처 정보를 확인합니다."
-      >
+      <DatasetFormSection title="기본 정보">
         <InfoRows
           rows={[
             ['데이터셋 이름', dataset.name],
-            ['소유 범위', dataset.scope === 'public' ? '공용' : '교수자 소유'],
-            ['분야', dataset.category],
-            ['데이터 유형', dataset.type],
-            ['출처 기관', dataset.source || '미등록'],
-            [
-              '출처 URL',
-              dataset.sourceUrl ? (
-                <a
-                  href={dataset.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="break-all underline"
-                >
-                  {dataset.sourceUrl}
-                </a>
-              ) : (
-                '미등록'
-              ),
-            ],
+            ['출처', dataset.source || '미등록'],
             ['설명', dataset.description || '등록된 설명이 없습니다.'],
           ]}
         />
       </DatasetFormSection>
-      <DatasetFormSection
-        title="파일 정보"
-        description="현재 등록된 데이터 파일 정보를 확인합니다."
-      >
+      <DatasetFormSection title="파일 정보">
         <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-4">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-soft-blue text-primary">
             <FileSpreadsheet size={21} aria-hidden="true" />
@@ -119,23 +94,6 @@ export default function DatasetBasicInfo({ dataset, current }) {
             )}
           </button>
         </div>
-      </DatasetFormSection>
-      <DatasetFormSection title="관리 정보" description="데이터셋의 등록 정보와 상태를 확인합니다.">
-        <InfoRows
-          rows={[
-            ['등록자', dataset.registeredBy || '미등록'],
-            ['등록일', formatDatasetDate(dataset.createdAt)],
-            [
-              '상태',
-              <span
-                className={`inline-flex items-center gap-1.5 ${dataset.active ? 'font-medium text-primary' : 'text-muted'}`}
-              >
-                <StatusIcon size={15} aria-hidden="true" />
-                {dataset.active ? '활성' : '비활성'}
-              </span>,
-            ],
-          ]}
-        />
       </DatasetFormSection>
     </div>
   );

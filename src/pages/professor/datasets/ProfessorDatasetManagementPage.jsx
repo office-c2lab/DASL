@@ -1,5 +1,10 @@
 import DatasetManagementPage from '../../admin/datasets/DatasetManagementPage';
+import ProfessorMissionManagementLayout from '../../../layout/ProfessorMissionManagementLayout';
 
 export default function ProfessorDatasetManagementPage() {
-  return <DatasetManagementPage />;
+  return (
+    <ProfessorMissionManagementLayout>
+      <DatasetManagementPage />
+    </ProfessorMissionManagementLayout>
+  );
 }

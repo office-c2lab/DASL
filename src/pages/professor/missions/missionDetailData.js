@@ -27,7 +27,6 @@ export function getProfessorMissionDetail(missions, missionId, datasets, actor) 
   });
   return {
     mission,
-    description: mission.description ?? example?.description ?? '',
     overview,
     datasets: resolved,
   };

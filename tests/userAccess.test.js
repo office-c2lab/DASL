@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canManageUser } from '../src/pages/admin/users/userAccess.js';
+import { canDeleteUser, canManageUser } from '../src/pages/admin/users/userAccess.js';
 
 test('professors can access assigned students or students they created', () => {
   const professor = { id: 'prof-a', username: 'prof-a', role: 'professor', status: 'active' };
@@ -37,4 +37,19 @@ test('professors can access assigned students or students they created', () => {
     ),
   };
   assert.equal(canManageUser(inactive, actor, created), false);
+});
+
+test('only administrators can delete non-administrator accounts', () => {
+  const professor = { id: 'prof', username: 'professor01', role: 'professor', status: 'active' };
+  const student = { id: 'student', role: 'student', createdByUserId: professor.id };
+  const admin = { id: 'admin', role: 'admin' };
+  const data = { users: [professor, student, admin] };
+  const actor = { role: 'professor', account: professor.username };
+  assert.equal(canManageUser(data, actor, student), true);
+  assert.equal(canDeleteUser(data, actor, student), false);
+  assert.equal(canDeleteUser(data, { role: 'student' }, student), false);
+  assert.equal(canDeleteUser(data, { role: 'admin' }, student), true);
+  assert.equal(canDeleteUser(data, { role: 'admin' }, professor), true);
+  assert.equal(canDeleteUser(data, { role: 'admin' }, admin), false);
+  assert.equal(canDeleteUser(data, { role: 'admin' }, undefined), false);
 });

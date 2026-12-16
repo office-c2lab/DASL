@@ -11,9 +11,7 @@ export const missionSteps = [
 export const studentMissions = [
   {
     id: 'chuncheon-population',
-    category: '인구·사회',
     title: '춘천시 인구 변화 및 지역 격차 분석',
-    description: '지역별 인구 데이터를 활용하여 인구 변화 추이와 지역 간 격차를 분석하세요.',
     professor: '김OO 교수',
     datasetCount: 4,
     completedSteps: 2,
@@ -22,9 +20,7 @@ export const studentMissions = [
   },
   {
     id: 'regional-living-linkage',
-    category: '도시·생활',
     title: '지역별 생활환경 분석',
-    description: '인구·교통량·공공시설 데이터셋을 분석하여 지역별 생활환경을 비교하세요.',
     professor: '이OO 교수',
     datasetCount: 3,
     completedSteps: 0,
@@ -33,9 +29,7 @@ export const studentMissions = [
   },
   {
     id: 'public-facilities',
-    category: '도시·시설',
     title: '공공시설 분포 및 접근성 분석',
-    description: '공공시설 데이터를 활용하여 지역별 시설 분포와 접근성을 비교하세요.',
     professor: '이OO 교수',
     datasetCount: 3,
     completedSteps: 0,
@@ -44,9 +38,7 @@ export const studentMissions = [
   },
   {
     id: 'traffic-safety',
-    category: '교통·안전',
     title: '지역별 교통사고 및 안전 현황 분석',
-    description: '교통안전 데이터를 기반으로 지역별 위험 요인과 주요 특성을 분석하세요.',
     professor: '김OO 교수',
     datasetCount: 5,
     completedSteps: 0,
@@ -55,9 +47,7 @@ export const studentMissions = [
   },
   {
     id: 'welfare-demand',
-    category: '복지·사회',
     title: '고령화 추이 및 복지 수요 분석',
-    description: '인구 구조와 복지시설 데이터를 분석하여 지역별 복지 수요를 분석하세요.',
     professor: '박OO 교수',
     datasetCount: 3,
     completedSteps: missionSteps.length,
@@ -66,9 +56,7 @@ export const studentMissions = [
   },
   {
     id: 'regional-consumption',
-    category: '경제·생활',
     title: '지역별 소비 패턴 및 상권 특성 분석',
-    description: '지역별 소비 데이터를 비교하여 상권의 특성과 소비 패턴을 분석하세요.',
     professor: '이OO 교수',
     datasetCount: 3,
     completedSteps: missionSteps.length,
@@ -83,9 +71,7 @@ export const studentMissions = [
   },
   {
     id: 'living-environment',
-    category: '환경·생활',
     title: '생활폐기물 발생 추이 및 지역별 특성 분석',
-    description: '생활폐기물 데이터를 활용하여 발생 추이와 지역별 특성을 비교하세요.',
     professor: '박OO 교수',
     datasetCount: 2,
     completedSteps: 1,

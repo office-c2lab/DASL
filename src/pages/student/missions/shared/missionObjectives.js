@@ -13,7 +13,7 @@ export function getMissionObjectives(overview) {
 
 export function resolveStudentMissionContent(example, registered) {
   if (!registered) return example;
-  const fields = ['title', 'description', 'category', 'professor', 'overview', 'datasetIds'];
+  const fields = ['title', 'professor', 'overview', 'datasetIds'];
   return {
     ...example,
     ...Object.fromEntries(

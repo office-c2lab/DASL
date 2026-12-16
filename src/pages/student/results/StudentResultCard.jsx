@@ -23,8 +23,7 @@ export default function StudentResultCard({ mission }) {
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-surface p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="text-muted">{mission.category}</span>
+      <div className="flex items-center justify-end gap-3 text-xs">
         <span
           className={`shrink-0 rounded-full px-2.5 py-1 font-medium ${reviewed ? 'bg-success/5 text-success' : 'bg-soft-blue text-primary'}`}
         >
@@ -32,7 +31,6 @@ export default function StudentResultCard({ mission }) {
         </span>
       </div>
       <h2 className="mt-3 text-base leading-6 font-semibold text-text">{mission.title}</h2>
-      <p className="mt-2 line-clamp-2 text-sm leading-5 text-muted">{mission.description}</p>
       <dl className="mt-4 space-y-2.5 text-sm">
         <div className="flex items-start justify-between gap-3">
           <dt className="shrink-0 text-muted">담당 교수자</dt>

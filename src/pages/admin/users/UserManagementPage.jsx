@@ -6,8 +6,7 @@ import ListFilterBar from '../../../components/filters/ListFilterBar';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import FixedPaginationBar from '../../../components/pagination/FixedPaginationBar';
 import { roleLabels, useAuthStore } from '../../../stores/useAuthStore';
-import { getStudentProfessors } from './student/studentProfessors';
-import { canManageUser } from './userAccess';
+import { canDeleteUser, canManageUser } from './userAccess';
 import { filterUsers, formatCreatedAt, paginateUsers } from './userList';
 import { useUsersStore } from '../../../stores/useUsersStore';
 import UserDialog from './UserDialog';
@@ -20,14 +19,13 @@ const statuses = {
 };
 
 export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
+  const accountLabel = userRole === 'student' ? '학번' : '아이디';
   const { containerRef, rowsPerPage, reserveHeight } = useAdaptiveRowsPerPage();
   const registeredUsers = useUsersStore(state => state.users);
   const professorStudents = useUsersStore(state => state.professorStudents);
   const domain = { users: registeredUsers, professorStudents };
-  const canEditProfessors = useAuthStore(state => state.role === 'admin');
   const role = useAuthStore(state => state.role);
   const account = useAuthStore(state => state.profile?.username);
-  const professors = registeredUsers.filter(user => user.role === 'professor');
   const addUser = useUsersStore(state => state.addUser);
   const updateUser = useUsersStore(state => state.updateUser);
   const deleteUser = useUsersStore(state => state.deleteUser);
@@ -66,7 +64,7 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
         onReset={reset}
         searchLabel="사용자 검색"
         showSearchLabel={false}
-        placeholder="이름, 아이디 검색"
+        placeholder={`이름, ${accountLabel} 검색`}
         onAdd={() => setRegistrationOpen(true)}
         addLabel={`${roleLabels[userRole]} 등록`}
         filters={
@@ -111,13 +109,7 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
             <caption className="sr-only">{roleLabels[userRole]} 사용자 목록</caption>
             <thead className="bg-background text-muted">
               <tr>
-                {[
-                  '이름',
-                  '아이디',
-                  ...(userRole === 'student' ? ['담당 교수'] : []),
-                  '상태',
-                  '생성일',
-                ].map(label => (
+                {['이름', accountLabel, '상태', '생성일'].map(label => (
                   <th
                     key={label}
                     scope="col"
@@ -150,13 +142,6 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
                     </button>
                   </td>
                   <td className="break-all px-5 py-2.5 text-text">{user.username || '미등록'}</td>
-                  {userRole === 'student' && (
-                    <td className="break-words px-5 py-2.5 text-text">
-                      {getStudentProfessors(domain, user.id)
-                        .map(professor => professor.name || professor.username)
-                        .join(', ') || '미지정'}
-                    </td>
-                  )}
                   <td className="px-5 py-2.5">
                     <StatusToggle
                       showState={false}
@@ -179,7 +164,7 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={userRole === 'student' ? 5 : 4} className="px-5 py-20 text-center">
+                  <td colSpan={4} className="px-5 py-20 text-center">
                     <Users size={32} className="mx-auto mb-3 text-disabled" aria-hidden="true" />
                     <p className="font-medium text-text">
                       {hasFilters ? '검색 결과가 없습니다.' : '등록된 사용자가 없습니다.'}
@@ -206,12 +191,13 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
           userRole={userRole}
           user={editableUser}
           users={visibleUsers}
-          professors={professors}
-          assignedProfessorIds={getStudentProfessors(domain, editableUser.id).map(user => user.id)}
-          canEditProfessors={canEditProfessors}
           onClose={() => setSelectedUser(null)}
           onSave={user => updateUser(user.id, user)}
-          onDelete={() => deleteUser(editableUser.id)}
+          onDelete={
+            canDeleteUser(domain, { role, account }, editableUser)
+              ? () => deleteUser(editableUser.id)
+              : undefined
+          }
           onResetPassword={resetPassword}
         />
       )}
@@ -219,8 +205,6 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
         <UserDialog
           userRole={userRole}
           users={visibleUsers}
-          professors={professors}
-          canEditProfessors={canEditProfessors}
           onClose={() => setRegistrationOpen(false)}
           onSave={async (user, password) => {
             await addUser(user, password);

@@ -19,3 +19,9 @@ export function canManageUser(data, actor, user, { creating = false } = {}) {
       data.professorStudents?.[professor.id]?.includes(user.id))
   );
 }
+
+export function canDeleteUser(data, actor, user) {
+  return Boolean(
+    user && user.role !== 'admin' && actor.role === 'admin' && canManageUser(data, actor, user)
+  );
+}

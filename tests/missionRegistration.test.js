@@ -64,12 +64,7 @@ const datasets = [
 function draft(overrides = {}) {
   return {
     title: '  신규 미션  ',
-    category: '인구·사회',
-    description: '  미션 소개  ',
     background: '실습 배경',
-    institution: '소속 기관',
-    department: '담당 부서',
-    role: '분석 담당자',
     visibility: 'private',
     datasetIds: ['public', 'mine', 'public'],
     goals: [{ id: 'goal', value: '  목표  ' }],
@@ -92,7 +87,8 @@ test('mission registration stores the student overview fields and pins unique da
   const result = registerProfessorMission(original, draft(), actor, identity);
   const mission = result.professorMissions[0];
   assert.equal(mission.title, '신규 미션');
-  assert.equal(mission.description, '미션 소개');
+  assert.equal(Object.hasOwn(mission, 'category'), false);
+  assert.equal(Object.hasOwn(mission, 'description'), false);
   assert.equal(mission.ownerAccount, actor.account);
   assert.equal(mission.professor, actor.name);
   assert.equal(mission.visibility, 'private');
@@ -103,7 +99,9 @@ test('mission registration stores the student overview fields and pins unique da
   assert.deepEqual(mission.overview.instructions, [
     { title: '안내 제목', description: '수행 안내 설명' },
   ]);
-  assert.equal(mission.overview.institution, '소속 기관');
+  assert.equal(Object.hasOwn(mission.overview, 'institution'), false);
+  assert.equal(Object.hasOwn(mission.overview, 'department'), false);
+  assert.equal(Object.hasOwn(mission.overview, 'role'), false);
   assert.equal(mission.totalSteps, 6);
   assert.equal(Object.hasOwn(mission, 'dueDate'), false);
   assert.deepEqual(original.professorMissions, []);

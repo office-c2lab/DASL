@@ -4,17 +4,13 @@ export const resultTabs = [
   { key: 'reviewed', label: '검토 완료' },
 ];
 
-export function getStudentResults(
-  missions,
-  { status = 'all', category = '', query = '', sort = 'recent' } = {}
-) {
+export function getStudentResults(missions, { status = 'all', query = '', sort = 'recent' } = {}) {
   const search = query.trim().toLocaleLowerCase('ko-KR');
   return missions
     .filter(mission => ['submitted', 'reviewed'].includes(mission.status))
     .filter(mission => status === 'all' || mission.status === status)
-    .filter(mission => !category || mission.category === category)
     .filter(mission =>
-      [mission.title, mission.category, mission.professor].some(value =>
+      [mission.title, mission.professor].some(value =>
         String(value || '')
           .toLocaleLowerCase('ko-KR')
           .includes(search)

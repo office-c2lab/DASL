@@ -8,7 +8,7 @@ export default function MissionDetailDatasets({ datasets, label }) {
         <caption className="sr-only">{label}</caption>
         <thead className="sticky top-0 bg-background text-muted">
           <tr>
-            {['데이터셋 이름', '분야'].map(label => (
+            {['데이터셋 이름'].map(label => (
               <th key={label} scope="col" className="border-b border-border px-4 py-3 font-medium">
                 {label}
               </th>
@@ -19,7 +19,7 @@ export default function MissionDetailDatasets({ datasets, label }) {
           {datasets.map(item => (
             <tr key={item.id}>
               {item.unavailable ? (
-                <td colSpan={2} className="px-4 py-4 text-muted">
+                <td colSpan={1} className="px-4 py-4 text-muted">
                   삭제되었거나 접근할 수 없는 데이터셋입니다.
                 </td>
               ) : (
@@ -36,14 +36,13 @@ export default function MissionDetailDatasets({ datasets, label }) {
                       </Link>
                     )}
                   </td>
-                  <td className="px-4 py-4 text-muted">{item.dataset.category}</td>
                 </>
               )}
             </tr>
           ))}
           {!datasets.length && (
             <tr>
-              <td colSpan={2} className="px-4 py-10 text-center text-muted">
+              <td colSpan={1} className="px-4 py-10 text-center text-muted">
                 연결된 데이터셋이 없습니다.
               </td>
             </tr>

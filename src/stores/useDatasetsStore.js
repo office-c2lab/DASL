@@ -41,7 +41,7 @@ export const useDatasetsStore = create((_, get) => {
         registeredBy: actor.account,
         registeredAccount: actor.account,
       });
-      if (!owned.source) throw new Error('출처 기관을 입력해 주세요.');
+      if (!owned.source) throw new Error('출처를 입력해 주세요.');
       commit(items => [owned, ...items]);
     },
     updateDataset: (changes, { fileData } = {}) => {
@@ -49,10 +49,7 @@ export const useDatasetsStore = create((_, get) => {
       const editable = Object.fromEntries(
         [
           'name',
-          'category',
-          'type',
           'source',
-          'sourceUrl',
           'description',
           'active',
           'rawDownloadPolicy',
@@ -74,7 +71,7 @@ export const useDatasetsStore = create((_, get) => {
       }
       if (Object.hasOwn(editable, 'source')) {
         editable.source = resolveInstitutionName(editable.source, get().datasets);
-        if (!editable.source) throw new Error('출처 기관을 입력해 주세요.');
+        if (!editable.source) throw new Error('출처를 입력해 주세요.');
       }
       const updated = normalizeDataset(
         replaceDatasetFile({ ...dataset, ...editable }, fileData, {

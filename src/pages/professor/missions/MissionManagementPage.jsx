@@ -6,7 +6,6 @@ import FixedPaginationBar from '../../../components/pagination/FixedPaginationBa
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
 import { useMissionAssignmentsStore } from '../../../stores/useMissionAssignmentsStore';
-import { getMissionAssignmentContext } from '../students/assignments/missionAssignments';
 import {
   filterManagementMissions,
   getOwnedManagementMissions,
@@ -18,6 +17,7 @@ import {
   professorMissionListPath,
 } from '../../../routes/professorMissionNavigation';
 import MissionManagementTable from './MissionManagementTable';
+import ProfessorMissionManagementLayout from '../../../layout/ProfessorMissionManagementLayout';
 
 const rowsPerPage = 10;
 
@@ -32,11 +32,10 @@ export default function MissionManagementPage() {
   const actor = { role, account };
   const ownedMissions = getOwnedManagementMissions(missions, actor);
   const [scope, setScope] = useState(restored?.scope ?? 'all');
-  const [filters, setFilters] = useState({ category: '', ...restored?.filters });
   const [searchInput, setSearchInput] = useState(restored?.searchInput ?? '');
   const [query, setQuery] = useState(restored?.query ?? '');
   const [page, setPage] = useState(restored?.page ?? 1);
-  const filtered = filterManagementMissions(ownedMissions, { scope, ...filters, query });
+  const filtered = filterManagementMissions(ownedMissions, { scope, query });
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
   const currentPage = Math.max(1, Math.min(page, totalPages));
   const rows = filtered
@@ -52,18 +51,15 @@ export default function MissionManagementPage() {
         mission,
         datasetCount:
           mission.datasetIds?.length ?? detail?.datasets.length ?? mission.datasetCount ?? 0,
-        assignedCount:
-          getMissionAssignmentContext(assignmentData, actor, mission.id)?.assignedIds.length ?? 0,
       };
     });
-  const listState = { missionListState: { scope, filters, searchInput, query, page: currentPage } };
+  const listState = { missionListState: { scope, searchInput, query, page: currentPage } };
   const categories = ['all', 'public', 'private'];
   function rememberList() {
     navigate(professorMissionListPath, { replace: true, state: listState });
   }
   function reset() {
     setScope('all');
-    setFilters({ category: '' });
     setSearchInput('');
     setQuery('');
     setPage(1);
@@ -73,74 +69,55 @@ export default function MissionManagementPage() {
     setPage(1);
   }
   return (
-    <section aria-label="미션 관리" className="space-y-6">
-      <ListFilterBar
-        categories={categories.map(key => ({
-          key,
-          label: `${key === 'all' ? '전체' : missionVisibility[key].label} ${ownedMissions.filter(mission => key === 'all' || mission.visibility === key).length}`,
-        }))}
-        activeCategory={scope}
-        onCategoryChange={changeScope}
-        value={searchInput}
-        onValueChange={setSearchInput}
-        onSearch={value => {
-          setQuery(value);
-          setPage(1);
-        }}
-        onReset={reset}
-        searchLabel="미션 검색"
-        showSearchLabel={false}
-        placeholder="미션명, 분야 검색"
-        onAdd={() => {
-          rememberList();
-          navigate(`${professorMissionListPath}/new`, { state: listState });
-        }}
-        addLabel="미션 등록"
-        filters={
-          <>
-            <CustomDropdown
-              ariaLabel="분야"
-              value={filters.category}
-              onChange={value => {
-                setFilters({ category: value });
-                setPage(1);
-              }}
-              options={[
-                { value: '', label: '전체 분야' },
-                ...[...new Set(ownedMissions.map(mission => mission.category).filter(Boolean))].map(
-                  value => ({ value, label: value })
-                ),
-              ]}
-              className="w-full shrink-0 sm:w-36"
-            />
-            <CustomDropdown
-              ariaLabel="공개 상태"
-              value={scope}
-              onChange={changeScope}
-              options={categories.map(value => ({
-                value,
-                label: value === 'all' ? '전체 공개 상태' : missionVisibility[value].label,
-              }))}
-              className="w-full shrink-0 sm:w-40"
-            />
-          </>
-        }
-      />
-      <p role="status" className="sr-only">
-        조회 결과 {filtered.length}개
-      </p>
-      <MissionManagementTable
-        rows={rows}
-        total={filtered.length}
-        hasMissions={ownedMissions.length > 0}
-        listState={listState}
-        onRemember={rememberList}
-      />
-      <FixedPaginationBar
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={setPage}
-      />
-    </section>
+    <ProfessorMissionManagementLayout>
+      <section aria-label="미션 관리" className="space-y-6">
+        <ListFilterBar
+          value={searchInput}
+          onValueChange={setSearchInput}
+          onSearch={value => {
+            setQuery(value);
+            setPage(1);
+          }}
+          onReset={reset}
+          searchLabel="미션 검색"
+          showSearchLabel={false}
+          placeholder="미션명 검색"
+          onAdd={() => {
+            rememberList();
+            navigate(`${professorMissionListPath}/new`, { state: listState });
+          }}
+          addLabel="미션 등록"
+          filters={
+            <>
+              <CustomDropdown
+                ariaLabel="공개 상태"
+                value={scope}
+                onChange={changeScope}
+                options={categories.map(value => ({
+                  value,
+                  label: value === 'all' ? '전체 공개 상태' : missionVisibility[value].label,
+                }))}
+                className="w-full shrink-0 sm:w-40"
+              />
+            </>
+          }
+        />
+        <p role="status" className="sr-only">
+          조회 결과 {filtered.length}개
+        </p>
+        <MissionManagementTable
+          rows={rows}
+          total={filtered.length}
+          hasMissions={ownedMissions.length > 0}
+          listState={listState}
+          onRemember={rememberList}
+        />
+        <FixedPaginationBar
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
+      </section>
+    </ProfessorMissionManagementLayout>
   );
 }

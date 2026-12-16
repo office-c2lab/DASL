@@ -3,18 +3,11 @@ import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { FileSpreadsheet } from 'lucide-react';
 import DatasetFormSection from './components/DatasetFormSection';
-import CustomDropdown from '../../../components/dropdown/CustomDropdown';
-import StatusToggle from '../../../components/forms/StatusToggle';
 import PageActionBar from '../../../layout/PageActionBar';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import { useAuthStore } from '../../../stores/useAuthStore';
-import { datasetCategories, datasetTypes, getDatasetScope, makeVersion } from './datasetData';
+import { getDatasetScope, makeVersion } from './datasetData';
 import DatasetFileUpload from './components/DatasetFileUpload';
-import DatasetInstitutionField from './components/DatasetInstitutionField';
-import { useDatasetsStore } from '../../../stores/useDatasetsStore';
-import useDatasetAccess from '../../../hooks/useDatasetAccess';
-import { canViewDataset } from './datasetAccess';
-import { getDatasetInstitutions } from './datasetInstitutions';
 import { normalizeDatasetSecurity } from './datasetSecurity';
 
 const inputClass =
@@ -24,14 +17,8 @@ const primaryButton =
 
 export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onClose }) {
   const formId = useId();
-  const { actor } = useDatasetAccess();
-  const datasets = useDatasetsStore(state => state.datasets);
-  const institutions = getDatasetInstitutions(datasets.filter(item => canViewDataset(item, actor)));
   const role = useAuthStore(state => state.role);
   const account = useAuthStore(state => state.profile.username || state.name);
-  const [category, setCategory] = useState(dataset?.category ?? '');
-  const [type, setType] = useState(dataset?.type ?? '');
-  const [active, setActive] = useState(dataset?.active ?? true);
   const [busy, setBusy] = useState(false);
   const [fileData, setFileData] = useState(null);
   const [fileReading, setFileReading] = useState(false);
@@ -51,13 +38,8 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
     }
     const source = String(values.get('source')).trim();
     if (!source) {
-      toast.error('출처 기관을 선택하거나 입력해 주세요.');
-      form.querySelector('[aria-label="출처 기관"]')?.focus();
-      return;
-    }
-    if (!category || !type) {
-      toast.error(!category ? '분야를 선택해 주세요.' : '데이터 유형을 선택해 주세요.');
-      form.querySelector(`[aria-label="${!category ? '분야' : '데이터 유형'}"]`)?.focus();
+      toast.error('출처를 입력해 주세요.');
+      form.elements.namedItem('source')?.focus();
       return;
     }
     if (!dataset && !fileData) {
@@ -78,11 +60,8 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
         id: dataset?.id ?? uuidv4(),
         name,
         source,
-        sourceUrl: String(values.get('sourceUrl')).trim(),
         description: String(values.get('description')).trim(),
-        category,
-        type,
-        active: dataset ? active : true,
+        active: dataset?.active ?? true,
         scope: dataset?.scope ?? getDatasetScope(role),
         ownerRole: dataset?.ownerRole ?? role,
         ownerAccount: dataset?.ownerAccount ?? account,
@@ -124,10 +103,7 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
       <div className="text-text">
         <form id={formId} onSubmit={submit}>
           <fieldset disabled={busy} className="min-w-0 space-y-8">
-            <DatasetFormSection
-              title="기본 정보"
-              description="데이터셋을 식별할 이름과 분류, 출처를 입력해 주세요."
-            >
+            <DatasetFormSection title="기본 정보">
               <div>
                 <label htmlFor="dataset-name" className="mb-2 block text-sm font-medium">
                   데이터셋 이름{' '}
@@ -145,68 +121,22 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
                   className={inputClass}
                 />
               </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <p className="mb-2 text-sm font-medium" aria-hidden="true">
-                    분야{' '}
-                    <span className="text-primary" aria-hidden="true">
-                      *
-                    </span>
-                  </p>
-                  <CustomDropdown
-                    ariaLabel="분야"
-                    value={category}
-                    onChange={setCategory}
-                    options={[
-                      { value: '', label: '분야 선택', disabled: true },
-                      ...datasetCategories.map(value => ({ value, label: value })),
-                    ]}
-                    required
-                    disabled={isBusy}
-                  />
-                </div>
-                <div>
-                  <p className="mb-2 text-sm font-medium" aria-hidden="true">
-                    데이터 유형{' '}
-                    <span className="text-primary" aria-hidden="true">
-                      *
-                    </span>
-                  </p>
-                  <CustomDropdown
-                    ariaLabel="데이터 유형"
-                    value={type}
-                    onChange={setType}
-                    options={[
-                      { value: '', label: '유형 선택', disabled: true },
-                      ...datasetTypes.map(value => ({ value, label: value })),
-                    ]}
-                    required
-                    disabled={isBusy}
-                  />
-                </div>
-              </div>
-
-              <div className="grid items-start gap-5 sm:grid-cols-2">
-                <DatasetInstitutionField
-                  initialValue={dataset?.source ?? ''}
-                  institutions={institutions}
+              <div>
+                <label htmlFor="dataset-source" className="mb-2 block text-sm font-medium">
+                  출처{' '}
+                  <span aria-hidden="true" className="text-primary">
+                    *
+                  </span>
+                </label>
+                <input
+                  id="dataset-source"
+                  name="source"
+                  required
+                  defaultValue={dataset?.source ?? ''}
+                  placeholder="출처를 입력해 주세요."
+                  className={inputClass}
                   disabled={isBusy}
                 />
-                <div>
-                  <label htmlFor="dataset-source-url" className="mb-2 block text-sm font-medium">
-                    출처 URL <span className="text-muted">(선택)</span>
-                  </label>
-                  <input
-                    id="dataset-source-url"
-                    name="sourceUrl"
-                    type="url"
-                    pattern="https?://.+"
-                    title="HTTP 또는 HTTPS URL을 입력해 주세요."
-                    defaultValue={dataset?.sourceUrl ?? ''}
-                    placeholder="https://"
-                    className={inputClass}
-                  />
-                </div>
               </div>
               <div>
                 <label htmlFor="dataset-description" className="mb-2 block text-sm font-medium">
@@ -222,14 +152,7 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
                 />
               </div>
             </DatasetFormSection>
-            <DatasetFormSection
-              title="데이터 파일"
-              description={
-                dataset
-                  ? '새 파일을 선택한 뒤 저장하면 데이터 파일이 변경됩니다. 파일을 선택하지 않으면 현재 파일을 유지합니다.'
-                  : '분석에 사용할 원본 파일을 업로드해 주세요. 파일을 선택하면 형식과 구조를 검증합니다.'
-              }
-            >
+            <DatasetFormSection title="데이터 파일">
               {dataset ? (
                 <div className="space-y-4">
                   <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-4">
@@ -264,23 +187,6 @@ export default function DatasetForm({ dataset, onSave, onClose, onSuccess = onCl
                 />
               )}
             </DatasetFormSection>
-            {dataset && (
-              <DatasetFormSection
-                title="관리 정보"
-                description="데이터셋의 활성 상태를 설정해 주세요."
-              >
-                <div className="flex items-center gap-4">
-                  <span className="text-sm font-medium">상태</span>
-                  <StatusToggle
-                    label="데이터셋 활성 상태"
-                    checked={active}
-                    onChange={setActive}
-                    showState={false}
-                    disabled={isBusy}
-                  />
-                </div>
-              </DatasetFormSection>
-            )}
           </fieldset>
         </form>
       </div>

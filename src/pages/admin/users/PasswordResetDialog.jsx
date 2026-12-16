@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import PasswordField from '../../../components/forms/PasswordField';
 import ModalPortal from '../../../components/dialogs/ModalPortal';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 
@@ -17,22 +16,14 @@ export default function PasswordResetDialog({ user, onReset, onClose }) {
 
   async function submit(event) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    const confirmation = form.elements.namedItem('confirmPassword');
-    confirmation.setCustomValidity('');
-    if (values.get('password') !== values.get('confirmPassword')) {
-      confirmation.setCustomValidity('비밀번호가 일치하지 않습니다.');
-      confirmation.reportValidity();
-      return;
-    }
+    if (submitting) return;
     if (!onReset) {
       toast.error('비밀번호 초기화를 처리할 수 없습니다.');
       return;
     }
     setSubmitting(true);
     try {
-      await onReset(user.id, values.get('password'));
+      await onReset(user.id);
       toast.success('비밀번호가 초기화되었습니다.');
       onClose();
     } catch {
@@ -72,21 +63,9 @@ export default function PasswordResetDialog({ user, onReset, onClose }) {
             <p className="break-words text-sm text-muted">
               {user.name} · {user.username}
             </p>
-            {[
-              { name: 'password', label: '새 비밀번호' },
-              { name: 'confirmPassword', label: '새 비밀번호 확인' },
-            ].map(field => (
-              <PasswordField
-                key={field.name}
-                {...field}
-                required
-                onChange={event =>
-                  event.currentTarget.form.elements
-                    .namedItem('confirmPassword')
-                    .setCustomValidity('')
-                }
-              />
-            ))}
+            <p className="text-sm leading-6 text-text">
+              비밀번호를 시스템에 설정된 초기 비밀번호로 재설정합니다.
+            </p>
           </fieldset>
           <footer className="flex shrink-0 justify-end gap-2 border-t border-border bg-background px-6 py-4">
             <button

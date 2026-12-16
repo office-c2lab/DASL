@@ -69,12 +69,7 @@ export default function DatasetEditPage() {
             {dataset.name}의 기본 정보와 활용 범위를 수정합니다.
           </p>
         </div>
-        <p className="mt-2 shrink-0 text-xs text-muted">
-          <span aria-hidden="true" className="font-semibold text-primary">
-            *
-          </span>{' '}
-          필수 입력
-        </p>
+       
       </header>
       <DatasetForm
         key={dataset.id}

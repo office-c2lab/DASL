@@ -7,7 +7,7 @@ export default function useDatasetAccess() {
   const account = useAuthStore(state => getDatasetActor(state).account);
   return {
     actor: { role, account },
-    basePath: `/${role}/datasets`,
+    basePath: getDatasetListPath(role),
     listPath: getDatasetListPath(role),
     isProfessor: role === 'professor',
   };

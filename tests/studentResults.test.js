@@ -46,10 +46,10 @@ test('merged result tabs include reviewed submissions without double-counting an
 
 test('search works within review state and sorting does not mutate the source', () => {
   assert.deepEqual(
-    getStudentResults(missions, { category: '공공시설', status: 'reviewed' }).map(item => item.id),
+    getStudentResults(missions, { query: '공공시설', status: 'reviewed' }).map(item => item.id),
     ['review1']
   );
-  assert.deepEqual(getStudentResults(missions, { category: '공공시설', status: 'submitted' }), []);
+  assert.deepEqual(getStudentResults(missions, { query: '공공시설', status: 'submitted' }), []);
   assert.deepEqual(
     getStudentResults(missions, { status: 'reviewed', query: ' 김 교수 ' }).map(item => item.id),
     ['review2']

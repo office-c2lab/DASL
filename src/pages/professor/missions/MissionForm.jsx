@@ -1,18 +1,16 @@
 import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import StatusToggle from '../../../components/forms/StatusToggle';
 import { primaryButtonClass, secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import PageActionBar from '../../../layout/PageActionBar';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useDatasetsStore } from '../../../stores/useDatasetsStore';
 import MissionFormField from './MissionFormField';
-import MissionDeliverables from '../../../components/missions/MissionDeliverables';
 import MissionFormSection from './MissionFormSection';
 import MissionRepeatableFields from './MissionRepeatableFields';
 import { getMissionObjectives } from '../../student/missions/shared/missionObjectives';
 import MissionDatasetPicker from './MissionDatasetPicker';
-import { missionCategories, validateMissionRegistration } from './missionRegistration';
+import { validateMissionRegistration } from './missionRegistration';
 import { createMissionDraft, getMissionFormDatasets } from './missionFormData';
 
 export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
@@ -74,38 +72,14 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
       <form id={formId} onSubmit={submit} noValidate>
         <fieldset disabled={saving} className="min-w-0 space-y-8">
           <MissionFormSection title="기본 정보">
-            <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="grid gap-5">
               <MissionFormField
                 label="미션명"
                 value={draft.title}
                 onChange={value => change('title', value)}
                 placeholder="미션명을 입력해 주세요."
               />
-              <div>
-                <p className="mb-2 text-sm font-medium text-text" aria-hidden="true">
-                  분야 <span className="text-primary">*</span>
-                </p>
-                <CustomDropdown
-                  ariaLabel="분야"
-                  required
-                  value={draft.category}
-                  options={[
-                    { value: '', label: '분야 선택', disabled: true },
-                    ...missionCategories.map(value => ({ value, label: value })),
-                  ]}
-                  onChange={value => change('category', value)}
-                  disabled={saving}
-                />
-              </div>
             </div>
-            <MissionFormField
-              label="미션 소개"
-              value={draft.description}
-              onChange={value => change('description', value)}
-              multiline
-              rows={2}
-              placeholder="목록에 표시할 짧은 소개"
-            />
             <div className="flex items-center gap-3 text-sm">
               <span className="font-medium text-text">공개 상태</span>
               <StatusToggle
@@ -136,39 +110,12 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
                   *
                 </span>
               </h3>
-              <p className="text-xs leading-5 text-muted">
-                목표 제목과 수행 설명이 학생 미션 개요에 한 항목으로 표시됩니다.
-              </p>
               <MissionRepeatableFields
                 label="실습 수행 목표"
                 rows={objectives}
                 onChange={changeObjectives}
                 disabled={saving}
               />
-            </div>
-            <div className="border-t border-border pt-4">
-              <h3 className="text-sm font-medium text-text">
-                수행 역할{' '}
-                <span className="text-primary" aria-hidden="true">
-                  *
-                </span>
-              </h3>
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                {[
-                  ['institution', '소속 기관'],
-                  ['department', '담당 부서'],
-                  ['role', '수행 역할'],
-                ].map(([key, label]) => (
-                  <MissionFormField
-                    key={key}
-                    label={label}
-                    value={draft[key]}
-                    onChange={value => change(key, value)}
-                    required
-                    showRequiredIndicator={false}
-                  />
-                ))}
-              </div>
             </div>
           </MissionFormSection>
           <MissionFormSection title="활용 데이터셋">
@@ -187,9 +134,6 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
                 disabled={saving}
               />
             </div>
-          </MissionFormSection>
-          <MissionFormSection title="최종 제출 결과물">
-            <MissionDeliverables />
           </MissionFormSection>
         </fieldset>
         {errors.length > 0 && (

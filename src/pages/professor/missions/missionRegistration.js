@@ -4,11 +4,6 @@ import { managementMissions } from './missionManagementData.js';
 import { getProfessorMissionDetail } from './missionDetailData.js';
 import { missionDeliverables } from '../../student/missions/shared/missionDeliverables.js';
 
-export const missionCategories = [
-  ...new Set(managementMissions.map(mission => mission.category)),
-  '기타',
-];
-
 export function getMissionRegistrationDatasets(datasets, actor) {
   return datasets.filter(
     dataset =>
@@ -59,15 +54,10 @@ const text = value => String(value ?? '').trim();
 export function normalizeMissionRegistration(draft) {
   return {
     title: text(draft.title),
-    category: text(draft.category),
-    description: text(draft.description),
     visibility: draft.visibility,
     datasetIds: [...new Set(draft.datasetIds ?? [])],
     overview: {
       background: text(draft.background),
-      institution: text(draft.institution),
-      department: text(draft.department),
-      role: text(draft.role),
       goals: (draft.goals ?? []).map(row => text(row.value)),
       instructions: (draft.instructions ?? []).map(row => ({
         title: text(row.title),
@@ -84,23 +74,8 @@ export function normalizeMissionRegistration(draft) {
 export function validateMissionRegistration(draft, datasets, actor, retained = []) {
   const mission = normalizeMissionRegistration(draft);
   const errors = [];
-  for (const [key, label] of [
-    ['title', '미션명'],
-    ['category', '분야'],
-    ['description', '미션 소개'],
-  ]) {
-    if (!mission[key]) errors.push(`${label}을 입력해 주세요.`);
-  }
-  if (mission.category && !missionCategories.includes(mission.category))
-    errors.push('분야를 다시 선택해 주세요.');
+  if (!mission.title) errors.push('미션명을 입력해 주세요.');
   if (!mission.overview.background) errors.push('실습 배경 및 역할을 입력해 주세요.');
-  for (const [key, label] of [
-    ['institution', '소속 기관'],
-    ['department', '담당 부서'],
-    ['role', '수행 역할'],
-  ]) {
-    if (!mission.overview[key]) errors.push(`${label}을 입력해 주세요.`);
-  }
   if (!['public', 'private'].includes(mission.visibility))
     errors.push('공개 상태를 선택해 주세요.');
   if (!mission.overview.goals.length || mission.overview.goals.some(goal => !goal))

@@ -50,7 +50,7 @@ export default function StudentResultDetailPage() {
           </span>
         </div>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface px-4 pb-4 sm:px-5 sm:pb-5">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface px-5 pb-5 sm:px-7 sm:pb-6">
         <nav aria-label="실습 결과 조회" className="flex shrink-0 gap-6 border-b border-border">
           {[
             ['result', '제출 결과'],

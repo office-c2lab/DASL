@@ -74,7 +74,7 @@ export default function PracticeSubmissionDetailPage() {
       <div
         className={`grid min-h-0 min-w-0 flex-1 gap-5 ${panelOpen ? 'xl:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}
       >
-        <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface px-4 sm:px-5">
+        <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface px-5 pb-5 sm:px-7 sm:pb-6">
           <header className="flex shrink-0 items-start gap-3 border-b border-border py-5">
             <Link
               to={getProfessorSubmissionStudentsPath(missionId)}

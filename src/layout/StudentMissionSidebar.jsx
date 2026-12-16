@@ -66,20 +66,8 @@ export default function StudentMissionSidebar({ mission }) {
           {mission.title}
         </h2>
       </section>
-      <NavLink
-        to={overview.to}
-        onClick={saveBeforeMove}
-        end
-        title={overview.label}
-        aria-label={overview.label}
-        className={({ isActive }) =>
-          `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
-        }
-      >
-        <ClipboardList size={16} className="shrink-0" aria-hidden="true" />
-        <span className="sidebar-label whitespace-nowrap">{overview.label}</span>
-      </NavLink>
-      <NavLink
+
+    <NavLink
         to={rounds.to}
         onClick={saveBeforeMove}
         aria-label={`${rounds.label} ${selectedNumber}회차`}
@@ -94,6 +82,21 @@ export default function StudentMissionSidebar({ mission }) {
           {selectedNumber}회차
         </span>
       </NavLink>
+
+      <NavLink
+        to={overview.to}
+        onClick={saveBeforeMove}
+        end
+        title={overview.label}
+        aria-label={overview.label}
+        className={({ isActive }) =>
+          `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
+        }
+      >
+        <ClipboardList size={16} className="shrink-0" aria-hidden="true" />
+        <span className="sidebar-label whitespace-nowrap">{overview.label}</span>
+      </NavLink>
+  
 
       <div>
         <p className="sidebar-label mb-2 px-1 text-xs text-muted">실습 단계</p>

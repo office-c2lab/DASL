@@ -76,28 +76,7 @@ export default function StudentPracticeRoundWorkspace() {
     ['dataset', ...studentMissionStepDestinations].includes(match?.params.stage);
   return (
     <>
-      {view && (
-        <div
-          role="status"
-          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-soft-blue px-4 py-3 text-sm text-primary"
-        >
-          <p className="flex items-center gap-2">
-            <LockKeyhole size={16} aria-hidden="true" />
-            <span className="font-semibold">{view.archive.number}회차</span>
-            <span>읽기 전용</span>
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              selectRound(view.studentId, view.missionId, view.currentNumber);
-              navigate(getStudentMissionDestination(view.missionId, 'overview').to);
-            }}
-            className="cursor-pointer rounded-lg bg-surface px-3 py-2 text-sm font-medium text-primary hover:bg-background"
-          >
-            현재 {view.currentNumber}회차로 돌아가기
-          </button>
-        </div>
-      )}
+     
       {legacyStage ? (
         <LegacyRoundStage
           key={`${view.archive.number}:${match.params.stage}`}

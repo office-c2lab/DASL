@@ -81,31 +81,7 @@ export default function StudentMissionOverviewPage() {
             <span className="shrink-0 text-muted">담당 교수자</span>
             <span className="font-medium break-words text-text">{mission.professor}</span>
           </p>
-          <div className="flex items-center gap-3">
-            <span className={mission.status === 'notStarted' ? 'text-muted' : 'text-primary'}>
-              {status.label}
-            </span>
-            <div
-              role="progressbar"
-              aria-label="실습 진행도"
-              aria-valuemin={0}
-              aria-valuemax={mission.totalSteps}
-              aria-valuenow={mission.completedSteps}
-              aria-valuetext={`${mission.completedSteps} / ${mission.totalSteps}단계`}
-              className="h-1.5 w-20 overflow-hidden rounded-full bg-border sm:w-28"
-            >
-              <div
-                className="h-full rounded-full bg-primary"
-                style={{
-                  width: `${Math.min(100, Math.max(0, (mission.completedSteps / mission.totalSteps) * 100))}%`,
-                }}
-              />
-            </div>
-            <span className="font-medium whitespace-nowrap text-text tabular-nums">
-              <span className="text-primary">{mission.completedSteps}</span> / {mission.totalSteps}
-              단계
-            </span>
-          </div>
+         
         </div>
       </header>
 

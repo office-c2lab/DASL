@@ -38,13 +38,6 @@ export default function MissionSubmissionFeedback({
         <p className="text-muted">
           {formatSubmissionDate(submission.submittedAt)} 제출 결과에 대한 피드백
         </p>
-        <button
-          type="button"
-          onClick={onViewResult}
-          className="cursor-pointer rounded-sm text-primary hover:text-deep-blue focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          제출 결과 보기
-        </button>
       </footer>
     </section>
   );

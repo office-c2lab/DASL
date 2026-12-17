@@ -378,12 +378,7 @@ function AnalysisWorkspace({ mission }) {
                   {selected.source.columns.length.toLocaleString('ko-KR')}개 컬럼
                 </p>
               )}
-              {tab === 'result' && displayedRun?.result && (
-                <p role="status" className="mr-auto min-w-0 text-xs text-muted tabular-nums">
-                  {resultTable.rows.length.toLocaleString('ko-KR')}행 ·{' '}
-                  {resultTable.columns.length.toLocaleString('ko-KR')}열
-                </p>
-              )}
+             
               {viewedRun && (
                 <button
                   type="button"

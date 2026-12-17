@@ -6,7 +6,7 @@ import StatusToggle from '../../../components/forms/StatusToggle';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
 import ModalPortal from '../../../components/dialogs/ModalPortal';
 import { roleLabels, useAuthStore } from '../../../stores/useAuthStore';
-import { formatCreatedAt, isUsernameTaken } from './userList';
+import { isUsernameTaken } from './userList';
 import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import PasswordField from '../../../components/forms/PasswordField';
 import PasswordResetDialog from './PasswordResetDialog';
@@ -191,12 +191,6 @@ export default function UserDialog({
                 onChange={checked => setStatus(checked ? 'active' : 'inactive')}
               />
             </div>
-            {isEditing && (
-              <dl className="flex items-center justify-between gap-4 border-t border-border pt-4 text-sm">
-                <dt className="text-muted">생성일</dt>
-                <dd>{formatCreatedAt(user.createdAt)}</dd>
-              </dl>
-            )}
           </fieldset>
           <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-background px-6 py-4">
             {isEditing && onDelete && (

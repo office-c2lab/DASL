@@ -7,7 +7,7 @@ import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import FixedPaginationBar from '../../../components/pagination/FixedPaginationBar';
 import { roleLabels, useAuthStore } from '../../../stores/useAuthStore';
 import { canDeleteUser, canManageUser } from './userAccess';
-import { filterUsers, formatCreatedAt, paginateUsers } from './userList';
+import { filterUsers, paginateUsers } from './userList';
 import { useUsersStore } from '../../../stores/useUsersStore';
 import UserDialog from './UserDialog';
 import useAdaptiveRowsPerPage from '../../../hooks/useAdaptiveRowsPerPage';
@@ -20,6 +20,7 @@ const statuses = {
 
 export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
   const accountLabel = userRole === 'student' ? '학번' : '아이디';
+  const columns = ['이름', accountLabel, '상태'];
   const { containerRef, rowsPerPage, reserveHeight } = useAdaptiveRowsPerPage();
   const registeredUsers = useUsersStore(state => state.users);
   const professorStudents = useUsersStore(state => state.professorStudents);
@@ -109,11 +110,11 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
             <caption className="sr-only">{roleLabels[userRole]} 사용자 목록</caption>
             <thead className="bg-background text-muted">
               <tr>
-                {['이름', accountLabel, '상태', '생성일'].map(label => (
+                {columns.map(label => (
                   <th
                     key={label}
                     scope="col"
-                    className="border-b border-border px-5 py-3 font-medium"
+                    className={`border-b border-border px-5 py-3 font-medium ${label === '상태' ? 'w-32 pr-12' : ''}`}
                   >
                     {label}
                   </th>
@@ -142,7 +143,7 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
                     </button>
                   </td>
                   <td className="break-all px-5 py-2.5 text-text">{user.username || '미등록'}</td>
-                  <td className="px-5 py-2.5">
+                  <td className="py-2.5 pl-5 pr-12">
                     <StatusToggle
                       showState={false}
                       label={`${user.name || user.username} 계정 활성 상태`}
@@ -157,14 +158,11 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
                       }}
                     />
                   </td>
-                  <td className="px-5 py-2.5 whitespace-nowrap text-muted">
-                    {formatCreatedAt(user.createdAt)}
-                  </td>
                 </tr>
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-5 py-20 text-center">
+                  <td colSpan={columns.length} className="px-5 py-20 text-center">
                     <Users size={32} className="mx-auto mb-3 text-disabled" aria-hidden="true" />
                     <p className="font-medium text-text">
                       {hasFilters ? '검색 결과가 없습니다.' : '등록된 사용자가 없습니다.'}

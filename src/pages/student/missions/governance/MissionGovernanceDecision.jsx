@@ -119,8 +119,9 @@ export default function MissionGovernanceDecision({
       }
     >
       <form id={formId} onSubmit={submit} noValidate className="space-y-5">
+        <p className="text-sm leading-6 text-muted">원본 데이터의 민감도와 활용 범위</p>
         <fieldset disabled={inputsDisabled}>
-          <legend className="mb-3 text-sm font-medium text-text">민감도 분류</legend>
+          <legend className="mb-3 text-sm font-medium text-text">원본 데이터 민감도 분류</legend>
           <div className="space-y-3">
             {governanceSensitivityOptions.map(option => (
               <label
@@ -152,9 +153,9 @@ export default function MissionGovernanceDecision({
           </div>
         </fieldset>
         <fieldset className="border-t border-border pt-5">
-          <legend className="sr-only">활용 가능 범위</legend>
+          <legend className="sr-only">원본 데이터 활용 범위</legend>
           <p aria-hidden="true" className="mb-3 text-sm font-medium text-text">
-            활용 가능 범위
+            원본 데이터 활용 범위
           </p>
           <div className="space-y-4">
             {governanceUsageOptions.map(option => {
@@ -198,7 +199,7 @@ export default function MissionGovernanceDecision({
             required
             maxLength={2000}
             rows={4}
-            placeholder="데이터 특성과 활용 목적을 근거로 민감도와 활용 범위를 판단한 이유를 작성하세요."
+            placeholder="원본 데이터의 특성과 활용 목적을 근거로 민감도와 활용 범위를 판단한 이유를 작성하세요."
             className="block w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-sm leading-6 text-text placeholder:text-disabled focus:border-primary focus:outline-2 focus:outline-primary disabled:bg-background"
           />
         </div>

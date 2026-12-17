@@ -104,7 +104,10 @@ export default function MissionReportContent({
               </div>
             ))}
             <div className={originalLayout ? 'space-y-3' : 'space-y-3 py-5'}>
-              <h3 className="text-sm font-semibold text-text">분석 결과 공유 및 반출 판단</h3>
+              <h3 className="text-sm font-semibold text-text">
+                분석 결과의 공유 및 반출 가능 여부
+              </h3>
+
               {readOnly ? (
                 <>
                   <p className="text-sm font-medium text-primary">
@@ -137,14 +140,18 @@ export default function MissionReportContent({
                       ))}
                     </div>
                   </fieldset>
-                  <label htmlFor="report-sharing-reason" className="sr-only">
-                    공유 및 반출 판단 사유
+                  <label
+                    htmlFor="report-sharing-reason"
+                    className="block text-sm font-medium text-text"
+                  >
+                    판단 사유
                   </label>
+
                   <textarea
                     id="report-sharing-reason"
                     value={report?.sharingReason ?? ''}
                     onChange={event => onChange({ sharingReason: event.target.value })}
-                    placeholder="선택한 공개 범위와 재식별 위험을 검토한 판단 사유를 작성해 주세요."
+                    placeholder="분석 결과에 원본 정보가 포함되어 있는지, 개인을 재식별할 위험이 있는지 검토하여 공유 및 반출 판단 사유를 작성해 주세요."
                     rows={3}
                     className="w-full resize-y rounded-lg border border-border bg-surface p-3 text-sm leading-7 text-text placeholder:text-disabled focus-visible:outline-2 focus-visible:outline-primary"
                   />

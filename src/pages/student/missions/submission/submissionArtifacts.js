@@ -7,10 +7,18 @@ import {
 import { getCompletedAnalysisRuns } from '../analysis/missionAnalysisResultsList.js';
 
 export const submissionArtifactSections = [
-  { id: 'quality', label: '데이터 품질 및 보안성 판단', description: '프로파일링 및 민감도 판단' },
+  {
+    id: 'quality',
+    label: '데이터 품질 및 보안성 판단',
+    description: '데이터 품질 및 원본 데이터의 민감도·활용 범위 판단',
+  },
   { id: 'execution', label: '분석 조건 및 수행 내역', description: '전처리 및 분석 결과' },
   { id: 'dashboard', label: '분석 대시보드', description: '데이터 시각화 결과' },
-  { id: 'report', label: '최종 분석 보고서', description: '결과 해석 및 시사점' },
+  {
+    id: 'report',
+    label: '최종 분석 보고서',
+    description: '결과 해석·시사점 및 분석 결과의 공유·반출 가능 여부',
+  },
 ];
 
 export function createSubmissionArtifacts({

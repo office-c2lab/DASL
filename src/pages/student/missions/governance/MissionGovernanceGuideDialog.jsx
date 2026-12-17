@@ -10,8 +10,8 @@ const categories = [
   ['일반정보', '위 분류에 해당하지 않는 정보', '제품 유형, 일반 측정값'],
 ];
 const decisions = [
-  ['민감도 분류', '데이터의 특성과 노출 위험에 따라 보호 수준을 결정합니다.'],
-  ['활용 가능 범위', '분석, 공유 및 반출이 가능한 범위를 선택합니다.'],
+  ['민감도 분류', '원본 데이터의 특성과 노출 위험에 따라 보호 수준을 결정합니다.'],
+  ['활용 가능 범위', '원본 데이터의 분석·공유·공개·반출이 가능한 범위를 선택합니다.'],
 ];
 
 export default function MissionGovernanceGuideDialog({ onClose }) {
@@ -59,8 +59,8 @@ export default function MissionGovernanceGuideDialog({ onClose }) {
         </header>
         <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-6">
           <p id={descriptionId} className="text-sm leading-6 text-muted">
-            데이터에 포함된 정보의 특성을 확인하고, 민감도와 안전하게 활용할 수 있는 범위를
-            판단합니다.
+            원본 데이터의 민감도와 활용 범위를 판단합니다. 분석 결과의 공유 및 반출 가능 여부는 최종
+            분석 보고서에서 판단합니다.
           </p>
           <section className="mt-4">
             <h3 className="mb-2 text-sm font-semibold">데이터 특성 분류</h3>

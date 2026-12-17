@@ -158,6 +158,7 @@ function QualityArtifact({ artifacts }) {
       {governance?.decision && (
         <section className={artifactSectionClass}>
           <h3 className="text-base font-semibold leading-6">보안 및 거버넌스 판단</h3>
+          <p className="text-sm text-muted">원본 데이터의 민감도와 활용 범위</p>
           <div className="divide-y divide-border rounded-xl bg-background px-4 sm:px-5">
             <div className="space-y-2 py-4">
               <h4 className="text-xs font-medium text-muted">판단 결과</h4>
@@ -361,7 +362,7 @@ function ReportArtifact({ submission, mission }) {
         {[
           ['분석 결과 해석', report.interpretation],
           ['주요 시사점', report.implications],
-          ['분석 결과 공유 및 반출 판단', null],
+          ['분석 결과의 공유 및 반출 가능 여부', null],
         ].map(([label, text], index) => (
           <li key={label} className="py-6 first:pt-0 last:pb-0">
             <h4 className="mb-3 text-base leading-6 font-semibold text-text">{label}</h4>

@@ -2,9 +2,13 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const { VITE_API_BASE_URL } = loadEnv(mode, path.resolve('.'));
   const apiTarget = VITE_API_BASE_URL?.trim();
+
+  if (command === 'build' && !apiTarget) {
+    throw new Error('.env에 VITE_API_BASE_URL을 설정해 주세요.');
+  }
 
   return {
     plugins: [react()],

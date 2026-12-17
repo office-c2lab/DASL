@@ -6,7 +6,7 @@ import { queryClient } from '../lib/queryClient';
 const baseURL = import.meta.env.VITE_API_BASE_URL?.trim();
 
 if (!baseURL) {
-  throw new Error('.env.local에 VITE_API_BASE_URL을 설정해 주세요.');
+  throw new Error('.env에 VITE_API_BASE_URL을 설정해 주세요.');
 }
 
 const axiosInstance = axios.create({

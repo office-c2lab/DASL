@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useRestoreSystemStore } from './useRestoreSystemStore';
+import { ensureMockStudentIdentity } from '../services/mockStudentIdentity';
 
 export const roleLabels = { student: '학생', professor: '교수자', admin: '관리자' };
 const accountKey = 'dasl.authAccount';
@@ -36,6 +37,7 @@ export const useAuthStore = create((set, get) => ({
     if (!user || !Object.hasOwn(roleLabels, user.role) || typeof user.name !== 'string')
       throw new Error('서버의 계정 정보를 확인할 수 없습니다.');
     const account = loginId?.trim() || read(accountKey) || '';
+    const studentId = ensureMockStudentIdentity(user, account);
     const restoreId =
       loginId !== undefined ? useRestoreSystemStore.getState().lastSuccessId : read(restoreKey);
     save(accountKey, account);
@@ -46,7 +48,7 @@ export const useAuthStore = create((set, get) => ({
       sessionVersion: get().sessionVersion + 1,
       role: user.role,
       name: user.name,
-      profile: { username: account },
+      profile: { username: account, ...(studentId ? { userId: studentId } : {}) },
       sessionRestoreId: restoreId,
       expiredByRestoreId: null,
     });

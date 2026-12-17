@@ -91,6 +91,64 @@ test('authentication hooks integrate API, role validation, store and cache', asy
     });
 
     await t.test(
+      'API students save and restore mock practice with a stable isolated ID',
+      async () => {
+        const { getMockDomain } = await server.ssrLoadModule('/src/services/mockDataRepository.js');
+        const { useStudentMissionStore } = await server.ssrLoadModule(
+          '/src/stores/useStudentMissionStore.js'
+        );
+        const { saveStudentPracticeCheckpoint, restoreStudentPracticeCheckpoint } =
+          await server.ssrLoadModule('/src/services/studentPracticeCheckpoint.js');
+        const missionId = 'regional-living-linkage';
+        const initialCount = getMockDomain().users.length;
+        useAuthStore.getState().setUser(student, 'api-only-student');
+        const studentId = useAuthStore.getState().profile.userId;
+        assert.ok(studentId);
+        assert.equal(getMockDomain().users.length, initialCount + 1);
+        useStudentMissionStore.setState({
+          datasetSelections: { [studentId]: { [missionId]: 'population' } },
+        });
+        saveStudentPracticeCheckpoint(missionId, 'dataset');
+        const key = JSON.stringify([studentId, missionId]);
+        assert.equal(
+          getMockDomain().studentPracticeSnapshots[key].work.missionState.datasetSelections[
+            studentId
+          ][missionId],
+          'population'
+        );
+
+        useAuthStore.getState().logout();
+        useAuthStore
+          .getState()
+          .setUser({ name: '다른 학생', role: 'student' }, 'other-api-student');
+        const otherId = useAuthStore.getState().profile.userId;
+        assert.notEqual(otherId, studentId);
+        assert.equal(
+          getMockDomain().studentPracticeSnapshots[JSON.stringify([otherId, missionId])],
+          undefined
+        );
+
+        // A reload clears in-memory auth while retaining the session account hint.
+        useAuthStore.setState({ isLoggedIn: false, profile: {} });
+        useAuthStore.getState().setUser({ name: '다른 학생', role: 'student' });
+        assert.equal(useAuthStore.getState().profile.userId, otherId);
+        useAuthStore.getState().setUser(student, 'api-only-student');
+        assert.equal(useAuthStore.getState().profile.userId, studentId);
+        useStudentMissionStore.setState({ datasetSelections: {} });
+        restoreStudentPracticeCheckpoint(missionId);
+        assert.equal(
+          useStudentMissionStore.getState().datasetSelections[studentId][missionId],
+          'population'
+        );
+
+        useAuthStore.getState().setUser(student, 'student01');
+        assert.equal(useAuthStore.getState().profile.userId, 'user-student01');
+        assert.throws(() => saveStudentPracticeCheckpoint('missing-mission', 'dataset'), /미션/);
+        useAuthStore.getState().logout();
+      }
+    );
+
+    await t.test(
       'wrong-role login logs out the server session and never grants page access',
       async () => {
         const paths = [];

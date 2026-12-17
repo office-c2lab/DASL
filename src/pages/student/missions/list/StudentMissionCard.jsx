@@ -1,6 +1,7 @@
 import MissionStatusBadge from '../../../../components/status/MissionStatusBadge';
 import { missionStatusStyles } from '../../../../components/status/missionStatusStyles';
 import { Link, useNavigate } from 'react-router-dom';
+import { Check } from 'lucide-react';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
 import {
   primaryButtonClass,
@@ -26,7 +27,16 @@ export default function StudentMissionCard({ mission }) {
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-surface p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-end gap-3 text-xs">
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2 text-xs">
+        {mission.hasSubmissionHistory && (
+          <span
+            title="이전에 완료한 미션"
+            className="mr-auto inline-flex shrink-0 items-center text-primary"
+          >
+            <Check size={20} aria-hidden="true" />
+            <span className="sr-only">이전에 완료한 미션</span>
+          </span>
+        )}
         {missionStatusStyles[statusId] ? (
           <MissionStatusBadge status={statusId} description={status.description} />
         ) : (

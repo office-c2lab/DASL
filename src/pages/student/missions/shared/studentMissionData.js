@@ -9,6 +9,13 @@ export const missionSteps = [
   '결과 작성 및 제출',
 ];
 
+// One preview mission for each list category: unstarted, working, and experienced.
+export const studentMissionListIds = [
+  'living-environment',
+  'chuncheon-population',
+  'regional-consumption',
+];
+
 // Preview missions until student mission APIs are connected.
 export const studentMissions = [
   {

@@ -90,7 +90,6 @@ export default function SystemLogPage() {
             </span>
             개
           </p>
-          <p className="text-xs">페이지당 {rowsPerPage}개</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-180 text-left text-sm">

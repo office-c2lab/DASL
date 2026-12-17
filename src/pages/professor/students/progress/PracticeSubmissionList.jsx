@@ -86,7 +86,6 @@ export default function PracticeSubmissionList({ submissions, missionId, active 
             </span>
             건
           </p>
-          <span className="text-xs text-muted">페이지당 {rowsPerPage}건</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-200 table-fixed text-left text-sm">

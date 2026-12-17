@@ -3,31 +3,49 @@ import { ClipboardList } from 'lucide-react';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import ListFilterBar from '../../../../components/filters/ListFilterBar';
 import StudentMissionCard from './StudentMissionCard';
-import { missionStatuses } from '../shared/studentMissionData';
 import useStudentMissions from '../../../../hooks/useStudentMissions';
-import { getStudentMissionList, getStudentMissionListStatus } from './studentMissionList';
+import { studentMissionListIds } from '../shared/studentMissionData';
+import { getStudentMissionList, hasStudentMissionSubmissionHistory } from './studentMissionList';
+import { useAuthStore } from '../../../../stores/useAuthStore';
+import { useStudentSubmissionStore } from '../../../../stores/useStudentSubmissionStore';
+import { useMissionAssignmentsStore } from '../../../../stores/useMissionAssignmentsStore';
 
-const sortOptions = [
-  { value: 'default', label: '기본순' },
-  { value: 'title', label: '미션 이름순' },
+const filters = [
+  { value: 'all', label: '전체 미션' },
+  { value: 'unstarted', label: '미진행' },
+  { value: 'working', label: '진행 중' },
+  { value: 'experienced', label: '완료 이력' },
 ];
 
 export default function StudentMissionList() {
-  const studentMissions = useStudentMissions();
+  const missionsWithProgress = useStudentMissions();
+  const studentId = useAuthStore(
+    state => state.profile.userId || state.profile.username || state.name
+  );
+  const submissions = useStudentSubmissionStore(state => state.submissions);
+  const data = useMissionAssignmentsStore(state => state.data);
+  const studentMissions = missionsWithProgress
+    .filter(mission => studentMissionListIds.includes(mission.id))
+    .map(mission => {
+      const key = JSON.stringify([studentId, mission.id]);
+      return {
+        ...mission,
+        hasSubmissionHistory: hasStudentMissionSubmissionHistory(mission, {
+          studentId,
+          submissions: submissions[key],
+          history: data.studentPracticeRounds?.[key]?.history,
+          checkpoint: data.studentPracticeSnapshots?.[key],
+        }),
+      };
+    });
   const pageLabel = '실습 미션';
-  const filters = [
-    { value: 'all', label: '전체' },
-    ...['notStarted', 'inProgress'].map(value => ({ value, label: missionStatuses[value].label })),
-  ];
   const [filter, setFilter] = useState('all');
-  const [sort, setSort] = useState('default');
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
-  const missions = getStudentMissionList(studentMissions, { status: filter, query, sort });
+  const missions = getStudentMissionList(studentMissions, { status: filter, query });
 
   function reset() {
     setFilter('all');
-    setSort('default');
     setSearchInput('');
     setQuery('');
   }
@@ -36,12 +54,6 @@ export default function StudentMissionList() {
     <section aria-label={pageLabel} className="space-y-6">
       <h1 className="sr-only">{pageLabel}</h1>
       <ListFilterBar
-        categories={filters.map(item => ({
-          key: item.value,
-          label: `${item.label} ${studentMissions.filter(mission => item.value === 'all' || getStudentMissionListStatus(mission) === item.value).length}`,
-        }))}
-        activeCategory={filter}
-        onCategoryChange={setFilter}
         value={searchInput}
         onValueChange={setSearchInput}
         onSearch={setQuery}
@@ -50,15 +62,13 @@ export default function StudentMissionList() {
         showSearchLabel={false}
         placeholder="미션 이름, 담당 교수자 검색"
         filters={
-          <>
-            <CustomDropdown
-              value={sort}
-              options={sortOptions}
-              onChange={setSort}
-              ariaLabel="미션 정렬"
-              className="w-full shrink-0 sm:w-36"
-            />
-          </>
+          <CustomDropdown
+            value={filter}
+            options={filters}
+            onChange={setFilter}
+            ariaLabel="미션 상태"
+            className="w-full shrink-0 sm:w-36"
+          />
         }
       />
       <div aria-live="polite" aria-atomic="true" className="sr-only">

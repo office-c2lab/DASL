@@ -103,7 +103,6 @@ export default function UserManagementPage({ userRole, users = EMPTY_USERS }) {
             </span>
             명
           </p>
-          <span className="text-xs text-muted">페이지당 {rowsPerPage}명</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-160 table-fixed text-left text-sm">

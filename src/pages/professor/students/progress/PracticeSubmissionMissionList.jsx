@@ -20,7 +20,6 @@ export default function PracticeSubmissionMissionList({ missions }) {
   };
   return (
     <div className="space-y-6">
-     
       <ListFilterBar
         value={searchInput}
         onValueChange={setSearchInput}
@@ -33,10 +32,16 @@ export default function PracticeSubmissionMissionList({ missions }) {
         showSearchLabel={false}
         placeholder="미션 이름 검색"
       />
-      <p role="status" className="text-sm text-muted">
-        미션 {filtered.length}개
-      </p>
       <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div data-table-list-header className="flex items-center justify-between gap-3 px-4 py-4">
+          <p role="status" className="text-xs text-muted">
+            미션{' '}
+            <span className="font-semibold text-text">
+              {filtered.length.toLocaleString('ko-KR')}
+            </span>
+            개
+          </p>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-160 table-fixed text-left text-sm">
             <caption className="sr-only">미션별 제출 현황</caption>

@@ -1,3 +1,5 @@
+import { missionStatusStyles } from '../../../../components/status/missionStatusStyles.js';
+
 export const missionSteps = [
   '데이터 프로파일링',
   '보안 및 거버넌스 판단',
@@ -98,10 +100,8 @@ export const missionStatuses = {
     preparationMessage: '미션별 실습 화면은 준비 중입니다.',
   },
   submitted: {
-    label: '제출 완료',
+    ...missionStatusStyles.submitted,
     description: '최종 결과물 제출',
-    className: 'text-success',
-    badgeClassName: 'bg-success/10 text-success',
     action: '실습 결과 확인',
     notice: {
       title: '교수자 검토 대기',
@@ -110,10 +110,8 @@ export const missionStatuses = {
     preparationMessage: '실습 결과 상세 화면은 준비 중입니다.',
   },
   reviewed: {
-    label: '검토 완료',
+    ...missionStatusStyles.reviewed,
     description: '교수자 검토 및 피드백 완료',
-    className: 'text-deep-blue',
-    badgeClassName: 'bg-soft-blue text-deep-blue',
     action: '피드백 확인',
     notice: {
       title: '피드백 등록 완료',

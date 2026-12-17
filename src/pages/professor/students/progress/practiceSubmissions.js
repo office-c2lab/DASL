@@ -1,11 +1,12 @@
+import { missionStatusStyles } from '../../../../components/status/missionStatusStyles.js';
 import { getProfessorPracticeRows, filterProfessorPracticeRows } from './practiceProgress.js';
 import { getSubmittedArtifactSnapshot } from '../../../student/missions/submission/submissionArtifacts.js';
 import { getActiveProfessor } from '../../../admin/users/userAccess.js';
 import { managementMissions } from '../../missions/missionManagementData.js';
 
 export const practiceReviewStatuses = {
-  pending: { label: '검토 대기', className: 'text-warning' },
-  reviewed: { label: '검토 완료', className: 'text-success' },
+  pending: missionStatusStyles.pending,
+  reviewed: missionStatusStyles.reviewed,
 };
 
 export const getSubmissionReviewStatus = row => (row.feedback?.trim() ? 'reviewed' : 'pending');

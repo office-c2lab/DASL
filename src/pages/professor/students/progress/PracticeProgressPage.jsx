@@ -1,3 +1,4 @@
+import { missionStatusStyles } from '../../../../components/status/missionStatusStyles';
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ClipboardList } from 'lucide-react';
@@ -28,7 +29,7 @@ import { getPracticeListLabel } from '../../../../routes/professorPracticeNaviga
 const statuses = {
   notStarted: { label: '미진행', className: 'text-muted' },
   inProgress: { label: '진행 중', className: 'text-primary' },
-  submitted: { label: '제출 완료', className: 'text-success' },
+  submitted: missionStatusStyles.submitted,
 };
 export default function PracticeProgressPage() {
   const role = useAuthStore(state => state.role);

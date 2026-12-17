@@ -1,3 +1,5 @@
+import MissionStatusBadge from '../../../../components/status/MissionStatusBadge';
+import { missionStatusStyles } from '../../../../components/status/missionStatusStyles';
 import { Link, useNavigate } from 'react-router-dom';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
 import {
@@ -17,20 +19,25 @@ export default function StudentMissionCard({ mission }) {
   );
   const selectRound = useStudentRoundSelectionStore(state => state.selectRound);
   const datasets = useMissionDatasets(mission.id);
-  const status = missionStatuses[getStudentMissionListStatus(mission)];
+  const statusId = getStudentMissionListStatus(mission);
+  const status = missionStatuses[statusId];
   const inProgress = getStudentMissionListStatus(mission) === 'inProgress';
   const action = status.action;
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-surface p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-end gap-3 text-xs">
-        <span
-          title={status.description}
-          className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-medium ${status.badgeClassName}`}
-        >
-          {status.label}
-          <span className="sr-only">: {status.description}</span>
-        </span>
+        {missionStatusStyles[statusId] ? (
+          <MissionStatusBadge status={statusId} description={status.description} />
+        ) : (
+          <span
+            title={status.description}
+            className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-medium ${status.badgeClassName}`}
+          >
+            {status.label}
+            <span className="sr-only">: {status.description}</span>
+          </span>
+        )}
       </div>
       <h2 className="text-base leading-6 font-semibold text-text">
         <Link

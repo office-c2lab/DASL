@@ -1,3 +1,4 @@
+import MissionStatusBadge from '../../../../components/status/MissionStatusBadge';
 import { UserRound } from 'lucide-react';
 import MissionSubmissionEmptyState from './MissionSubmissionEmptyState';
 import { formatSubmissionDate } from './missionSubmission';
@@ -7,7 +8,6 @@ export default function MissionSubmissionFeedback({
   feedback,
   professorName,
   reviewState,
-  onViewResult,
 }) {
   if (!submission) return <MissionSubmissionEmptyState />;
   if (reviewState.id !== 'reviewed') return <MissionSubmissionEmptyState pending />;
@@ -24,9 +24,7 @@ export default function MissionSubmissionFeedback({
             검토
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-soft-blue px-2.5 py-1 text-xs font-medium text-primary">
-          검토 완료
-        </span>
+        <MissionStatusBadge status="reviewed" />
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-7">
         <h3 className="mb-3 text-base font-semibold leading-6 text-text">검토 의견</h3>

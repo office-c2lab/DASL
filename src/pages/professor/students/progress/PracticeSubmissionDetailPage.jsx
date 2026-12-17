@@ -1,3 +1,4 @@
+import MissionStatusBadge from '../../../../components/status/MissionStatusBadge';
 import { useId } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -9,11 +10,7 @@ import ReviewTriggerButton from '../../../../components/review/ReviewTriggerButt
 import { getProfessorSubmissionStudentsPath } from '../../../../routes/professorPracticeNavigation';
 import MissionSubmissionResult from '../../../student/missions/submission/MissionSubmissionResult';
 import { formatSubmissionDate } from '../../../student/missions/submission/missionSubmission';
-import {
-  getProfessorSubmissionDetail,
-  getSubmissionReviewStatus,
-  practiceReviewStatuses,
-} from './practiceSubmissions';
+import { getProfessorSubmissionDetail, getSubmissionReviewStatus } from './practiceSubmissions';
 import PracticeFeedbackPanel from './PracticeFeedbackPanel';
 
 export default function PracticeSubmissionDetailPage() {
@@ -50,7 +47,6 @@ export default function PracticeSubmissionDetailPage() {
     );
   const { row, submission, legacyResult } = detail;
   const reviewed = getSubmissionReviewStatus(row) === 'reviewed';
-  const reviewStatus = practiceReviewStatuses[reviewed ? 'reviewed' : 'pending'];
   const draft = data.practiceReviewDrafts?.[row.id];
   const pending =
     draft?.professorAccount === account &&
@@ -89,11 +85,7 @@ export default function PracticeSubmissionDetailPage() {
                 <h1 className="min-w-0 text-lg font-semibold leading-7 break-words text-text">
                   {submission?.artifacts?.mission.title ?? row.mission.title}
                 </h1>
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium leading-5 ${reviewStatus.className} ${reviewed ? 'bg-success/10' : 'bg-warning/10'}`}
-                >
-                  {reviewStatus.label}
-                </span>
+                <MissionStatusBadge status={reviewed ? 'reviewed' : 'pending'} />
               </div>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                 <span className="font-medium text-text">

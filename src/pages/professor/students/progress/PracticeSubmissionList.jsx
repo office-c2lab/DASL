@@ -1,3 +1,4 @@
+import MissionStatusBadge from '../../../../components/status/MissionStatusBadge';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ClipboardCheck } from 'lucide-react';
@@ -110,8 +111,7 @@ export default function PracticeSubmissionList({ submissions, missionId, active 
             </thead>
             <tbody className="divide-y divide-border">
               {rows.map(row => {
-                const reviewed = getSubmissionReviewStatus(row) === 'reviewed';
-                const state = practiceReviewStatuses[reviewed ? 'reviewed' : 'pending'];
+                const reviewStatus = getSubmissionReviewStatus(row);
                 const basePath = getProfessorPracticePath(row.student.id, row.mission.id);
                 const path = row.roundNumber ? `${basePath}?round=${row.roundNumber}` : basePath;
                 return (
@@ -145,8 +145,8 @@ export default function PracticeSubmissionList({ submissions, missionId, active 
                         {formatLastPracticeAt(row.submittedAt)}
                       </time>
                     </td>
-                    <td className={`px-4 py-4 text-sm font-medium ${state.className}`}>
-                      {state.label}
+                    <td className="px-4 py-4">
+                      <MissionStatusBadge status={reviewStatus} />
                     </td>
                   </tr>
                 );

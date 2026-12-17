@@ -1,3 +1,4 @@
+import MissionStatusBadge from '../../../components/status/MissionStatusBadge';
 import { ArrowLeft, ChevronRight, ClipboardList } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import useStudentResults from '../../../hooks/useStudentResults';
@@ -46,11 +47,7 @@ export default function StudentResultRoundsPage() {
                     <p className="text-xs text-primary">교수자 피드백 있음</p>
                   )}
                 </div>
-                <span
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold text-surface ${round.status === 'reviewed' ? 'bg-deep-blue' : 'bg-primary'}`}
-                >
-                  {round.status === 'reviewed' ? '검토 완료' : '제출 완료'}
-                </span>
+                <MissionStatusBadge status={round.status} />
                 <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
               </Link>
             </li>

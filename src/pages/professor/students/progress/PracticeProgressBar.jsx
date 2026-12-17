@@ -1,6 +1,8 @@
+import { missionStatusStyles } from '../../../../components/status/missionStatusStyles';
+
 export default function PracticeProgressBar({ percent, status, label = '실습 진행률' }) {
   const value = Math.max(0, Math.min(100, Number(percent) || 0));
-  const color = ['submitted', 'reviewed'].includes(status) ? 'bg-success' : 'bg-primary';
+  const color = missionStatusStyles[status]?.progressClassName ?? 'bg-primary';
   return (
     <div className="flex min-w-28 items-center gap-2">
       <div

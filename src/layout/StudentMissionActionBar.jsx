@@ -1,3 +1,4 @@
+import Tooltip from '../components/tooltip/Tooltip';
 import { Link } from 'react-router-dom';
 import { secondaryButtonClass } from '../components/buttons/buttonStyles';
 import { getStudentMissionDestination } from '../routes/studentMissionNavigation';
@@ -53,9 +54,15 @@ export default function StudentMissionActionBar({
       )}
       {forward &&
         (nextDisabled && !readOnly ? (
-          <button type="button" disabled title={nextDisabledReason} className={primaryClass}>
+          <Tooltip
+            as="button"
+            type="button"
+            disabled
+            content={nextDisabledReason}
+            className={primaryClass}
+          >
             다음단계
-          </button>
+          </Tooltip>
         ) : (
           <Link
             to={forward.to}

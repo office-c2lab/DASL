@@ -1,4 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { chartTooltipProps } from '../tooltip/tooltipStyles';
 
 export default function DistributionChart({ data, label }) {
   return (
@@ -28,17 +29,10 @@ export default function DistributionChart({ data, label }) {
             tickFormatter={value => value.toLocaleString('ko-KR')}
           />
           <Tooltip
+            {...chartTooltipProps}
             cursor={{ fill: 'var(--color-soft-blue)' }}
             isAnimationActive={false}
             formatter={value => [`${Number(value).toLocaleString('ko-KR')}개`, '빈도']}
-            contentStyle={{
-              background: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 12,
-              color: 'var(--color-text)',
-            }}
-            labelStyle={{ color: 'var(--color-text)' }}
-            itemStyle={{ color: 'var(--color-text)' }}
           />
           <Bar
             dataKey="count"

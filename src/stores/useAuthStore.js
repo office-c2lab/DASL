@@ -37,6 +37,12 @@ export const useAuthStore = create((set, get) => ({
     if (!user || !Object.hasOwn(roleLabels, user.role) || typeof user.name !== 'string')
       throw new Error('서버의 계정 정보를 확인할 수 없습니다.');
     const account = loginId?.trim() || read(accountKey) || '';
+    // /auth/me currently returns only name and role, so an unknown student account
+    // must log in again before local practice can be associated with that account.
+    if (user.role === 'student' && !account) {
+      get().logout();
+      return;
+    }
     const studentId = ensureMockStudentIdentity(user, account);
     const restoreId =
       loginId !== undefined ? useRestoreSystemStore.getState().lastSuccessId : read(restoreKey);

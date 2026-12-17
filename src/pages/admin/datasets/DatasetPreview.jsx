@@ -129,7 +129,7 @@ export function DatasetPreviewContent({ version, profiling }) {
             {profiling ? '데이터 품질 요약' : '데이터 미리보기'}
           </h2>
           {!profiling && (
-            <p className="min-w-0 flex-1 truncate text-xs text-muted" title={previewSummary}>
+            <p className="min-w-0 flex-1 text-xs leading-5 break-keep text-muted">
               {previewSummary}
             </p>
           )}

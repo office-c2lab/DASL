@@ -1,3 +1,4 @@
+import Tooltip from '../../../../components/tooltip/Tooltip';
 import { v4 as uuidv4 } from 'uuid';
 import MissionToolContent from '../../../../layout/MissionToolContent';
 import MissionProfilingPanel from './MissionProfilingPanel';
@@ -140,11 +141,12 @@ function DatasetProfiling({ dataset, studentId, mission }) {
             >
               프로파일링 결과
             </button>
-            <button
+            <Tooltip
+              as="button"
               type="button"
               aria-pressed={activeView === 'distribution'}
               disabled={!hasDistribution}
-              title={
+              content={
                 !hasDistribution
                   ? '프로파일링을 실행하면 데이터 분포를 확인할 수 있습니다.'
                   : undefined
@@ -153,7 +155,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
               className={`cursor-pointer border-b-2 pb-3 text-sm font-medium disabled:cursor-not-allowed disabled:text-disabled ${activeView === 'distribution' ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
             >
               데이터 분포
-            </button>
+            </Tooltip>
             <button
               type="button"
               onClick={() => setGuideOpen(true)}

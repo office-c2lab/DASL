@@ -78,7 +78,7 @@ export default function MissionSourceData({
                   return (
                     <td
                       key={column}
-                      title={cellText(row[columnIndex])}
+
                       className="px-3 py-3 whitespace-nowrap"
                     >
                       {text.trim() ? text : <span className="text-disabled">빈 값</span>}

@@ -206,9 +206,7 @@ export default function DataSecurityPolicyPage() {
         </PolicyCard>
       </form>
       <PageActionBar label="데이터 보안 정책 작업">
-        <p className="mr-auto min-w-0 truncate text-xs text-muted" title={modified}>
-          {modified}
-        </p>
+        <p className="mr-auto min-w-0 truncate text-xs text-muted">{modified}</p>
         <button
           type="button"
           disabled={!editing}

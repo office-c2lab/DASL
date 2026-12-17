@@ -18,6 +18,7 @@ import {
   YAxis,
 } from 'recharts';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
+import { chartTooltipProps } from '../../../../components/tooltip/tooltipStyles';
 import {
   formatAnalysisValue,
   getAnalysisChartSeries,
@@ -31,12 +32,6 @@ import {
 const tick = { fill: 'var(--color-muted)', fontSize: 12 };
 const compact = value =>
   Number(value).toLocaleString('ko-KR', { notation: 'compact', maximumFractionDigits: 1 });
-const tooltipStyle = {
-  background: 'var(--color-surface)',
-  border: '1px solid var(--color-border)',
-  borderRadius: 8,
-  color: 'var(--color-text)',
-};
 function OutlierDot({ cx, cy, payload }) {
   return (
     <Dot
@@ -98,9 +93,7 @@ export default function MissionAnalysisChart({ run, chartType, axes: savedAxes, 
   );
   const tooltip = (
     <Tooltip
-      contentStyle={tooltipStyle}
-      itemStyle={{ color: 'var(--color-text)' }}
-      labelStyle={{ color: 'var(--color-muted)' }}
+      {...chartTooltipProps}
       formatter={formatAnalysisValue}
       cursor={{ stroke: 'var(--color-disabled)' }}
       isAnimationActive={false}

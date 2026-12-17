@@ -1,3 +1,4 @@
+import Tooltip from '../../../../components/tooltip/Tooltip';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import SelectionCheckbox from '../../../../components/forms/SelectionCheckbox';
 import MissionSourceData from '../shared/MissionSourceData';
@@ -51,7 +52,8 @@ export default function MissionPreprocessingPreview({
           ['source', '원본 데이터'],
           ['result', '전처리 결과'],
         ].map(([value, label]) => (
-          <button
+          <Tooltip
+            as="button"
             key={value}
             type="button"
             aria-pressed={activeTab === value}
@@ -59,7 +61,7 @@ export default function MissionPreprocessingPreview({
               if (value !== 'result' || hasResult) onTabChange(value);
             }}
             disabled={value === 'result' && !hasResult}
-            title={
+            content={
               value === 'result' && !hasResult
                 ? '전처리 작업을 적용하면 결과를 확인할 수 있습니다.'
                 : undefined
@@ -67,7 +69,7 @@ export default function MissionPreprocessingPreview({
             className={`disabled:cursor-not-allowed disabled:text-disabled cursor-pointer border-b-2 pb-3 text-xs font-medium sm:text-sm ${activeTab === value ? 'border-primary text-primary' : 'border-surface text-muted hover:text-primary'}`}
           >
             {label}
-          </button>
+          </Tooltip>
         ))}
         <button
           type="button"
@@ -134,13 +136,6 @@ export default function MissionPreprocessingPreview({
                         return (
                           <td key={column} className="px-3 py-3 whitespace-nowrap text-text">
                             <span
-                              title={
-                                flagged
-                                  ? `${checkLabel} 확인 대상 값`
-                                  : changed
-                                    ? `원본: ${profilingText(originalRows[rowId]?.[index]) || '빈 값'}`
-                                    : undefined
-                              }
                               className={`${showChanges && changed ? 'rounded bg-soft-blue px-1 text-primary' : ''} ${flagged ? 'font-medium text-primary' : ''}`}
                             >
                               {profilingText(row[index]) || (
@@ -148,6 +143,9 @@ export default function MissionPreprocessingPreview({
                               )}
                               {flagged && (
                                 <span className="sr-only"> ({checkLabel} 확인 대상)</span>
+                              )}
+                              {changed && !flagged && (
+                                <span className="sr-only"> (전처리로 변경됨)</span>
                               )}
                             </span>
                           </td>

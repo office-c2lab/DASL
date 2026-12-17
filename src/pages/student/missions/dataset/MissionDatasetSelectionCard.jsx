@@ -1,3 +1,4 @@
+import Tooltip from '../../../../components/tooltip/Tooltip';
 import SelectionCheckbox from '../../../../components/forms/SelectionCheckbox';
 
 export default function MissionDatasetSelectionCard({
@@ -48,14 +49,15 @@ export default function MissionDatasetSelectionCard({
             {dataset.name}
           </span>
           {status && (
-            <span
+            <Tooltip
+              as="span"
               id={`${id}-status`}
               aria-label={statusLabel}
-              title={statusReason || undefined}
+              content={statusReason || undefined}
               className={`shrink-0 text-xs leading-5 font-semibold tabular-nums ${statusClassName}`}
             >
               {status}
-            </span>
+            </Tooltip>
           )}
         </span>
         <span

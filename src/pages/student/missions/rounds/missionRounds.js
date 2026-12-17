@@ -1,4 +1,4 @@
-import { managementMissions } from '../../../professor/missions/missionManagementData.js';
+import { getStudentPracticeMission } from '../shared/studentMissionCatalog.js';
 import { missionSteps } from '../shared/studentMissionData.js';
 import { sliceStudentMissionWork } from '../shared/practiceCheckpoint.js';
 import { resolveStudentMissionContent } from '../shared/missionObjectives.js';
@@ -94,9 +94,7 @@ export function startNextPracticeRound(
     user => user.role === 'student' && user.username === actor.account && user.status === 'active'
   );
   if (actor.role !== 'student' || !student) throw new Error('학생 로그인 정보를 확인해 주세요.');
-  const mission = (data.professorMissions ?? managementMissions).find(
-    item => item.id === missionId
-  );
+  const mission = getStudentPracticeMission(data, missionId);
   if (!mission) throw new Error('미션을 찾을 수 없습니다.');
   const key = JSON.stringify([student.id, missionId]);
   const round = getPracticeRoundState(data, student.id, missionId);

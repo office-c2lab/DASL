@@ -1,3 +1,4 @@
+import Tooltip from '../../../components/tooltip/Tooltip';
 import { useRef, useState } from 'react';
 import { Download, FileSpreadsheet, LoaderCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -79,7 +80,8 @@ export default function DatasetBasicInfo({ dataset, current, allowDownload = tru
             </p>
           </div>
           {allowDownload && (
-            <button
+            <Tooltip
+              as="button"
               type="button"
               onClick={download}
               disabled={downloading || !canDownload}
@@ -88,7 +90,7 @@ export default function DatasetBasicInfo({ dataset, current, allowDownload = tru
                   ? '파일 다운로드 준비 중'
                   : `${current?.fileName || '데이터 파일'} 다운로드`
               }
-              title="원본 파일 다운로드"
+              content="원본 파일 다운로드"
               className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
             >
               {downloading ? (
@@ -100,7 +102,7 @@ export default function DatasetBasicInfo({ dataset, current, allowDownload = tru
               ) : (
                 <Download size={18} aria-hidden="true" />
               )}
-            </button>
+            </Tooltip>
           )}
         </div>
       </DatasetFormSection>

@@ -295,7 +295,7 @@ test('dataset updates keep the existing file unless a replacement is supplied', 
         })
       );
       assert.match(markup, /aria-label="춘천시 인구 현황.csv 다운로드"/);
-      assert.match(markup, /title="원본 파일 다운로드"/);
+      assert.doesNotMatch(markup, /title="원본 파일 다운로드"/);
       assert.doesNotMatch(markup, /disabled=""/);
     });
 

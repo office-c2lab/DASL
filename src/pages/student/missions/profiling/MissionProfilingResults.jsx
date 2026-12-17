@@ -93,9 +93,7 @@ export default function MissionProfilingResults({ result, stale, selectedColumn,
                   ['min', 'max', 'mean'].map(key => (
                     <td
                       key={key}
-                      title={
-                        !profile.statistics ? '기초통계는 숫자형 컬럼에만 적용됩니다.' : undefined
-                      }
+
                       className="px-3 py-3 tabular-nums"
                     >
                       {number(profile.statistics?.[key])}

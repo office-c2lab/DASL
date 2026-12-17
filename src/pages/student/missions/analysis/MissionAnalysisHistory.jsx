@@ -130,9 +130,7 @@ export default function MissionAnalysisHistory({ history, disabled, onView, onDe
                       </span>
                     </span>
                   </td>
-                  <td className="px-3 py-4 leading-5 break-words text-muted" title={conditions}>
-                    {conditions}
-                  </td>
+                  <td className="px-3 py-4 leading-5 break-words text-muted">{conditions}</td>
                   <td className="px-3 py-4 leading-5 font-medium whitespace-nowrap text-primary tabular-nums">
                     {table.rows.length.toLocaleString('ko-KR')}행 ·{' '}
                     {table.columns.length.toLocaleString('ko-KR')}열

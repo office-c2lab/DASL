@@ -1,3 +1,4 @@
+import Tooltip from '../components/tooltip/Tooltip';
 import useMissionVisualizationAccess from '../hooks/useMissionVisualizationAccess';
 import useMissionProfilingAccess from '../hooks/useMissionProfilingAccess';
 import useMissionSubmissionAccess from '../hooks/useMissionSubmissionAccess';
@@ -30,16 +31,19 @@ export default function StudentMissionSidebar({ mission }) {
   const submissionAccess = useMissionSubmissionAccess(mission.id);
   return (
     <nav aria-label="현재 미션 실습 메뉴" className="sidebar-nav flex flex-col gap-3 px-4">
-      <Link
+      <Tooltip
+        as={Link}
         to={list.to}
         onClick={saveBeforeMove}
-        title={list.label}
+        content={list.label}
+        collapsedOnly
+        placement="right"
         aria-label="실습 미션 목록으로 돌아가기"
         className="sidebar-item flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm text-muted hover:bg-background hover:text-primary"
       >
         <ArrowLeft size={16} className="shrink-0" aria-hidden="true" />
         <span className="sidebar-label whitespace-nowrap">{list.label}</span>
-      </Link>
+      </Tooltip>
 
       <section
         aria-label="현재 실습 미션"
@@ -51,11 +55,14 @@ export default function StudentMissionSidebar({ mission }) {
         </h2>
       </section>
 
-      <NavLink
+      <Tooltip
+        as={NavLink}
         to={overview.to}
         onClick={saveBeforeMove}
         end
-        title={overview.label}
+        content={overview.label}
+        collapsedOnly
+        placement="right"
         aria-label={overview.label}
         className={({ isActive }) =>
           `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
@@ -63,15 +70,18 @@ export default function StudentMissionSidebar({ mission }) {
       >
         <ClipboardList size={16} className="shrink-0" aria-hidden="true" />
         <span className="sidebar-label whitespace-nowrap">{overview.label}</span>
-      </NavLink>
+      </Tooltip>
 
       <div>
         <p className="sidebar-label mb-2 px-1 text-xs text-muted">실습 단계</p>
-        <NavLink
+        <Tooltip
+          as={NavLink}
           to={dataset.to}
           onClick={saveBeforeMove}
           end
-          title={dataset.label}
+          content={dataset.label}
+          collapsedOnly
+          placement="right"
           aria-label={dataset.label}
           className={({ isActive }) =>
             `sidebar-item flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors ${isActive ? 'bg-soft-blue text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-text'}`
@@ -79,7 +89,7 @@ export default function StudentMissionSidebar({ mission }) {
         >
           <Database size={16} className="shrink-0" aria-hidden="true" />
           <span className="sidebar-label whitespace-nowrap">{dataset.label}</span>
-        </NavLink>
+        </Tooltip>
 
         <ol className="mt-1 flex flex-col gap-1">
           {studentMissionStepDestinations.map((destination, index) => {
@@ -110,28 +120,33 @@ export default function StudentMissionSidebar({ mission }) {
             return (
               <li key={step}>
                 {access && !access.allowed && !view?.readOnly ? (
-                  <button
+                  <Tooltip
+                    as="button"
                     type="button"
                     disabled
-                    title={access.reason}
+                    content={access.reason}
+                    placement="right"
                     aria-label={`${label}: ${access.reason}`}
                     className={`${itemClass} cursor-not-allowed text-disabled`}
                   >
                     {content}
-                  </button>
+                  </Tooltip>
                 ) : (
-                  <NavLink
+                  <Tooltip
+                    as={NavLink}
                     to={page.to}
                     onClick={saveBeforeMove}
                     end
-                    title={label}
+                    content={label}
+                    collapsedOnly
+                    placement="right"
                     aria-label={label}
                     className={({ isActive }) =>
                       `${itemClass} ${isActive ? 'bg-soft-blue font-medium text-primary hover:text-primary' : 'text-muted hover:bg-background hover:text-primary'}`
                     }
                   >
                     {content}
-                  </NavLink>
+                  </Tooltip>
                 )}
               </li>
             );

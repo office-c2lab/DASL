@@ -1,3 +1,4 @@
+import Tooltip from '../../../../components/tooltip/Tooltip';
 import BackupDialog from './BackupDialog';
 import BackupStatus from './BackupStatus';
 import { backupTargets, formatBackupDate, formatBackupDuration } from './backupData';
@@ -38,15 +39,16 @@ export default function BackupDetailDialog({
       onSubmit={action ? (record.status === 'completed' ? onRestore : onRetry) : undefined}
       footerStart={
         isBackup && terminal ? (
-          <button
+          <Tooltip
+            as="button"
             type="button"
             onClick={onDelete}
             disabled={Boolean(deleteReason)}
-            title={deleteReason || undefined}
+            content={deleteReason || undefined}
             className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-error px-4 text-sm font-semibold text-surface hover:bg-error/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             삭제
-          </button>
+          </Tooltip>
         ) : undefined
       }
     >

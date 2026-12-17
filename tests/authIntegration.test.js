@@ -149,6 +149,81 @@ test('authentication hooks integrate API, role validation, store and cache', asy
     );
 
     await t.test(
+      'practice saves and finishes with a stale mission catalog and restores a missing local student',
+      async () => {
+        const load = path => server.ssrLoadModule(`/src/${path}`);
+        const { getMockDomain, replaceMockDomain } = await load('services/mockDataRepository.js');
+        const { useStudentMissionStore } = await load('stores/useStudentMissionStore.js');
+        const { useStudentSubmissionStore } = await load('stores/useStudentSubmissionStore.js');
+        const {
+          saveStudentPracticeCheckpoint,
+          restoreStudentPracticeCheckpoint,
+          finishStudentPracticeRound,
+        } = await load('services/studentPracticeCheckpoint.js');
+        const previousMissions = getMockDomain().professorMissions;
+        useAuthStore.getState().setUser(student, 'practice-recovery-student');
+        const studentId = useAuthStore.getState().profile.userId;
+        const missionId = 'chuncheon-population';
+        const key = JSON.stringify([studentId, missionId]);
+        try {
+          useStudentMissionStore.setState({
+            datasetSelections: { [studentId]: { [missionId]: 'population' } },
+          });
+          for (const professorMissions of [[], [{ id: 'unrelated', title: '다른 미션' }]]) {
+            replaceMockDomain({ ...getMockDomain(), professorMissions });
+            saveStudentPracticeCheckpoint(missionId, 'dataset');
+            assert.equal(getMockDomain().studentPracticeSnapshots[key].studentId, studentId);
+            assert.deepEqual(getMockDomain().professorMissions, professorMissions);
+          }
+          replaceMockDomain({
+            ...getMockDomain(),
+            users: getMockDomain().users.filter(user => user.id !== studentId),
+          });
+          saveStudentPracticeCheckpoint(missionId, 'profiling');
+          assert.equal(
+            getMockDomain().users.find(user => user.username === 'practice-recovery-student').id,
+            studentId
+          );
+          assert.equal(useAuthStore.getState().profile.userId, studentId);
+          useStudentMissionStore.setState({ datasetSelections: {} });
+          restoreStudentPracticeCheckpoint(missionId);
+          assert.equal(
+            useStudentMissionStore.getState().datasetSelections[studentId][missionId],
+            'population'
+          );
+          assert.throws(() => saveStudentPracticeCheckpoint('unknown-mission', 'dataset'), /미션/);
+          useStudentSubmissionStore.setState({
+            submissions: {
+              [key]: [
+                {
+                  id: 'recovery-submission',
+                  submittedAt: '2026-12-17T05:00:00Z',
+                  report: { interpretation: '분석 결과' },
+                },
+              ],
+            },
+          });
+          finishStudentPracticeRound(missionId, 1);
+          const round = getMockDomain().studentPracticeRounds[key];
+          assert.equal(round.currentNumber, 2);
+          assert.equal(round.history.length, 1);
+          assert.equal(round.history[0].mission.id, missionId);
+        } finally {
+          replaceMockDomain({ ...getMockDomain(), professorMissions: previousMissions });
+          useAuthStore.getState().logout();
+        }
+      }
+    );
+
+    await t.test('server sessions without a student account hint request a fresh login', () => {
+      useAuthStore.getState().logout();
+      useAuthStore.getState().setUser(student);
+      assert.equal(useAuthStore.getState().isLoggedIn, false);
+      assert.equal(useAuthStore.getState().isInitialized, true);
+      assert.deepEqual(useAuthStore.getState().profile, {});
+    });
+
+    await t.test(
       'wrong-role login logs out the server session and never grants page access',
       async () => {
         const paths = [];

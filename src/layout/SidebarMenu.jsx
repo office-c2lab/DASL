@@ -1,3 +1,4 @@
+import Tooltip from '../components/tooltip/Tooltip';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
@@ -12,10 +13,13 @@ function subscribeMobile(callback) {
 function MenuLink({ item, child = false, flyout = false, onClick }) {
   const Icon = item.icon;
   return (
-    <NavLink
+    <Tooltip
+      as={NavLink}
       to={item.to}
       end={item.end ?? true}
-      title={item.label}
+      content={item.label}
+      collapsedOnly
+      placement="right"
       aria-label={item.label}
       onClick={onClick}
       className={({ isActive }) =>
@@ -26,7 +30,7 @@ function MenuLink({ item, child = false, flyout = false, onClick }) {
       <span className={flyout ? 'whitespace-nowrap' : 'sidebar-label whitespace-nowrap'}>
         {item.label}
       </span>
-    </NavLink>
+    </Tooltip>
   );
 }
 
@@ -97,18 +101,20 @@ function FlyoutMenu({ item, active }) {
 
   return (
     <>
-      <button
+      <Tooltip
+        as="button"
         ref={triggerRef}
         type="button"
         onClick={togglePopup}
-        title={item.label}
+        content={item.label}
+        placement="right"
         aria-label={item.label}
         aria-expanded={open}
         aria-controls={open ? popupId : undefined}
         className={`sidebar-item flex h-11 w-full cursor-pointer items-center justify-center rounded-full px-3 hover:bg-soft-blue ${active || open ? 'bg-soft-blue text-primary' : 'text-muted'}`}
       >
         <Icon size={20} aria-hidden="true" />
-      </button>
+      </Tooltip>
       {open &&
         createPortal(
           <div
@@ -170,7 +176,6 @@ export default function SidebarMenu({ items, label, collapsed = false }) {
         return (
           <details key={item.label} open className="group">
             <summary
-              title={item.label}
               aria-label={item.label}
               className={`sidebar-item flex h-11 cursor-pointer list-none items-center gap-3 rounded-full px-4 text-sm font-medium hover:bg-background ${active ? 'text-primary' : 'text-muted'} [&::-webkit-details-marker]:hidden`}
             >

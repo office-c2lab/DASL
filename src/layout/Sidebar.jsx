@@ -64,7 +64,6 @@ export default function Sidebar({ collapsed, onToggle }) {
       <footer className="sidebar-footer flex shrink-0 items-center gap-3 border-t border-border px-4 py-3">
         <div
           className="sidebar-profile-avatar flex size-10 shrink-0 items-center justify-center rounded-full bg-soft-blue text-primary"
-          title={`${roleLabel} · ${name}`}
           role="img"
           aria-label={`${roleLabel} · ${name}`}
         >
@@ -72,9 +71,7 @@ export default function Sidebar({ collapsed, onToggle }) {
         </div>
         <div className="sidebar-label min-w-0 flex-1">
           <p className="text-xs leading-5 text-muted">{roleLabel}</p>
-          <p className="truncate text-sm font-medium leading-5 text-text" title={name}>
-            {name}
-          </p>
+          <p className="truncate text-sm font-medium leading-5 text-text">{name}</p>
         </div>
         <AccountMenu key={`${role}-${collapsed}`} />
       </footer>

@@ -1,3 +1,4 @@
+import Tooltip from '../../../../components/tooltip/Tooltip';
 import FixedDashboardCanvas from './FixedDashboardCanvas';
 import { FIXED_DASHBOARD_DESIGN } from './fixedDashboard';
 import { ListFilter, GripVertical, LayoutGrid } from 'lucide-react';
@@ -90,13 +91,14 @@ function FreeformDashboardCanvas({
               enabled: !preview && !readOnly,
               handles: ['se'],
               handleComponent: (axis, ref) => (
-                <span
+                <Tooltip
+                  as="span"
                   ref={ref}
                   className={`react-resizable-handle react-resizable-handle-${axis} inline-flex items-center justify-center text-muted`}
-                  title="드래그하여 위젯 크기 조절"
+                  content="드래그하여 위젯 크기 조절"
                 >
                   <ListFilter size={14} className="-rotate-45 text-disabled" aria-hidden="true" />
-                </span>
+                </Tooltip>
               ),
             }}
             onResizeStart={(_layout, _oldItem, item) => {

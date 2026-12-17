@@ -7,7 +7,8 @@ import { useStudentDashboardStore } from '../stores/useStudentDashboardStore';
 import { useStudentSubmissionStore } from '../stores/useStudentSubmissionStore';
 import { getMockDomain, mutateMockDomain } from './mockDataRepository';
 import { useStudentRoundSelectionStore } from '../stores/useStudentRoundSelectionStore';
-import { managementMissions } from '../pages/professor/missions/missionManagementData';
+import { getStudentPracticeMission } from '../pages/student/missions/shared/studentMissionCatalog';
+import { ensureMockStudentIdentity } from './mockStudentIdentity';
 import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
 import { prepareStudentSubmission } from '../pages/student/missions/submission/missionSubmission';
@@ -31,6 +32,22 @@ const stores = {
 const getWork = () =>
   Object.fromEntries(Object.entries(stores).map(([name, store]) => [name, store.getState()]));
 
+function getPracticeActor() {
+  const auth = useAuthStore.getState();
+  if (!auth.isLoggedIn || auth.role !== 'student')
+    throw new Error('학생 로그인 정보를 확인해 주세요.');
+  const account = auth.profile?.username?.trim();
+  if (!account) throw new Error('학생 계정 정보를 확인할 수 없습니다. 다시 로그인해 주세요.');
+  const studentId = ensureMockStudentIdentity({ role: auth.role, name: auth.name }, account, {
+    studentId: auth.profile.userId,
+  });
+  if (!auth.profile.userId)
+    throw new Error('학생 실습 정보를 다시 연결하려면 새로고침 후 계속해 주세요.');
+  if (studentId !== auth.profile.userId)
+    throw new Error('학생 실습 정보가 변경되었습니다. 다시 로그인해 주세요.');
+  return { role: auth.role, account };
+}
+
 export function finishStudentPracticeRound(missionId, expectedNumber) {
   completeStudentPracticeRound(missionId, expectedNumber);
 }
@@ -40,10 +57,7 @@ export function submitAndFinishStudentPracticeRound(missionId, expectedNumber, o
 }
 
 function completeStudentPracticeRound(missionId, expectedNumber, submissionOptions) {
-  const auth = useAuthStore.getState();
-  if (!auth.isLoggedIn || auth.role !== 'student')
-    throw new Error('학생 로그인 정보를 확인해 주세요.');
-  const actor = { role: auth.role, account: auth.profile?.username ?? '' };
+  const actor = getPracticeActor();
   const work = getWork();
   let studentId;
   let nextNumber;
@@ -89,10 +103,7 @@ function completeStudentPracticeRound(missionId, expectedNumber, submissionOptio
 }
 
 export function saveStudentPracticeCheckpoint(missionId, step) {
-  const auth = useAuthStore.getState();
-  if (!auth.isLoggedIn || auth.role !== 'student')
-    throw new Error('학생 로그인 정보를 확인해 주세요.');
-  const actor = { role: auth.role, account: auth.profile?.username ?? '' };
+  const actor = getPracticeActor();
   const selectedData = getMockDomain();
   const selectedStudent = selectedData.users.find(
     user => user.role === 'student' && user.username === actor.account
@@ -110,10 +121,9 @@ export function saveStudentPracticeCheckpoint(missionId, step) {
     const student = data.users.find(
       user => user.role === 'student' && user.username === actor.account && user.status === 'active'
     );
-    const mission = (data.professorMissions ?? managementMissions).find(
-      item => item.id === missionId
-    );
-    if (!student || !mission) throw new Error('저장할 학생 또는 미션을 찾을 수 없습니다.');
+    const mission = getStudentPracticeMission(data, missionId);
+    if (!student) throw new Error('학생 실습 정보를 확인할 수 없습니다. 다시 로그인해 주세요.');
+    if (!mission) throw new Error('저장할 미션을 찾을 수 없습니다.');
     const key = JSON.stringify([student.id, missionId]);
     const resetId = data.practiceWorkResets?.[key];
     if (resetId && sessionStorage.getItem(`dasl.practiceReset:${key}`) !== resetId)

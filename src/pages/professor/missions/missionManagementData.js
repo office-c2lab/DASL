@@ -76,11 +76,6 @@ export const managementMissions = [
   },
 ];
 
-export function getOwnedManagementMissions(missions, { role, account }) {
-  if (role !== 'professor' || !account) return [];
-  return missions.filter(mission => mission.ownerAccount === account);
-}
-
 export function filterManagementMissions(missions, { scope, query }) {
   const keyword = query.trim().toLocaleLowerCase('ko-KR');
   return missions.filter(

@@ -27,7 +27,6 @@ export default function MissionColumnDistribution({ result, stale, column, onCol
   return (
     <div className="@container flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        
         <CustomDropdown
           floating
           ariaLabel="분포를 분석할 컬럼"
@@ -49,12 +48,7 @@ export default function MissionColumnDistribution({ result, stale, column, onCol
         {getDistributionSummary(distribution).map(item => (
           <div key={item.label} className="min-w-0 rounded-xl bg-background p-4">
             <dt className="text-xs text-muted">{item.label}</dt>
-            <dd
-              title={
-                item.value === null || item.value === undefined ? undefined : String(item.value)
-              }
-              className="mt-2 truncate text-lg font-semibold text-text tabular-nums"
-            >
+            <dd className="mt-2 truncate text-lg font-semibold text-text tabular-nums">
               {summaryValue(item.value)}
               {item.value !== null && item.value !== undefined && item.unit && (
                 <span className="ml-0.5 text-xs font-normal text-muted">{item.unit}</span>
@@ -63,7 +57,7 @@ export default function MissionColumnDistribution({ result, stale, column, onCol
           </div>
         ))}
       </dl>
-     
+
       {distribution.kind === 'empty' ? (
         <div className="flex min-h-48 flex-1 flex-col items-center justify-center gap-3 py-8 text-center text-sm text-muted">
           <ChartNoAxesCombined size={28} className="text-disabled" aria-hidden="true" />

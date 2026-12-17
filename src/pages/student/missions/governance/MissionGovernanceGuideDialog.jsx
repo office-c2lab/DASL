@@ -85,7 +85,7 @@ export default function MissionGovernanceGuideDialog({ onClose }) {
                     <tr key={label}>
                       <th scope="row" className="px-3 py-5 font-medium whitespace-nowrap">
                         <span
-                          className={`inline-block rounded px-2 py-1 ${label === '민감정보' ? 'bg-sensitive-background text-sensitive' : label === '일반정보' ? 'bg-background text-muted' : 'bg-soft-blue text-primary'}`}
+                          className={`inline-block rounded px-2 py-1 ${label === '식별자' ? 'bg-light-blue/20 text-deep-blue' : label === '민감정보' ? 'bg-sensitive-background text-sensitive' : label === '일반정보' ? 'bg-background text-muted' : 'bg-soft-blue text-primary'}`}
                         >
                           {label}
                         </span>

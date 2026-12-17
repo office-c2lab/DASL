@@ -4,6 +4,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useDatasetsStore } from '../stores/useDatasetsStore';
 import { useStudentMissionStore } from '../stores/useStudentMissionStore';
 import { studentMissions } from '../pages/student/missions/shared/studentMissionData';
+import { getStudentPracticeMission } from '../pages/student/missions/shared/studentMissionCatalog';
 import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
 import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
 import { useMissionAssignmentsStore } from '../stores/useMissionAssignmentsStore';
@@ -37,7 +38,7 @@ export default function useStudentMissions() {
         roundNumber: view.archive.number,
         feedback: view.archive.review,
       };
-    const registered = data.professorMissions?.find(item => item.id === example.id);
+    const registered = getStudentPracticeMission(data, example.id);
     const round = getPracticeRoundState(data, studentId, example.id);
     const mission = getRoundMissionDefinition(example, registered, round);
     const livePractice = getMissionPracticeState(

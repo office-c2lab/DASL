@@ -1,3 +1,4 @@
+import Tooltip from '../../../../components/tooltip/Tooltip';
 import MissionStatusBadge from '../../../../components/status/MissionStatusBadge';
 import { missionStatusStyles } from '../../../../components/status/missionStatusStyles';
 import { Link, useNavigate } from 'react-router-dom';
@@ -29,24 +30,26 @@ export default function StudentMissionCard({ mission }) {
     <article className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-surface p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-end gap-2 text-xs">
         {mission.hasSubmissionHistory && (
-          <span
-            title="이전에 완료한 미션"
+          <Tooltip
+            as="span"
+            content="이전에 완료한 미션"
             className="mr-auto inline-flex shrink-0 items-center text-primary"
           >
             <Check size={20} aria-hidden="true" />
             <span className="sr-only">이전에 완료한 미션</span>
-          </span>
+          </Tooltip>
         )}
         {missionStatusStyles[statusId] ? (
           <MissionStatusBadge status={statusId} description={status.description} />
         ) : (
-          <span
-            title={status.description}
+          <Tooltip
+            as="span"
+            content={status.description}
             className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-medium ${status.badgeClassName}`}
           >
             {status.label}
             <span className="sr-only">: {status.description}</span>
-          </span>
+          </Tooltip>
         )}
       </div>
       <h2 className="text-base leading-6 font-semibold text-text">

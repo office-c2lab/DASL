@@ -1,18 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { stripDatasetPurpose } from '../../../services/datasetCatalogMigration.js';
-import { mockDatasets } from '../../../mocks/mockData';
 import { institutionKey } from './datasetInstitutions';
 import { normalizeDatasetSecurity } from './datasetSecurity';
-
-export const exampleDatasetOwners = {
-  population: { ownerRole: 'admin', ownerAccount: 'admin01', scope: 'public' },
-  traffic: { ownerRole: 'admin', ownerAccount: 'admin01', scope: 'public' },
-  patients: { ownerRole: 'professor', ownerAccount: 'professor01', scope: 'professor' },
-  waste: { ownerRole: 'professor', ownerAccount: 'professor02', scope: 'professor' },
-  consumption: { ownerRole: 'professor', ownerAccount: 'professor03', scope: 'professor' },
-};
-
-export const initialDatasets = mockDatasets;
 
 export function filterDatasets(datasets, { status = '', query = '' }) {
   const keyword = query.trim().toLocaleLowerCase('ko-KR');

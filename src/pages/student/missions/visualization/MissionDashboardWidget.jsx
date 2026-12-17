@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useLayoutEffect, useRef } from 'react';
+import { chartTooltipProps } from '../../../../components/tooltip/tooltipStyles';
 import { dashboardTextClassName, dashboardTextContent } from './missionDashboardText';
 import { formatAnalysisValue, getAnalysisResultTable } from '../analysis/missionAnalysisResultData';
 import {
@@ -109,16 +110,7 @@ export default function MissionDashboardWidget({ widget: savedWidget, run, onAut
   const color = `var(--color-${widget.color})`;
   const yLabel = table.columns[Number(widget.yColumn)];
   const horizontal = widget.type === 'horizontal';
-  const tooltip = (
-    <Tooltip
-      formatter={formatAnalysisValue}
-      contentStyle={{
-        background: 'var(--color-surface)',
-        border: '1px solid var(--color-border)',
-        borderRadius: 8,
-      }}
-    />
-  );
+  const tooltip = <Tooltip {...chartTooltipProps} formatter={formatAnalysisValue} />;
   const legend = widget.legend ? <Legend wrapperStyle={{ fontSize: 12 }} /> : null;
   const axes = (
     <>

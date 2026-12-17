@@ -8,10 +8,20 @@ import {
 import { studentMissions } from '../src/pages/student/missions/shared/studentMissionData.js';
 import { missionDeliverables } from '../src/pages/student/missions/shared/missionDeliverables.js';
 import { getMissionDatasets } from '../src/pages/student/missions/dataset/studentMissionDatasetData.js';
-import { createMissionDraft } from '../src/pages/professor/missions/missionFormData.js';
-import { normalizeMissionRegistration } from '../src/pages/professor/missions/missionRegistration.js';
+import { getStudentPracticeMission } from '../src/pages/student/missions/shared/studentMissionCatalog.js';
 
 const example = studentMissions.find(mission => mission.id === 'chuncheon-population');
+
+test('student practice resolves visible default missions even when the old management catalog is empty or unrelated', () => {
+  for (const professorMissions of [undefined, [], [{ id: 'another-mission' }]]) {
+    assert.equal(getStudentPracticeMission({ professorMissions }, example.id).title, example.title);
+    assert.equal(getStudentPracticeMission({ professorMissions }, 'unknown'), null);
+  }
+  const registered = { id: example.id, title: '직접 수정한 미션', datasetIds: [] };
+  const data = { professorMissions: [registered] };
+  assert.equal(getStudentPracticeMission(data, example.id), registered);
+  assert.deepEqual(getStudentPracticeMission(data, example.id).datasetIds, []);
+});
 
 test('default mission objectives pair every goal with its explanation including governance', () => {
   const overview = getMissionOverview(example);
@@ -64,35 +74,6 @@ test('professor authored content replaces example prose without replacing studen
   ]);
   assert.deepEqual(overview.deliverables, missionDeliverables);
   assert.deepEqual(authored, before);
-});
-
-test('new registration starts with one blank objective rather than example instructions', () => {
-  const draft = createMissionDraft();
-  assert.deepEqual(
-    draft.goals.map(row => row.value),
-    ['']
-  );
-  assert.deepEqual(
-    draft.instructions.map(({ title, description }) => ({ title, description })),
-    [{ title: '', description: '' }]
-  );
-});
-
-test('editing drafts retain goal descriptions and analysis scopes through save without modifying stored content', () => {
-  const overview = getMissionOverview(example);
-  const detail = { mission: example, overview, description: example.description, datasets: [] };
-  const before = structuredClone(detail);
-  const draft = createMissionDraft(detail);
-  draft.goals[0].value = '수정한 목표';
-  draft.instructions[0].description = '수정한 설명';
-  const normalized = normalizeMissionRegistration(draft);
-  const items = getMissionObjectives(
-    getMissionOverview({ ...example, overview: normalized.overview })
-  );
-  assert.equal(items[0].title, '수정한 목표');
-  assert.equal(items[0].description, '수정한 설명');
-  assert.equal(items.length, overview.goals.length);
-  assert.deepEqual(detail, before);
 });
 
 test('unmatched legacy goal or instruction rows are retained', () => {

@@ -1,3 +1,4 @@
+import Tooltip from '../components/tooltip/Tooltip';
 import PanelCloseButton from '../components/panels/PanelCloseButton';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLocation, useMatch } from 'react-router-dom';
@@ -136,12 +137,14 @@ function ToolsWorkspace({ missionId, stage, children }) {
             },
             { key: 'ai', label: 'AI 학습 도우미', icon: Sparkles },
           ].map(({ key, label, icon: ToolIcon, disabled, reason }) => (
-            <button
+            <Tooltip
+              as="button"
               key={key}
               id={`${id}-${key}-trigger`}
               type="button"
               aria-label={label}
-              title={reason || label}
+              content={reason || label}
+              placement="left"
               aria-expanded={active === key}
               aria-controls={id}
               disabled={disabled}
@@ -149,7 +152,7 @@ function ToolsWorkspace({ missionId, stage, children }) {
               className={`flex size-11 cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled ${active === key ? 'bg-soft-blue text-primary' : 'text-muted hover:bg-background hover:text-primary'}`}
             >
               <ToolIcon size={24} aria-hidden="true" />
-            </button>
+            </Tooltip>
           ))}
         </nav>
         <dialog

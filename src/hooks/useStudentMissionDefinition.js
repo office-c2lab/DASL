@@ -1,6 +1,7 @@
 import { useAuthStore } from '../stores/useAuthStore';
 import { useMissionAssignmentsStore } from '../stores/useMissionAssignmentsStore';
 import { studentMissions } from '../pages/student/missions/shared/studentMissionData';
+import { getStudentPracticeMission } from '../pages/student/missions/shared/studentMissionCatalog';
 import {
   getPracticeRoundState,
   getRoundMissionDefinition,
@@ -33,7 +34,7 @@ export default function useStudentMissionDefinition(missionId) {
 
   return getRoundMissionDefinition(
     studentMissions.find(item => item.id === missionId),
-    data.professorMissions?.find(item => item.id === missionId),
+    getStudentPracticeMission(data, missionId),
     getPracticeRoundState(data, studentId, missionId)
   );
 }

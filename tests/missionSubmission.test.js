@@ -140,7 +140,9 @@ test('report assistance references saved analyses without inventing numeric conc
   };
   assert.equal(getMissionAssistantQuestions(context).length, 3);
   assert.match(buildMissionAssistantAnswer(context, '대시보드 결과 설명'), /1행 · 2열/);
-  assert.match(buildMissionAssistantAnswer(context, '작성한 보고서 검토'), /목업 검토/);
+  const review = buildMissionAssistantAnswer(context, '작성한 보고서 검토');
+  assert.match(review, /분석 결과와 해석이 구분/);
+  assert.doesNotMatch(review, /목업/);
   assert.match(buildMissionAssistantAnswer({ ...context, datasets: [] }, '보고서'), /저장/);
   assert.deepEqual(context.report, report);
 });

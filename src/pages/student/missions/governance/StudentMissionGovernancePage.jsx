@@ -165,10 +165,7 @@ function DatasetGovernance({ dataset, studentId, mission }) {
                           <th scope="row" className="break-words py-2 pr-3 font-medium text-text">
                             {column}
                           </th>
-                          <td
-                            title={types[column]?.typeLabel}
-                            className="break-keep py-2 pr-3 text-xs text-muted"
-                          >
+                          <td className="break-keep py-2 pr-3 text-xs text-muted">
                             {types[column]?.type}
                           </td>
                           <td className="py-2">

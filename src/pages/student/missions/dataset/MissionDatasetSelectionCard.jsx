@@ -1,4 +1,3 @@
-import Tooltip from '../../../../components/tooltip/Tooltip';
 import SelectionCheckbox from '../../../../components/forms/SelectionCheckbox';
 
 export default function MissionDatasetSelectionCard({
@@ -19,13 +18,32 @@ export default function MissionDatasetSelectionCard({
 }) {
   return (
     <article
-      className={`relative grid ${showSelection ? 'grid-cols-[1.25rem_minmax(0,1fr)]' : 'grid-cols-1'} gap-x-3 gap-y-3 rounded-xl border bg-surface p-4 transition-colors duration-150 motion-reduce:transition-none sm:p-5 ${selected ? 'border-primary' : 'border-border'} ${selectable ? 'hover:bg-background' : ''}`}
+      className={`
+        relative grid min-h-[130px] items-center
+        ${
+          showSelection
+            ? 'grid-cols-[1.25rem_minmax(0,1fr)] sm:grid-cols-[1.25rem_minmax(0,1fr)_auto]'
+            : 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto]'
+        }
+        gap-x-3 gap-y-3
+        rounded-xl border bg-surface p-4 sm:p-5
+        transition-colors duration-150
+        motion-reduce:transition-none
+        ${selected ? 'border-primary' : 'border-border'}
+        ${selectable ? 'hover:bg-background' : ''}
+      `}
     >
       {showSelection && selectable && (
-        <label htmlFor={id} className="absolute inset-0 z-10 cursor-pointer rounded-xl">
-          <span className="sr-only">{dataset.name} 선택</span>
+        <label
+          htmlFor={id}
+          className="absolute inset-0 z-10 cursor-pointer rounded-xl"
+        >
+          <span className="sr-only">
+            {dataset.name} 선택
+          </span>
         </label>
       )}
+
       {showSelection && (
         <SelectionCheckbox
           type={type}
@@ -33,33 +51,30 @@ export default function MissionDatasetSelectionCard({
           name={name}
           value={dataset.id}
           aria-labelledby={`${id}-title`}
-          aria-describedby={`${id}-description${status ? ` ${id}-status` : ''}`}
+          aria-describedby={`${id}-description`}
           checked={selected}
           disabled={!selectable}
           onChange={event => onSelect(event.target.checked)}
           className="z-20 col-start-1 row-start-1"
         />
       )}
-      <div className={`${showSelection ? 'col-start-2' : 'col-start-1'} row-start-1 min-w-0`}>
-        <span className="flex items-start justify-between gap-3">
-          <span
-            id={`${id}-title`}
-            className={`min-w-0 text-sm leading-5 font-semibold break-words ${unavailable ? 'text-disabled' : 'text-text'}`}
-          >
-            {dataset.name}
-          </span>
-          {status && (
-            <Tooltip
-              as="span"
-              id={`${id}-status`}
-              aria-label={statusLabel}
-              content={statusReason || undefined}
-              className={`shrink-0 text-xs leading-5 font-semibold tabular-nums ${statusClassName}`}
-            >
-              {status}
-            </Tooltip>
-          )}
+
+      <div
+        className={`
+          ${showSelection ? 'col-start-2' : 'col-start-1'}
+          row-start-1 min-w-0
+        `}
+      >
+        <span
+          id={`${id}-title`}
+          className={`
+            block text-m leading-5 font-semibold break-words
+            ${unavailable ? 'text-disabled' : 'text-text'}
+          `}
+        >
+          {dataset.name}
         </span>
+
         <span
           id={`${id}-description`}
           className="mt-1 block text-sm leading-5 break-keep text-muted"
@@ -67,12 +82,15 @@ export default function MissionDatasetSelectionCard({
           {dataset.description}
         </span>
       </div>
+
       <div
-        className={`${showSelection ? 'col-start-2' : 'col-start-1'} flex flex-wrap items-center justify-between gap-x-4 gap-y-2`}
+        className={`
+          ${showSelection ? 'col-start-2' : 'col-start-1'}
+          ${showSelection ? 'sm:col-start-3' : 'sm:col-start-2'}
+          flex items-center justify-end
+          sm:row-start-1 sm:pl-3
+        `}
       >
-        <p className="text-xs leading-5 whitespace-nowrap text-muted tabular-nums">
-          {dataset.rowCount.toLocaleString('ko-KR')}행 · {dataset.columnCount}열
-        </p>
         <button
           type="button"
           onClick={onPreview}

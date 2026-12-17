@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { useRestoreSystemStore } from './useRestoreSystemStore';
 import { ensureMockStudentIdentity } from '../services/mockStudentIdentity';
+import { ensureMockProfessorIdentity } from '../services/mockProfessorIdentity';
 
 export const roleLabels = { student: '학생', professor: '교수자', admin: '관리자' };
 const accountKey = 'dasl.authAccount';
@@ -33,17 +34,21 @@ export const useAuthStore = create((set, get) => ({
   profile: {},
   sessionRestoreId: null,
   expiredByRestoreId: null,
+  sessionError: null,
   setUser: (user, loginId) => {
     if (!user || !Object.hasOwn(roleLabels, user.role) || typeof user.name !== 'string')
       throw new Error('서버의 계정 정보를 확인할 수 없습니다.');
     const account = loginId?.trim() || read(accountKey) || '';
-    // /auth/me currently returns only name and role, so an unknown student account
-    // must log in again before local practice can be associated with that account.
-    if (user.role === 'student' && !account) {
+    // /auth/me returns only name and role. A missing account hint requires login
+    // before local practice or professor management can be linked to the account.
+    if (['student', 'professor'].includes(user.role) && !account) {
       get().logout();
       return;
     }
-    const studentId = ensureMockStudentIdentity(user, account);
+    const userId =
+      user.role === 'student'
+        ? ensureMockStudentIdentity(user, account)
+        : ensureMockProfessorIdentity(user, account);
     const restoreId =
       loginId !== undefined ? useRestoreSystemStore.getState().lastSuccessId : read(restoreKey);
     save(accountKey, account);
@@ -54,9 +59,10 @@ export const useAuthStore = create((set, get) => ({
       sessionVersion: get().sessionVersion + 1,
       role: user.role,
       name: user.name,
-      profile: { username: account, ...(studentId ? { userId: studentId } : {}) },
+      profile: { username: account, ...(userId ? { userId } : {}) },
       sessionRestoreId: restoreId,
       expiredByRestoreId: null,
+      sessionError: null,
     });
   },
   logout: () => {
@@ -70,8 +76,17 @@ export const useAuthStore = create((set, get) => ({
       profile: {},
       sessionRestoreId: null,
       expiredByRestoreId: null,
+      sessionError: null,
     });
   },
+  restoreUser: user => {
+    try {
+      get().setUser(user);
+    } catch (error) {
+      set({ isLoggedIn: false, sessionError: error });
+    }
+  },
+  clearSessionError: () => set({ sessionError: null }),
   expireForRestore: id => {
     get().logout();
     set({ expiredByRestoreId: id });

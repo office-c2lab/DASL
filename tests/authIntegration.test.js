@@ -49,6 +49,7 @@ test('authentication hooks integrate API, role validation, store and cache', asy
       'all login pages send only credentials and adopt the verified server user',
       async () => {
         for (const role of ['student', 'professor', 'admin']) {
+          const loginId = `${role}-098`;
           const calls = [];
           const user = { name: '서버 사용자', role };
           client.setQueryData(['private', 'old-account'], ['private-data']);
@@ -57,11 +58,11 @@ test('authentication hooks integrate API, role validation, store and cache', asy
             return response(config, user);
           };
           const result = await mutation(hooks.useLogin).mutateAsync({
-            loginId: ' 098 ',
+            loginId: ` ${loginId} `,
             password: '098',
             role,
           });
-          assert.deepEqual(JSON.parse(calls[0].data), { login_id: '098', password: '098' });
+          assert.deepEqual(JSON.parse(calls[0].data), { login_id: loginId, password: '098' });
           assert.deepEqual(
             calls.map(call => call.url),
             ['/auth/login', '/auth/me']
@@ -69,7 +70,7 @@ test('authentication hooks integrate API, role validation, store and cache', asy
           assert.equal(result.role, role);
           assert.equal(useAuthStore.getState().role, role);
           assert.equal(useAuthStore.getState().name, user.name);
-          assert.equal(useAuthStore.getState().profile.username, '098');
+          assert.equal(useAuthStore.getState().profile.username, loginId);
           assert.equal(client.getQueryData(['private', 'old-account']), undefined);
           assert.equal(client.getQueryData(hooks.authQueryKeys.currentUser).role, role);
         }
@@ -215,13 +216,127 @@ test('authentication hooks integrate API, role validation, store and cache', asy
       }
     );
 
-    await t.test('server sessions without a student account hint request a fresh login', () => {
-      useAuthStore.getState().logout();
-      useAuthStore.getState().setUser(student);
-      assert.equal(useAuthStore.getState().isLoggedIn, false);
-      assert.equal(useAuthStore.getState().isInitialized, true);
-      assert.deepEqual(useAuthStore.getState().profile, {});
-    });
+    await t.test(
+      'API professors can manage sample students and persist isolated result feedback',
+      async () => {
+        const load = path => server.ssrLoadModule(`/src/${path}`);
+        const { getMockDomain } = await load('services/mockDataRepository.js');
+        const { canManageUser } = await load('pages/admin/users/userAccess.js');
+        const {
+          getProfessorSubmissionRows,
+          getProfessorSubmissionMissions,
+          getProfessorSubmissionDetail,
+        } = await load('pages/professor/students/progress/practiceSubmissions.js');
+        const { useUsersStore } = await load('stores/useUsersStore.js');
+        const { useMissionAssignmentsStore } = await load('stores/useMissionAssignmentsStore.js');
+        const actor = { role: 'professor', account: 'api-professor-preview' };
+        const professor = { role: 'professor', name: '연동 교수자' };
+        const paths = [];
+        api.defaults.adapter = async config => {
+          paths.push(config.url);
+          return response(config, professor);
+        };
+        await mutation(hooks.useLogin).mutateAsync({
+          loginId: actor.account,
+          password: '098',
+          role: actor.role,
+        });
+        assert.deepEqual(paths, ['/auth/login', '/auth/me']);
+        const professorId = useAuthStore.getState().profile.userId;
+        let data = getMockDomain();
+        const students = data.users.filter(user => canManageUser(data, actor, user));
+        assert.equal(students.length, 7);
+        const rows = getProfessorSubmissionRows(data, actor);
+        assert.equal(getProfessorSubmissionMissions(data, actor, rows).length, 7);
+        assert.ok(rows.length > 0);
+        assert.ok(rows.some(row => row.feedback));
+        const pending = rows.find(row => !row.feedback);
+        assert.ok(pending);
+        const detail = getProfessorSubmissionDetail(
+          data,
+          actor,
+          pending.student.id,
+          pending.mission.id,
+          { roundNumber: pending.roundNumber }
+        );
+        assert.ok(detail.submission?.artifacts);
+        assert.equal(detail.submission.artifacts.professorName, professor.name);
+        useMissionAssignmentsStore
+          .getState()
+          .saveFeedbackDraft(
+            pending.student.id,
+            pending.mission.id,
+            '작성 중 의견',
+            pending.submittedAt
+          );
+        useMissionAssignmentsStore
+          .getState()
+          .saveFeedback(
+            pending.student.id,
+            pending.mission.id,
+            '분석 기준을 확인했습니다.',
+            pending.submittedAt
+          );
+        useUsersStore.getState().updateUserStatus(students[0].id, 'inactive');
+        assert.equal(
+          getMockDomain().users.find(user => user.id === students[0].id).status,
+          'inactive'
+        );
+        useUsersStore.getState().updateUserStatus(students[0].id, 'active');
+        const added = {
+          id: 'professor-added-sample-student',
+          username: 'added-sample-student',
+          name: '추가 학생',
+          role: 'student',
+          status: 'active',
+          createdAt: '2026-12-17T00:00:00Z',
+        };
+        await useUsersStore.getState().addUser(added, 'sample-password');
+        data = getMockDomain();
+        assert.equal(data.users.find(user => user.id === added.id).createdByUserId, professorId);
+        const missionCount = data.professorMissions.length;
+        useAuthStore.getState().logout();
+        useAuthStore.getState().setUser(professor, actor.account);
+        assert.equal(useAuthStore.getState().profile.userId, professorId);
+        assert.equal(getMockDomain().professorMissions.length, missionCount);
+        assert.equal(
+          getProfessorSubmissionRows(getMockDomain(), actor).find(row => row.id === pending.id)
+            .feedback,
+          '분석 기준을 확인했습니다.'
+        );
+        const otherActor = { role: 'professor', account: 'other-api-professor-preview' };
+        useAuthStore
+          .getState()
+          .setUser({ role: 'professor', name: '다른 교수자' }, otherActor.account);
+        data = getMockDomain();
+        assert.equal(
+          getProfessorSubmissionDetail(data, otherActor, pending.student.id, pending.mission.id),
+          null
+        );
+        assert.equal(
+          canManageUser(
+            data,
+            otherActor,
+            data.users.find(user => user.id === added.id)
+          ),
+          false
+        );
+        useAuthStore.getState().logout();
+      }
+    );
+
+    await t.test(
+      'server sessions without a student or professor account hint request a fresh login',
+      () => {
+        for (const role of ['student', 'professor']) {
+          useAuthStore.getState().logout();
+          useAuthStore.getState().setUser({ ...student, role });
+          assert.equal(useAuthStore.getState().isLoggedIn, false);
+          assert.equal(useAuthStore.getState().isInitialized, true);
+          assert.deepEqual(useAuthStore.getState().profile, {});
+        }
+      }
+    );
 
     await t.test(
       'wrong-role login logs out the server session and never grants page access',

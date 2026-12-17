@@ -1,15 +1,15 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
-import { useDatasetsStore } from '../../../stores/useDatasetsStore';
+import { useCreateDataset } from '../../../hooks/useDatasets';
 import DatasetForm from './DatasetForm';
 import { getDatasetListPath } from '../../../routes/datasetNavigation';
 
 export default function DatasetRegistrationPage() {
   const location = useLocation();
-  const { actor, listPath, isProfessor } = useDatasetAccess();
+  const { actor, listPath } = useDatasetAccess();
   const navigate = useNavigate();
-  const addDataset = useDatasetsStore(state => state.addDataset);
+  const { mutateAsync: addDataset } = useCreateDataset();
   const listState = { datasetListState: location.state?.datasetListState };
 
   return (
@@ -27,11 +27,10 @@ export default function DatasetRegistrationPage() {
           <h1 id="dataset-registration-title" className="pt-1 text-xl font-semibold text-text">
             데이터셋 등록
           </h1>
-         
         </div>
-       
       </header>
       <DatasetForm
+        remote
         onSave={addDataset}
         onClose={() => navigate(listPath, { state: listState })}
         onSuccess={() =>

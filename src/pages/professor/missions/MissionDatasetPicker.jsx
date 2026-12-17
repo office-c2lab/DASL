@@ -32,7 +32,7 @@ export default function MissionDatasetPicker({
           label={`${label} 검색`}
           value={query}
           onChange={setQuery}
-          placeholder="데이터셋 이름, 출처 검색"
+          placeholder="데이터셋 이름 검색"
           disabled={disabled}
           compact
         />

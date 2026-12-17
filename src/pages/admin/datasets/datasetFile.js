@@ -5,7 +5,7 @@ export { normalizeDatasetTable } from '../../../services/profiling/table.js';
 import { storeDatasetFile } from '../../../services/mockBackupDatabase.js';
 
 const PREVIEW_ROWS = 50;
-const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
 export function profileTable(table) {
   const normalized = normalizeDatasetTable(table);
@@ -41,7 +41,7 @@ export async function parseDatasetFile(file) {
   const extension = file.name.split('.').pop().toLowerCase();
   if (!['csv', 'xlsx', 'xls'].includes(extension))
     throw new Error('CSV, XLSX 또는 XLS 파일을 선택해 주세요.');
-  if (file.size > MAX_FILE_SIZE) throw new Error('20MB 이하의 파일을 선택해 주세요.');
+  if (file.size > MAX_FILE_SIZE) throw new Error('100MB 이하의 파일을 선택해 주세요.');
   let table;
   if (extension === 'csv') {
     const { default: Papa } = await import('papaparse');

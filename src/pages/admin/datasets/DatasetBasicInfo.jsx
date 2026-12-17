@@ -21,7 +21,7 @@ function InfoRows({ rows }) {
   );
 }
 
-export default function DatasetBasicInfo({ dataset, current }) {
+export default function DatasetBasicInfo({ dataset, current, allowDownload = true }) {
   const [downloading, setDownloading] = useState(false);
   async function download() {
     if (downloading || !current?.fileAssetId) return;
@@ -71,28 +71,30 @@ export default function DatasetBasicInfo({ dataset, current }) {
               <span>{formatFileSize(dataset.fileSize ?? current?.fileSize)}</span>
             </p>
           </div>
-          <button
-            type="button"
-            onClick={download}
-            disabled={downloading || !current?.fileAssetId}
-            aria-label={
-              downloading
-                ? '파일 다운로드 준비 중'
-                : `${current?.fileName || '데이터 파일'} 다운로드`
-            }
-            title="원본 파일 다운로드"
-            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {downloading ? (
-              <LoaderCircle
-                size={18}
-                className="animate-spin motion-reduce:animate-none"
-                aria-hidden="true"
-              />
-            ) : (
-              <Download size={18} aria-hidden="true" />
-            )}
-          </button>
+          {allowDownload && (
+            <button
+              type="button"
+              onClick={download}
+              disabled={downloading || !current?.fileAssetId}
+              aria-label={
+                downloading
+                  ? '파일 다운로드 준비 중'
+                  : `${current?.fileName || '데이터 파일'} 다운로드`
+              }
+              title="원본 파일 다운로드"
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {downloading ? (
+                <LoaderCircle
+                  size={18}
+                  className="animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Download size={18} aria-hidden="true" />
+              )}
+            </button>
+          )}
         </div>
       </DatasetFormSection>
     </div>

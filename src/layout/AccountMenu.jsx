@@ -3,10 +3,13 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LogOut, MoreHorizontal, UserRound } from 'lucide-react';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useLogout } from '../hooks/useAuthApi';
+import { getApiErrorMessage } from '../api/getApiErrorMessage';
+import { toast } from 'sonner';
 
 export default function AccountMenu() {
   const role = useAuthStore(state => state.role);
-  const logout = useAuthStore(state => state.logout);
+  const { mutateAsync: logout, isPending: loggingOut } = useLogout();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [popup, setPopup] = useState(null);
@@ -116,14 +119,21 @@ export default function AccountMenu() {
               type="button"
               role="menuitem"
               className={itemClass}
-              onClick={() => {
+              disabled={loggingOut}
+              onClick={async () => {
                 setPopup(null);
-                logout();
-                navigate(`/${role}/login`, { replace: true });
+                try {
+                  await logout();
+                  navigate(`/${role}/login`, { replace: true });
+                } catch (error) {
+                  toast.error(
+                    getApiErrorMessage(error, '로그아웃하지 못했습니다. 다시 시도해 주세요.')
+                  );
+                }
               }}
             >
               <LogOut size={18} aria-hidden="true" />
-              로그아웃
+              {loggingOut ? '로그아웃 중' : '로그아웃'}
             </button>
           </div>,
           document.body

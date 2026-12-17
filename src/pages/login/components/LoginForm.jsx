@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
-import { useAuthStore } from '../../../stores/useAuthStore';
+import { toast } from 'sonner';
+import { useLogin } from '../../../hooks/useAuthApi';
 import { getRoleHomePath } from '../../../routes/navigation';
 
 function readSavedId(key) {
@@ -16,14 +17,12 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
   const accountLabel = role === 'student' ? '학번' : '아이디';
   const savedIdKey = `dasl.savedLoginId.${role}`;
   const navigate = useNavigate();
-  const login = useAuthStore(state => state.login);
+  const { mutateAsync: login, isPending: submitting } = useLogin();
   const [savedId] = useState(() => readSavedId(savedIdKey));
   const [username, setUsername] = useState(savedId);
   const [rememberId, setRememberId] = useState(Boolean(savedId));
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
   function changeRememberId(checked) {
     setRememberId(checked);
@@ -31,7 +30,7 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
       try {
         localStorage.removeItem(savedIdKey);
       } catch {
-        setMessage(`브라우저에서 ${accountLabel} 저장 설정을 변경할 수 없습니다.`);
+        toast.error(`브라우저에서 ${accountLabel} 저장 설정을 변경할 수 없습니다.`);
       }
     }
   }
@@ -39,21 +38,17 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (submitting) return;
-    setSubmitting(true);
     try {
       if (rememberId) localStorage.setItem(savedIdKey, username.trim());
       else localStorage.removeItem(savedIdKey);
     } catch {
-      // Optional ID storage must not block the temporary login flow.
+      // Optional ID storage must not block login.
     }
     try {
-      if (!username.trim() || !password) await login(role);
-      else await login(role, username, password);
-      navigate(getRoleHomePath(role), { replace: true });
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setSubmitting(false);
+      const user = await login({ loginId: username, password, role });
+      navigate(getRoleHomePath(user.role), { replace: true });
+    } catch {
+      toast.error('로그인에 실패했습니다.');
     }
   }
 
@@ -77,6 +72,9 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
               id="username"
               name="username"
               autoComplete="username"
+              required
+              maxLength={128}
+              disabled={submitting}
               placeholder={role === 'student' ? '학번을 입력해 주세요.' : '아이디를 입력해 주세요.'}
               value={username}
               onChange={event => setUsername(event.target.value)}
@@ -93,6 +91,10 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
                 name="password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
+                required
+                minLength={3}
+                maxLength={20}
+                disabled={submitting}
                 placeholder="비밀번호를 입력해 주세요."
                 value={password}
                 onChange={event => setPassword(event.target.value)}
@@ -131,14 +133,6 @@ export default function LoginForm({ role = 'student', roleLabel = '학생' }) {
           >
             {submitting ? '로그인 중' : '로그인'}
           </button>
-          {message && (
-            <p
-              role="status"
-              className="rounded-lg bg-soft-blue p-3 text-base leading-6 text-deep-blue"
-            >
-              {message}
-            </p>
-          )}
         </form>
         <p className="mt-7 border-t border-border pt-6 text-center text-sm leading-5 text-muted">
           계정 발급 및 비밀번호 관련 문의는 관리자에게 연락해 주세요.

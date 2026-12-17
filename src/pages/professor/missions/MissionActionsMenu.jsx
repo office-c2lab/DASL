@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
-import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
+import { useDeleteMission, useToggleMissionStatus } from '../../../hooks/useMissions';
+import { getApiErrorMessage } from '../../../api/getApiErrorMessage';
 import {
   getProfessorMissionPath,
   getProfessorMissionProgressPath,
@@ -20,8 +21,9 @@ import {
 
 export default function MissionActionsMenu({ mission, listState, onOpen, navigationOnly = false }) {
   const navigate = useNavigate();
-  const deleteMission = useProfessorMissionsStore(state => state.deleteMission);
-  const setVisibility = useProfessorMissionsStore(state => state.setVisibility);
+  const { mutateAsync: deleteMission, isPending: deletePending } = useDeleteMission();
+  const { mutateAsync: toggleStatus, isPending: statusPending } = useToggleMissionStatus();
+  const deletingRef = useRef(false);
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const triggerRef = useRef(null);
@@ -170,17 +172,17 @@ export default function MissionActionsMenu({ mission, listState, onOpen, navigat
                   type="button"
                   role="menuitem"
                   className={itemClass}
-                  onClick={() => {
+                  disabled={statusPending}
+                  onClick={async () => {
                     try {
-                      const isPublic = mission.visibility !== 'public';
-                      setVisibility(mission.id, isPublic);
+                      const result = await toggleStatus(mission.id);
                       setOpen(false);
                       triggerRef.current?.focus();
                       toast.success(
-                        isPublic ? '미션을 공개했습니다.' : '미션을 비공개로 변경했습니다.'
+                        result.is_active ? '미션을 공개했습니다.' : '미션을 비공개로 변경했습니다.'
                       );
                     } catch (error) {
-                      toast.error(error.message || '공개 상태를 변경할 수 없습니다.');
+                      toast.error(getApiErrorMessage(error, '공개 상태를 변경할 수 없습니다.'));
                     }
                   }}
                 >
@@ -214,14 +216,21 @@ export default function MissionActionsMenu({ mission, listState, onOpen, navigat
         <DeleteConfirmDialog
           name={mission.title}
           entityLabel="미션"
-          onCancel={() => setDeleting(false)}
-          onConfirm={() => {
+          pending={deletePending}
+          onCancel={() => {
+            if (!deletingRef.current) setDeleting(false);
+          }}
+          onConfirm={async () => {
+            if (deletingRef.current) return;
+            deletingRef.current = true;
             try {
-              deleteMission(mission.id);
+              await deleteMission(mission.id);
               toast.success('미션이 삭제되었습니다.');
               navigate(professorMissionListPath, { replace: true, state: listState });
             } catch (error) {
-              toast.error(error.message || '미션을 삭제할 수 없습니다.');
+              toast.error(getApiErrorMessage(error, '미션을 삭제할 수 없습니다.'));
+            } finally {
+              deletingRef.current = false;
             }
           }}
         />

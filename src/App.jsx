@@ -3,14 +3,17 @@ import { router } from './routes/router';
 import ToastNotifications from './layout/ToastNotifications';
 import RestoreSystemGate from './layout/RestoreSystemGate';
 import MockDataBootstrap from './layout/MockDataBootstrap';
+import AuthSessionGate from './layout/AuthSessionGate';
 
 export default function App() {
   return (
     <>
       <MockDataBootstrap>
-        <RestoreSystemGate>
-          <RouterProvider router={router} />
-        </RestoreSystemGate>
+        <AuthSessionGate>
+          <RestoreSystemGate>
+            <RouterProvider router={router} />
+          </RestoreSystemGate>
+        </AuthSessionGate>
       </MockDataBootstrap>
       <ToastNotifications />
     </>

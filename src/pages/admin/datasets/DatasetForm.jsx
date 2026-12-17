@@ -9,6 +9,7 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { getDatasetScope, makeVersion } from './datasetData';
 import DatasetFileUpload from './components/DatasetFileUpload';
 import { normalizeDatasetSecurity } from './datasetSecurity';
+import { getApiErrorMessage } from '../../../api/getApiErrorMessage';
 
 const inputClass =
   'h-12 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-2 focus:outline-primary';
@@ -22,6 +23,8 @@ export default function DatasetForm({
   onSuccess = onClose,
   embedded = false,
   onBusyChange,
+  remote = false,
+  submitLabel,
 }) {
   const formId = useId();
   const role = useAuthStore(state => state.role);
@@ -31,7 +34,9 @@ export default function DatasetForm({
   const [fileReading, setFileReading] = useState(false);
   const submittingRef = useRef(false);
   const isBusy = busy || fileReading;
-  const currentVersion = dataset?.versions.find(version => version.id === dataset.currentVersionId);
+  const currentVersion = remote
+    ? { fileName: dataset?.file_name }
+    : dataset?.versions.find(version => version.id === dataset.currentVersionId);
 
   useEffect(() => {
     onBusyChange?.(isBusy);
@@ -54,13 +59,25 @@ export default function DatasetForm({
       form.elements.namedItem('source')?.focus();
       return;
     }
-    if (!dataset && !fileData) {
+    if ((!dataset || remote) && !fileData) {
       toast.error('데이터 파일을 선택하고 검증을 완료해 주세요.');
       return;
     }
     submittingRef.current = true;
     setBusy(true);
     try {
+      if (remote) {
+        const result = await onSave({
+          id: dataset?.id,
+          name,
+          source,
+          description: String(values.get('description')).trim(),
+          file: fileData.file,
+        });
+        toast.success(dataset ? '데이터셋 정보가 저장되었습니다.' : '데이터셋이 등록되었습니다.');
+        onSuccess(result);
+        return;
+      }
       const securityValues = normalizeDatasetSecurity(dataset);
       const now = new Date().toISOString();
       let version;
@@ -94,7 +111,7 @@ export default function DatasetForm({
       toast.success(dataset ? '데이터셋 정보가 저장되었습니다.' : '데이터셋이 등록되었습니다.');
       onSuccess(result ?? saved);
     } catch (error) {
-      toast.error(error.message || '데이터셋을 저장할 수 없습니다.');
+      toast.error(getApiErrorMessage(error, '데이터셋을 저장할 수 없습니다.'));
     } finally {
       submittingRef.current = false;
       setBusy(false);
@@ -107,7 +124,11 @@ export default function DatasetForm({
         취소
       </button>
       <button type="submit" form={formId} disabled={isBusy} className={primaryButton}>
-        {fileReading ? '파일 검증 중' : busy ? '저장 중' : dataset ? '저장' : '등록'}
+        {fileReading
+          ? '파일 검증 중'
+          : busy
+            ? '저장 중'
+            : (submitLabel ?? (dataset ? '저장' : '등록'))}
       </button>
     </>
   );
@@ -184,17 +205,24 @@ export default function DatasetForm({
                     </div>
                   </div>
                   <DatasetFileUpload
+                    remote={remote}
                     label="변경할 데이터 파일"
                     value={fileData}
                     onChange={setFileData}
                     onBusyChange={setFileReading}
                     disabled={busy}
-                    required={false}
+                    required={remote}
                     selectLabel="파일 변경"
                   />
+                  {remote && (
+                    <p className="text-sm text-muted">
+                      수정할 때 데이터 파일을 다시 선택해 주세요.
+                    </p>
+                  )}
                 </div>
               ) : (
                 <DatasetFileUpload
+                  remote={remote}
                   value={fileData}
                   onChange={setFileData}
                   onBusyChange={setFileReading}

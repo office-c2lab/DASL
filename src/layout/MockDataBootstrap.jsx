@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { useBackupsStore } from '../stores/useBackupsStore';
-import { useAuthStore } from '../stores/useAuthStore';
 
 export default function MockDataBootstrap({ children }) {
   const [ready, setReady] = useState(false);
@@ -13,7 +12,6 @@ export default function MockDataBootstrap({ children }) {
       .getState()
       .initializeMocks()
       .then(() => {
-        useAuthStore.getState().syncFromAccounts();
         if (active) setReady(true);
       })
       .catch(error => {

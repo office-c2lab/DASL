@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CloudUpload, FileCheck2, LoaderCircle, Table2, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { readDatasetFile } from '../datasetFile';
+import { parseDatasetFile, profileTable, readDatasetFile } from '../datasetFile';
 import { formatFileSize } from '../datasetData';
 
 export default function DatasetFileUpload({
@@ -13,6 +13,7 @@ export default function DatasetFileUpload({
   spacious = false,
   required = true,
   selectLabel = '파일 선택',
+  remote = false,
 }) {
   const id = useId();
   const inputRef = useRef(null);
@@ -38,7 +39,14 @@ export default function DatasetFileUpload({
     setReading(true);
     onBusyChange?.(true);
     try {
-      const data = await readDatasetFile(file);
+      const data = remote
+        ? {
+            ...profileTable(await parseDatasetFile(file)),
+            fileName: file.name,
+            fileSize: file.size,
+            file,
+          }
+        : await readDatasetFile(file);
       if (request === requestRef.current) onChange(data);
     } catch (error) {
       if (request === requestRef.current) {
@@ -119,7 +127,7 @@ export default function DatasetFileUpload({
         )}
         <p role="status" className="max-w-full break-all text-sm font-medium text-text">
           {reading
-            ? '파일을 업로드하고 있습니다.'
+            ? '파일을 검증하고 있습니다.'
             : value
               ? value.fileName
               : spacious
@@ -128,10 +136,10 @@ export default function DatasetFileUpload({
         </p>
         <p className="mt-2 text-xs text-muted">
           {spacious && value
-            ? '업로드가 완료되었습니다.'
+            ? '파일 검증이 완료되었습니다.'
             : value
               ? `${formatFileSize(value.fileSize)} · ${value.rowCount.toLocaleString('ko-KR')}행 · ${value.columnCount}열`
-              : 'CSV, XLSX, XLS · 최대 20MB'}
+              : 'CSV, XLSX, XLS · 최대 100MB'}
         </p>
         <div className="mt-3 flex gap-2">
           <button
@@ -158,7 +166,6 @@ export default function DatasetFileUpload({
           )}
         </div>
       </div>
- 
     </div>
   );
 }

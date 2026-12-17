@@ -3,15 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import ListFilterBar from '../../../components/filters/ListFilterBar';
 import FixedPaginationBar from '../../../components/pagination/FixedPaginationBar';
-import { useAuthStore } from '../../../stores/useAuthStore';
-import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
-import { useMissionAssignmentsStore } from '../../../stores/useMissionAssignmentsStore';
-import {
-  filterManagementMissions,
-  getOwnedManagementMissions,
-  missionVisibility,
-} from './missionManagementData';
-import { getProfessorMissionDetail } from './missionDetailData';
+import { useMissions } from '../../../hooks/useMissions';
+import MissionQueryState from './MissionQueryState';
+import { filterManagementMissions, missionVisibility } from './missionManagementData';
 import {
   getMissionListNavigationState,
   professorMissionListPath,
@@ -25,34 +19,18 @@ export default function MissionManagementPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const restored = getMissionListNavigationState(location.state).missionListState;
-  const role = useAuthStore(state => state.role);
-  const account = useAuthStore(state => state.profile?.username?.trim() || '');
-  const missions = useProfessorMissionsStore(state => state.missions);
-  const assignmentData = useMissionAssignmentsStore(state => state.data);
-  const actor = { role, account };
-  const ownedMissions = getOwnedManagementMissions(missions, actor);
+  const missionQuery = useMissions();
+  const missions = missionQuery.data ?? [];
   const [scope, setScope] = useState(restored?.scope ?? 'all');
   const [searchInput, setSearchInput] = useState(restored?.searchInput ?? '');
   const [query, setQuery] = useState(restored?.query ?? '');
   const [page, setPage] = useState(restored?.page ?? 1);
-  const filtered = filterManagementMissions(ownedMissions, { scope, query });
+  const filtered = filterManagementMissions(missions, { scope, query });
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
   const currentPage = Math.max(1, Math.min(page, totalPages));
   const rows = filtered
     .slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage)
-    .map(mission => {
-      const detail = getProfessorMissionDetail(
-        missions,
-        mission.id,
-        assignmentData.datasets,
-        actor
-      );
-      return {
-        mission,
-        datasetCount:
-          mission.datasetIds?.length ?? detail?.datasets.length ?? mission.datasetCount ?? 0,
-      };
-    });
+    .map(mission => ({ mission, datasetCount: mission.datasetCount }));
   const listState = { missionListState: { scope, searchInput, query, page: currentPage } };
   const categories = ['all', 'public', 'private'];
   function rememberList() {
@@ -105,18 +83,24 @@ export default function MissionManagementPage() {
         <p role="status" className="sr-only">
           조회 결과 {filtered.length}개
         </p>
-        <MissionManagementTable
-          rows={rows}
-          total={filtered.length}
-          hasMissions={ownedMissions.length > 0}
-          listState={listState}
-          onRemember={rememberList}
-        />
-        <FixedPaginationBar
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={setPage}
-        />
+        {missionQuery.isPending || missionQuery.isError ? (
+          <MissionQueryState query={missionQuery} />
+        ) : (
+          <>
+            <MissionManagementTable
+              rows={rows}
+              total={filtered.length}
+              hasMissions={missions.length > 0}
+              listState={listState}
+              onRemember={rememberList}
+            />
+            <FixedPaginationBar
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          </>
+        )}
       </section>
     </ProfessorMissionManagementLayout>
   );

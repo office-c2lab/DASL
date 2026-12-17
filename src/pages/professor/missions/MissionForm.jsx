@@ -4,48 +4,42 @@ import { Upload } from 'lucide-react';
 import StatusToggle from '../../../components/forms/StatusToggle';
 import { primaryButtonClass, secondaryButtonClass } from '../../../components/buttons/buttonStyles';
 import PageActionBar from '../../../layout/PageActionBar';
-import { useAuthStore } from '../../../stores/useAuthStore';
-import { useDatasetsStore } from '../../../stores/useDatasetsStore';
+import { useActiveMissionDatasets } from '../../../hooks/useMissions';
+import { getApiErrorMessage } from '../../../api/getApiErrorMessage';
 import MissionFormField from './MissionFormField';
 import MissionFormSection from './MissionFormSection';
 import MissionRepeatableFields from './MissionRepeatableFields';
-import { getMissionObjectives } from '../../student/missions/shared/missionObjectives';
 import MissionDatasetPicker from './MissionDatasetPicker';
-import { validateMissionRegistration } from './missionRegistration';
-import { createMissionDraft, getMissionFormDatasets } from './missionFormData';
+import {
+  createApiMissionDraft,
+  validateApiMissionDraft,
+  missionRequestValues,
+} from './missionApiForm';
+import MissionQueryState from './MissionQueryState';
 import DatasetRegistrationDialog from '../datasets/DatasetRegistrationDialog';
 
 export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
   const formId = useId();
-  const role = useAuthStore(state => state.role);
-  const account = useAuthStore(state => state.profile?.username?.trim() || '');
-  const datasets = useDatasetsStore(state => state.datasets);
-  const context = detail;
-  const [draft, setDraft] = useState(() => createMissionDraft(detail));
+  const datasetQuery = useActiveMissionDatasets();
+  const [draft, setDraft] = useState(() => createApiMissionDraft(detail));
   const [errors, setErrors] = useState([]);
   const [saving, setSaving] = useState(false);
   const [datasetDialogOpen, setDatasetDialogOpen] = useState(false);
   const errorRef = useRef(null);
   const submittingRef = useRef(false);
-  const actor = { role, account };
-  const practiceDatasets = getMissionFormDatasets(datasets, actor, context);
+  const datasets = datasetQuery.data ?? [];
+  const practiceDatasets = [
+    ...datasets,
+    ...(detail?.datasets ?? [])
+      .filter(item => !datasets.some(dataset => dataset.id === item.id))
+      .map(item => item.dataset),
+  ];
   function change(key, value) {
     setDraft(previous => ({ ...previous, [key]: value }));
     setErrors([]);
   }
-  const objectives = getMissionObjectives({
-    goals: draft.goals.map(row => row.value),
-    instructions: draft.instructions,
-  }).map((item, index) => ({
-    ...item,
-    id: draft.goals[index]?.id ?? draft.instructions[index]?.id,
-  }));
   function changeObjectives(rows) {
-    setDraft(previous => ({
-      ...previous,
-      goals: rows.map(row => ({ id: row.id, value: row.title })),
-      instructions: rows.map(row => ({ ...row })),
-    }));
+    setDraft(previous => ({ ...previous, objectives: rows }));
     setErrors([]);
   }
   function showErrors(messages) {
@@ -55,16 +49,18 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
   async function submit(event) {
     event.preventDefault();
     if (submittingRef.current) return;
-    const validation = validateMissionRegistration(draft, datasets, actor, detail?.datasets ?? []);
+    if (!datasetQuery.isSuccess)
+      return showErrors(['데이터셋 목록을 불러온 뒤 다시 시도해 주세요.']);
+    const validation = validateApiMissionDraft(draft, practiceDatasets);
     if (validation.length) return showErrors(validation);
     submittingRef.current = true;
     setSaving(true);
     try {
-      const result = await onSave(draft);
+      const result = await onSave(missionRequestValues(draft));
       toast.success(detail ? '미션이 수정되었습니다.' : '미션이 등록되었습니다.');
       onSuccess(result);
     } catch (error) {
-      showErrors([error.message || '미션을 저장할 수 없습니다.']);
+      showErrors([getApiErrorMessage(error, '미션을 저장할 수 없습니다.')]);
     } finally {
       submittingRef.current = false;
       setSaving(false);
@@ -115,7 +111,7 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
               </h3>
               <MissionRepeatableFields
                 label="실습 수행 목표"
-                rows={objectives}
+                rows={draft.objectives}
                 onChange={changeObjectives}
                 disabled={saving}
               />
@@ -141,13 +137,17 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
                   데이터셋 등록
                 </button>
               </div>
-              <MissionDatasetPicker
-                label="데이터셋"
-                datasets={practiceDatasets}
-                selectedIds={draft.datasetIds}
-                onChange={value => change('datasetIds', value)}
-                disabled={saving}
-              />
+              {datasetQuery.isPending || datasetQuery.isError ? (
+                <MissionQueryState query={datasetQuery} label="활성 데이터셋 목록" />
+              ) : (
+                <MissionDatasetPicker
+                  label="데이터셋"
+                  datasets={practiceDatasets}
+                  selectedIds={draft.datasetIds}
+                  onChange={value => change('datasetIds', value)}
+                  disabled={saving}
+                />
+              )}
             </div>
           </MissionFormSection>
         </fieldset>
@@ -177,7 +177,12 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
           >
             취소
           </button>
-          <button type="submit" form={formId} disabled={saving} className={primaryButtonClass}>
+          <button
+            type="submit"
+            form={formId}
+            disabled={saving || !datasetQuery.isSuccess || datasetDialogOpen}
+            className={primaryButtonClass}
+          >
             {saving ? '저장 중' : detail ? '저장' : '등록'}
           </button>
         </div>
@@ -186,10 +191,14 @@ export default function MissionForm({ detail, onSave, onSuccess, onCancel }) {
         <DatasetRegistrationDialog
           onClose={() => setDatasetDialogOpen(false)}
           onRegistered={dataset => {
-            setDraft(previous => ({
-              ...previous,
-              datasetIds: [...new Set([...previous.datasetIds, dataset.id])],
-            }));
+            if (dataset.is_active) {
+              setDraft(previous => ({
+                ...previous,
+                datasetIds: [...new Set([...previous.datasetIds, dataset.id])],
+              }));
+            } else {
+              toast.info('등록된 데이터셋을 활성화한 뒤 선택해 주세요.');
+            }
             setErrors([]);
             setDatasetDialogOpen(false);
           }}

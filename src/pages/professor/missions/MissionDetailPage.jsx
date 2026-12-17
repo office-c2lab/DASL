@@ -1,25 +1,22 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuthStore } from '../../../stores/useAuthStore';
-import { useDatasetsStore } from '../../../stores/useDatasetsStore';
-import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
+import { useMission, useDeleteMission } from '../../../hooks/useMissions';
+import MissionQueryState from './MissionQueryState';
+import { getApiErrorMessage } from '../../../api/getApiErrorMessage';
 import {
   destructiveButtonClass,
   primaryButtonClass,
-  secondaryButtonClass,
 } from '../../../components/buttons/buttonStyles';
 import PageActionBar from '../../../layout/PageActionBar';
 import { missionVisibility } from './missionManagementData';
-import { getProfessorMissionDetail } from './missionDetailData';
 import MissionDetailDatasets from './MissionDetailDatasets';
 import MissionFormSection from './MissionFormSection';
 import MissionObjectivesList from '../../../components/missions/MissionObjectivesList';
 import { getMissionObjectives } from '../../student/missions/shared/missionObjectives';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
 import { professorMissionListPath } from '../../../routes/professorMissionNavigation';
-import { MissionPracticeProgress } from '../students/progress/PracticeProgressPage';
 
 const detailTabs = [
   ['info', '미션 정보'],
@@ -31,7 +28,8 @@ export default function MissionDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
-  const deleteMission = useProfessorMissionsStore(state => state.deleteMission);
+  const { mutateAsync: deleteMission, isPending: deletePending } = useDeleteMission();
+  const deletingRef = useRef(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = detailTabs.some(([value]) => value === searchParams.get('tab'))
     ? searchParams.get('tab')
@@ -59,22 +57,11 @@ export default function MissionDetailPage() {
     changeTab(detailTabs[next][0]);
     document.getElementById(`${tabId}-${detailTabs[next][0]}`)?.focus();
   }
-  const role = useAuthStore(state => state.role);
-  const account = useAuthStore(state => state.profile?.username?.trim() || '');
-  const missions = useProfessorMissionsStore(state => state.missions);
-  const datasets = useDatasetsStore(state => state.datasets);
-  const detail = getProfessorMissionDetail(missions, missionId, datasets, { role, account });
+  const query = useMission(missionId);
+  const detail = query.data;
   const listState = { missionListState: location.state?.missionListState };
 
-  if (!detail)
-    return (
-      <section aria-label="미션을 찾을 수 없음" className="space-y-4 py-12 text-center">
-        <p className="text-sm text-muted">미션을 찾을 수 없거나 조회 권한이 없습니다.</p>
-        <Link to="/professor/missions" state={listState} className={secondaryButtonClass}>
-          목록으로 돌아가기
-        </Link>
-      </section>
-    );
+  if (query.isPending || query.isError) return <MissionQueryState query={query} />;
 
   const { mission, overview } = detail;
   const visibility = missionVisibility[mission.visibility];
@@ -160,6 +147,7 @@ export default function MissionDetailPage() {
           <div className="flex w-full items-center justify-between gap-2">
             <button
               type="button"
+              disabled={deletePending}
               onClick={() => setDeleting(true)}
               aria-haspopup="dialog"
               className={destructiveButtonClass}
@@ -182,20 +170,27 @@ export default function MissionDetailPage() {
         aria-labelledby={`${tabId}-progress`}
         hidden={tab !== 'progress'}
       >
-        <MissionPracticeProgress key={mission.id} missionId={mission.id} />
+        <p className="py-8 text-center text-sm text-muted">실습 현황 조회를 준비하고 있습니다.</p>
       </div>
       {deleting && (
         <DeleteConfirmDialog
           name={mission.title}
           entityLabel="미션"
-          onCancel={() => setDeleting(false)}
-          onConfirm={() => {
+          pending={deletePending}
+          onCancel={() => {
+            if (!deletingRef.current) setDeleting(false);
+          }}
+          onConfirm={async () => {
+            if (deletingRef.current) return;
+            deletingRef.current = true;
             try {
-              deleteMission(mission.id);
+              await deleteMission(mission.id);
               toast.success('미션이 삭제되었습니다.');
               navigate(professorMissionListPath, { replace: true, state: listState });
             } catch (error) {
-              toast.error(error.message || '미션을 삭제할 수 없습니다.');
+              toast.error(getApiErrorMessage(error, '미션을 삭제할 수 없습니다.'));
+            } finally {
+              deletingRef.current = false;
             }
           }}
         />

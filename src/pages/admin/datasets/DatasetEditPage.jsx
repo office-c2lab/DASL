@@ -1,53 +1,23 @@
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
-import { useDatasetsStore } from '../../../stores/useDatasetsStore';
-import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
-import { getDatasetListPath } from '../../../routes/datasetNavigation';
-import { canManageDataset, canViewDataset } from './datasetAccess';
+import { useDataset, useUpdateDataset } from '../../../hooks/useDatasets';
 import DatasetForm from './DatasetForm';
+import DatasetQueryState from './components/DatasetQueryState';
 
 export default function DatasetEditPage() {
-  const { actor, listPath } = useDatasetAccess();
+  const { listPath } = useDatasetAccess();
   const { datasetId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const dataset = useDatasetsStore(state => state.datasets.find(item => item.id === datasetId));
-  const updateDataset = useDatasetsStore(state => state.updateDataset);
+  const query = useDataset(datasetId);
+  const { mutateAsync: updateDataset } = useUpdateDataset();
+  const dataset = query.data;
+  const detailPath = `${listPath}/${encodeURIComponent(datasetId)}`;
   const listState = { datasetListState: location.state?.datasetListState };
-  const detailPath = dataset
-    ? `${getDatasetListPath(actor.role)}/${encodeURIComponent(dataset.id)}`
-    : listPath;
 
-  if (!canManageDataset(dataset, actor))
-    return (
-      <section aria-label="데이터셋 수정 권한 없음" className="space-y-4 py-12 text-center">
-        <p className="text-sm text-muted">데이터셋을 찾을 수 없거나 수정 권한이 없습니다.</p>
-        <Link
-          to={canViewDataset(dataset, actor) ? detailPath : listPath}
-          state={listState}
-          className={secondaryButtonClass}
-        >
-          {canViewDataset(dataset, actor) ? '상세로 돌아가기' : '목록으로 돌아가기'}
-        </Link>
-      </section>
-    );
-
-  if (location.pathname !== `${detailPath}/edit`)
-    return <Navigate to={`${detailPath}/edit${location.search}`} replace state={listState} />;
-
-  function returnToDetail(saved = dataset) {
-    navigate(
-      `${getDatasetListPath(actor.role)}/${encodeURIComponent(saved.id)}${location.search}`,
-      {
-        replace: true,
-        state: {
-          datasetListState: {
-            ...location.state?.datasetListState,
-          },
-        },
-      }
-    );
+  function returnToDetail() {
+    navigate(`${detailPath}${location.search}`, { replace: true, state: listState });
   }
 
   return (
@@ -65,19 +35,25 @@ export default function DatasetEditPage() {
           <h1 id="dataset-edit-title" className="pt-1 text-xl font-semibold text-text">
             데이터셋 수정
           </h1>
-          <p className="mt-2 break-words text-sm leading-6 text-muted">
-            {dataset.name}의 기본 정보와 활용 범위를 수정합니다.
-          </p>
+          {dataset && (
+            <p className="mt-2 break-words text-sm leading-6 text-muted">
+              {dataset.name}의 정보와 데이터 파일을 수정합니다.
+            </p>
+          )}
         </div>
-       
       </header>
-      <DatasetForm
-        key={dataset.id}
-        dataset={dataset}
-        onSave={updateDataset}
-        onClose={() => returnToDetail()}
-        onSuccess={returnToDetail}
-      />
+      {query.isPending || query.isError ? (
+        <DatasetQueryState query={query} />
+      ) : (
+        <DatasetForm
+          key={dataset.id}
+          remote
+          dataset={dataset}
+          onSave={updateDataset}
+          onClose={returnToDetail}
+          onSuccess={returnToDetail}
+        />
+      )}
     </section>
   );
 }

@@ -1,144 +1,97 @@
-import { useState } from 'react';
-import {
-  Navigate,
-  Link,
-  useLocation,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import PageActionBar from '../../../layout/PageActionBar';
 import { toast } from 'sonner';
-import { useDatasetsStore } from '../../../stores/useDatasetsStore';
+import PageActionBar from '../../../layout/PageActionBar';
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
-import { canManageDataset, canViewDataset } from './datasetAccess';
+import { useDataset, useDeleteDataset } from '../../../hooks/useDatasets';
+import { getApiErrorMessage } from '../../../api/getApiErrorMessage';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
-import { secondaryButtonClass } from '../../../components/buttons/buttonStyles';
+import { destructiveButtonClass } from '../../../components/buttons/buttonStyles';
 import DatasetBasicInfo from './DatasetBasicInfo';
-import DatasetPreview from './DatasetPreview';
-import DatasetMissions from './DatasetMissions';
-import { getDatasetListPath } from '../../../routes/datasetNavigation';
-
-const tabs = [
-  { key: 'info', label: '기본 정보' },
-  { key: 'preview', label: '데이터 미리보기' },
-  { key: 'missions', label: '사용 미션' },
-];
+import DatasetQueryState from './components/DatasetQueryState';
 
 export default function DatasetDetailPage() {
-  const { actor, listPath } = useDatasetAccess();
+  const { listPath } = useDatasetAccess();
   const { datasetId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const dataset = useDatasetsStore(state => state.datasets.find(item => item.id === datasetId));
-  const deleteDataset = useDatasetsStore(state => state.deleteDataset);
-  const [deleting, setDeleting] = useState(false);
-  const tab = tabs.some(item => item.key === params.get('tab')) ? params.get('tab') : 'info';
+  const query = useDataset(datasetId);
+  const { mutateAsync: deleteDataset, isPending: deleting } = useDeleteDataset();
+  const [confirming, setConfirming] = useState(false);
+  const deletingRef = useRef(false);
   const listState = { datasetListState: location.state?.datasetListState };
-  const canManage = canManageDataset(dataset, actor);
-  if (!canViewDataset(dataset, actor))
-    return (
-      <section className="rounded-2xl border border-border bg-surface p-8 text-center">
-        <p className="mb-4 text-muted">데이터셋을 찾을 수 없습니다.</p>
-        <Link to={listPath} state={listState} className={secondaryButtonClass}>
-          목록으로 돌아가기
-        </Link>
-      </section>
-    );
-  const canonicalPath = `${getDatasetListPath(actor.role)}/${encodeURIComponent(dataset.id)}`;
-  if (location.pathname !== canonicalPath)
-    return (
-      <Navigate
-        to={`${canonicalPath}${location.search}`}
-        replace
-        state={{
-          datasetListState: location.state?.datasetListState,
-        }}
-      />
-    );
-  const current = dataset.versions.find(version => version.id === dataset.currentVersionId);
+  const detailPath = `${listPath}/${encodeURIComponent(datasetId)}`;
+
+  async function confirmDelete() {
+    if (deletingRef.current) return;
+    deletingRef.current = true;
+    try {
+      await deleteDataset(datasetId);
+      toast.success('데이터셋이 삭제되었습니다.');
+      navigate(listPath, { replace: true, state: listState });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, '데이터셋을 삭제하지 못했습니다.'));
+    } finally {
+      deletingRef.current = false;
+    }
+  }
+
+  const dataset = query.data;
   return (
     <section aria-label="데이터셋 상세" className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          <Link
-            to={listPath}
-            state={listState}
-            aria-label="데이터셋 목록으로 돌아가기"
-            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary"
-          >
-            <ArrowLeft size={20} aria-hidden="true" />
-          </Link>
-          <div className="flex min-h-10 min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="break-words text-xl font-semibold text-text">{dataset.name}</h1>
-          </div>
-        </div>
-      </div>
-      <nav
-        aria-label="데이터셋 상세 메뉴"
-        className="flex gap-5 overflow-x-auto border-b border-border"
-      >
-        {tabs.map(item => (
-          <button
-            key={item.key}
-            type="button"
-            aria-pressed={tab === item.key}
-            onClick={() => setParams({ tab: item.key }, { replace: true, state: location.state })}
-            className={`shrink-0 cursor-pointer border-b-2 pb-3 text-sm font-medium ${tab === item.key ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-text'}`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-      <div
-        className={
-          ['info', 'profile'].includes(tab)
-            ? 'min-w-0'
-            : 'min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-5'
-        }
-      >
-        {tab === 'info' && <DatasetBasicInfo dataset={dataset} current={current} />}
-        {tab === 'preview' && <DatasetPreview dataset={dataset} />}
-        {tab === 'profile' && <DatasetPreview dataset={dataset} profiling />}
-        {tab === 'missions' && <DatasetMissions dataset={dataset} />}
-      </div>
-      {canManage && (
-        <PageActionBar label="데이터셋 관리 작업">
-          <button
-            type="button"
-            onClick={() => setDeleting(true)}
-            className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-error px-4 text-sm font-semibold text-surface hover:bg-error/90"
-          >
-            삭제
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              navigate(`${canonicalPath}/edit${location.search}`, { state: listState })
-            }
-            className="h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue"
-          >
-            수정
-          </button>
-        </PageActionBar>
-      )}
-      {deleting && canManage && (
-        <DeleteConfirmDialog
-          name={dataset.name}
-          entityLabel="데이터셋"
-          onCancel={() => setDeleting(false)}
-          onConfirm={() => {
-            try {
-              deleteDataset(dataset.id);
-              toast.success('데이터셋이 삭제되었습니다.');
-              navigate(listPath, { state: listState, replace: true });
-            } catch (error) {
-              toast.error(error.message);
-            }
-          }}
-        />
+      <header className="flex min-w-0 items-start gap-3">
+        <Link
+          to={listPath}
+          state={listState}
+          aria-label="데이터셋 목록으로 돌아가기"
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft-blue hover:text-primary"
+        >
+          <ArrowLeft size={20} aria-hidden="true" />
+        </Link>
+        <h1 className="min-w-0 break-words pt-1 text-xl font-semibold text-text">
+          {dataset?.name || '데이터셋 상세'}
+        </h1>
+      </header>
+      {query.isPending || query.isError ? (
+        <DatasetQueryState query={query} />
+      ) : (
+        <>
+          <DatasetBasicInfo
+            dataset={{ ...dataset, fileSize: dataset.file_size }}
+            current={{ fileName: dataset.file_name, fileSize: dataset.file_size }}
+            allowDownload={false}
+          />
+          <PageActionBar label="데이터셋 관리 작업">
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => setConfirming(true)}
+              className={destructiveButtonClass}
+            >
+              삭제
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => navigate(`${detailPath}/edit${location.search}`, { state: listState })}
+              className="h-9 cursor-pointer rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-deep-blue disabled:opacity-60"
+            >
+              수정
+            </button>
+          </PageActionBar>
+          {confirming && (
+            <DeleteConfirmDialog
+              name={dataset.name}
+              entityLabel="데이터셋"
+              pending={deleting}
+              onCancel={() => {
+                if (!deletingRef.current) setConfirming(false);
+              }}
+              onConfirm={confirmDelete}
+            />
+          )}
+        </>
       )}
     </section>
   );

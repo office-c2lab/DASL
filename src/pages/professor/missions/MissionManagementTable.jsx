@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import StatusToggle from '../../../components/forms/StatusToggle';
-import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
+import { useToggleMissionStatus, useMissionMutationPending } from '../../../hooks/useMissions';
+import { getApiErrorMessage } from '../../../api/getApiErrorMessage';
 import { getProfessorMissionPath } from '../../../routes/professorMissionNavigation';
 import MissionActionsMenu from './MissionActionsMenu';
 import { formatMissionCreatedDate } from './missionManagementData';
@@ -14,14 +15,15 @@ export default function MissionManagementTable({
   listState,
   onRemember,
 }) {
-  const setVisibility = useProfessorMissionsStore(state => state.setVisibility);
+  const { mutateAsync: toggleStatus } = useToggleMissionStatus();
+  const pending = useMissionMutationPending();
 
-  function changeVisibility(mission, isPublic) {
+  async function changeVisibility(mission) {
     try {
-      setVisibility(mission.id, isPublic);
-      toast.success(isPublic ? '미션을 공개했습니다.' : '미션을 비공개로 변경했습니다.');
+      const result = await toggleStatus(mission.id);
+      toast.success(result.is_active ? '미션을 공개했습니다.' : '미션을 비공개로 변경했습니다.');
     } catch (error) {
-      toast.error(error.message || '공개 상태를 변경할 수 없습니다.');
+      toast.error(getApiErrorMessage(error, '공개 상태를 변경할 수 없습니다.'));
     }
   }
 
@@ -70,7 +72,8 @@ export default function MissionManagementTable({
                   <div className="flex items-center gap-2">
                     <StatusToggle
                       checked={mission.visibility === 'public'}
-                      onChange={isPublic => changeVisibility(mission, isPublic)}
+                      disabled={pending}
+                      onChange={() => changeVisibility(mission)}
                       label={`${mission.title} 공개`}
                       showState={false}
                     />

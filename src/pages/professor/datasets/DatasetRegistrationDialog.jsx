@@ -2,13 +2,29 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import ModalPortal from '../../../components/dialogs/ModalPortal';
 import DatasetForm from '../../admin/datasets/DatasetForm';
-import { useDatasetsStore } from '../../../stores/useDatasetsStore';
+import { useCreateDataset, useToggleDatasetStatus } from '../../../hooks/useDatasets';
+import { toast } from 'sonner';
 
 export default function DatasetRegistrationDialog({ onRegistered, onClose }) {
   const dialogRef = useRef(null);
   const titleId = useId();
   const [busy, setBusy] = useState(false);
-  const addDataset = useDatasetsStore(state => state.addDataset);
+  const { mutateAsync: createDataset } = useCreateDataset();
+  const { mutateAsync: toggleStatus } = useToggleDatasetStatus();
+
+  async function addDataset(values) {
+    const dataset = await createDataset(values);
+    if (dataset.is_active) return dataset;
+    try {
+      const status = await toggleStatus(dataset.id);
+      return { ...dataset, is_active: status.is_active };
+    } catch {
+      toast.error(
+        '데이터셋은 등록되었지만 활성화하지 못했습니다. 데이터셋 관리에서 활성화해 주세요.'
+      );
+      return dataset;
+    }
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -43,6 +59,8 @@ export default function DatasetRegistrationDialog({ onRegistered, onClose }) {
           </button>
         </header>
         <DatasetForm
+          remote
+          submitLabel="등록 후 활성화"
           embedded
           onSave={addDataset}
           onClose={onClose}

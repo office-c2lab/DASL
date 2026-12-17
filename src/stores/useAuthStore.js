@@ -1,243 +1,78 @@
 import { create } from 'zustand';
-import { isRestoreMaintenance, useRestoreSystemStore } from './useRestoreSystemStore';
-import { authenticateMockAccount } from '../services/mockAccounts';
-import { createMockCredential, verifyMockCredential } from '../services/mockCredentials';
-import {
-  getMockDomain,
-  mutateMockDomain,
-  subscribeMockDomain,
-} from '../services/mockDataRepository';
-
-const sessionKey = 'dasl.previewLogin';
-const roleKey = 'dasl.previewRole';
-const nameKey = 'dasl.previewName';
-const defaultName = '사용자';
-const profileKey = 'dasl.previewProfile';
-const restoreGenerationKey = 'dasl.sessionRestoreId';
-const expiredRestoreKey = 'dasl.expiredByRestoreId';
-
-function readProfile() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(profileKey));
-    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveProfile(profile) {
-  try {
-    sessionStorage.setItem(profileKey, JSON.stringify(profile));
-  } catch {
-    // The preview remains usable without browser storage.
-  }
-}
+import { useRestoreSystemStore } from './useRestoreSystemStore';
 
 export const roleLabels = { student: '학생', professor: '교수자', admin: '관리자' };
+const accountKey = 'dasl.authAccount';
+const restoreKey = 'dasl.authRestoreId';
 
-function readSession() {
+function read(key) {
   try {
-    const isLoggedIn = sessionStorage.getItem(sessionKey) === 'true';
-    const savedRole = sessionStorage.getItem(roleKey);
-    return {
-      isLoggedIn,
-      role: Object.hasOwn(roleLabels, savedRole) ? savedRole : 'student',
-      name: sessionStorage.getItem(nameKey)?.trim() || defaultName,
-      sessionRestoreId: sessionStorage.getItem(restoreGenerationKey),
-      expiredByRestoreId: sessionStorage.getItem(expiredRestoreKey),
-    };
+    return sessionStorage.getItem(key);
   } catch {
-    return { isLoggedIn: false, role: 'student', name: defaultName };
+    return null;
   }
 }
 
-// Temporary UI session until real authentication is connected.
+function save(key, value) {
+  try {
+    if (value) sessionStorage.setItem(key, value);
+    else sessionStorage.removeItem(key);
+  } catch {
+    // Authentication still works in memory when browser storage is unavailable.
+  }
+}
+
+// Browser storage is only a display hint. Authentication is verified by /auth/me.
 export const useAuthStore = create((set, get) => ({
-  ...readSession(),
-  profile: readProfile(),
-  updateName: name => {
-    const displayName = name.trim();
-    if (!displayName) return;
-    const auth = get();
-    const user = getMockDomain().users.find(
-      item => item.id === auth.profile.userId || item.username === auth.profile.username
-    );
-    if (user)
-      mutateMockDomain(data => ({
-        ...data,
-        users: data.users.map(item =>
-          item.id === user.id ? { ...item, name: displayName } : item
-        ),
-      }));
-    try {
-      sessionStorage.setItem(nameKey, displayName);
-    } catch {
-      // Keep profile editing usable without browser storage.
-    }
-    set({ name: displayName });
-  },
-  login: async (role = 'student', name = '', password = '') => {
-    const selectedRole = Object.hasOwn(roleLabels, role) ? role : 'student';
-    let system = useRestoreSystemStore.getState();
-    if (selectedRole !== 'admin' && isRestoreMaintenance(system.operation))
-      throw new Error('시스템 점검 중입니다. 작업 완료 후 다시 이용해 주세요.');
-    const user = await authenticateMockAccount(selectedRole, name, password);
-    useRestoreSystemStore.getState().refresh();
-    system = useRestoreSystemStore.getState();
-    if (
-      selectedRole !== 'admin' &&
-      isRestoreMaintenance(useRestoreSystemStore.getState().operation)
-    )
-      throw new Error('시스템 점검 중입니다. 작업 완료 후 다시 이용해 주세요.');
-    const displayName = user.name;
-    const previousProfile = get().profile;
-    const profile = {
-      ...(get().role === selectedRole && previousProfile.username === user.username
-        ? previousProfile
-        : {}),
-      userId: user.id,
-      username: user.username,
-      createdAt: user.createdAt,
-      lastLoginAt: new Intl.DateTimeFormat('ko-KR', {
-        timeZone: 'Asia/Seoul',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      }).format(new Date()),
-    };
-    saveProfile(profile);
-    try {
-      sessionStorage.setItem(sessionKey, 'true');
-      sessionStorage.setItem(roleKey, selectedRole);
-      sessionStorage.setItem(nameKey, displayName);
-      if (system.lastSuccessId) sessionStorage.setItem(restoreGenerationKey, system.lastSuccessId);
-      else sessionStorage.removeItem(restoreGenerationKey);
-      sessionStorage.removeItem(expiredRestoreKey);
-    } catch {
-      // Keep navigation working in memory if browser storage is unavailable.
-    }
+  isLoggedIn: false,
+  isInitialized: false,
+  sessionVersion: 0,
+  role: 'student',
+  name: '사용자',
+  profile: {},
+  sessionRestoreId: null,
+  expiredByRestoreId: null,
+  setUser: (user, loginId) => {
+    if (!user || !Object.hasOwn(roleLabels, user.role) || typeof user.name !== 'string')
+      throw new Error('서버의 계정 정보를 확인할 수 없습니다.');
+    const account = loginId?.trim() || read(accountKey) || '';
+    const restoreId =
+      loginId !== undefined ? useRestoreSystemStore.getState().lastSuccessId : read(restoreKey);
+    save(accountKey, account);
+    save(restoreKey, restoreId);
     set({
       isLoggedIn: true,
-      role: selectedRole,
-      name: displayName,
-      profile,
-      sessionRestoreId: system.lastSuccessId,
+      isInitialized: true,
+      sessionVersion: get().sessionVersion + 1,
+      role: user.role,
+      name: user.name,
+      profile: { username: account },
+      sessionRestoreId: restoreId,
       expiredByRestoreId: null,
     });
   },
   logout: () => {
-    for (const key of [
-      sessionKey,
-      roleKey,
-      nameKey,
-      profileKey,
-      restoreGenerationKey,
-      expiredRestoreKey,
-    ]) {
-      try {
-        sessionStorage.removeItem(key);
-      } catch {
-        // Always end the in-memory session even when storage is unavailable.
-      }
-    }
+    save(accountKey, null);
+    save(restoreKey, null);
     set({
       isLoggedIn: false,
-      name: defaultName,
+      isInitialized: true,
+      sessionVersion: get().sessionVersion + 1,
+      name: '사용자',
       profile: {},
       sessionRestoreId: null,
       expiredByRestoreId: null,
     });
   },
   expireForRestore: id => {
-    const role = get().role;
-    for (const key of [sessionKey, nameKey, profileKey, restoreGenerationKey]) {
-      try {
-        sessionStorage.removeItem(key);
-      } catch {
-        /* Clear the in-memory session below. */
-      }
-    }
-    try {
-      sessionStorage.setItem(expiredRestoreKey, id);
-      sessionStorage.setItem(roleKey, role);
-    } catch {
-      /* Preserve role in memory. */
-    }
-    set({
-      isLoggedIn: false,
-      name: defaultName,
-      profile: {},
-      sessionRestoreId: null,
-      expiredByRestoreId: id,
-    });
+    get().logout();
+    set({ expiredByRestoreId: id });
   },
-  acknowledgeRestore: () => {
-    try {
-      sessionStorage.removeItem(expiredRestoreKey);
-    } catch {
-      /* Update memory below. */
-    }
-    set({ expiredByRestoreId: null });
+  acknowledgeRestore: () => set({ expiredByRestoreId: null }),
+  updateName: () => {
+    throw new Error('이름 변경은 아직 지원하지 않습니다. 관리자에게 문의해 주세요.');
   },
-  changePassword: async (currentPassword, newPassword) => {
-    const auth = get();
-    const user = getMockDomain().users.find(
-      item => item.id === auth.profile.userId || item.username === auth.profile.username
-    );
-    if (
-      !auth.isLoggedIn ||
-      !user ||
-      !(await verifyMockCredential(currentPassword, user.credential))
-    )
-      throw new Error('현재 비밀번호가 일치하지 않습니다.');
-    const credential = await createMockCredential(newPassword);
-    mutateMockDomain(data => {
-      const current = data.users.find(item => item.id === user.id);
-      if (!current || current.credential.digest !== user.credential.digest)
-        throw new Error('계정 정보가 변경되었습니다. 다시 시도해 주세요.');
-      return {
-        ...data,
-        users: data.users.map(item => (item.id === user.id ? { ...item, credential } : item)),
-      };
-    });
-  },
-  syncFromAccounts: () => {
-    const auth = get();
-    if (!auth.isLoggedIn || isRestoreMaintenance(useRestoreSystemStore.getState().operation))
-      return;
-    let account = auth.profile.userId
-      ? getMockDomain().users.find(user => user.id === auth.profile.userId)
-      : getMockDomain().users.find(
-          user =>
-            user.username === (auth.profile.username || `${auth.role}01`) && user.role === auth.role
-        );
-    if (!account && !auth.profile.userId)
-      account = getMockDomain().users.find(
-        user => user.username === `${auth.role}01` && user.role === auth.role
-      );
-    if (!account || account.status !== 'active') {
-      if (auth.profile.userId) get().logout();
-      return;
-    }
-    const profile = {
-      ...auth.profile,
-      userId: account.id,
-      username: account.username,
-      createdAt: account.createdAt,
-    };
-    if (auth.name === account.name && JSON.stringify(profile) === JSON.stringify(auth.profile))
-      return;
-    saveProfile(profile);
-    try {
-      sessionStorage.setItem(nameKey, account.name);
-    } catch {
-      /* Preserve the account in memory. */
-    }
-    set({ profile, name: account.name });
+  changePassword: async () => {
+    throw new Error('비밀번호 변경은 아직 지원하지 않습니다. 관리자에게 문의해 주세요.');
   },
 }));
-
-subscribeMockDomain(() => useAuthStore.getState().syncFromAccounts());

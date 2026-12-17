@@ -1,12 +1,12 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { useProfessorMissionsStore } from '../../../stores/useProfessorMissionsStore';
+import { useCreateMission } from '../../../hooks/useMissions';
 import MissionForm from './MissionForm';
 
 export default function MissionRegistrationPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const addMission = useProfessorMissionsStore(state => state.addMission);
+  const { mutateAsync: addMission } = useCreateMission();
   const listState = { missionListState: location.state?.missionListState };
   return (
     <section aria-labelledby="mission-registration-title" className="space-y-8">
@@ -22,7 +22,6 @@ export default function MissionRegistrationPage() {
         <h1 id="mission-registration-title" className="flex-1 text-xl font-semibold text-text">
           미션 등록
         </h1>
-       
       </header>
       <MissionForm
         onSave={addMission}

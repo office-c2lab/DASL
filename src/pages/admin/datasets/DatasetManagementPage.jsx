@@ -7,19 +7,26 @@ import ListFilterBar from '../../../components/filters/ListFilterBar';
 import StatusToggle from '../../../components/forms/StatusToggle';
 import FixedPaginationBar from '../../../components/pagination/FixedPaginationBar';
 import useAdaptiveRowsPerPage from '../../../hooks/useAdaptiveRowsPerPage';
-import { useDatasetsStore } from '../../../stores/useDatasetsStore';
+import {
+  useDatasets,
+  useToggleDatasetStatus,
+  useDatasetMutationPending,
+} from '../../../hooks/useDatasets';
 import { filterDatasets, formatDatasetDate } from './datasetData';
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
-import { canManageDataset, canViewDataset, ownsDataset } from './datasetAccess';
+import DatasetQueryState from './components/DatasetQueryState';
+import { getApiErrorMessage } from '../../../api/getApiErrorMessage';
 
 export default function DatasetManagementPage() {
-  const { actor, listPath, isProfessor } = useDatasetAccess();
+  const { listPath } = useDatasetAccess();
   const location = useLocation();
   const navigate = useNavigate();
   const restored = location.state?.datasetListState;
   const { containerRef, rowsPerPage, reserveHeight } = useAdaptiveRowsPerPage();
-  const datasets = useDatasetsStore(state => state.datasets);
-  const toggleDataset = useDatasetsStore(state => state.toggleDataset);
+  const datasetQuery = useDatasets();
+  const datasets = datasetQuery.data ?? [];
+  const { mutateAsync: toggleDataset } = useToggleDatasetStatus();
+  const mutating = useDatasetMutationPending();
   const [filters, setFilters] = useState({
     status: restored?.filters?.status ?? '',
   });
@@ -34,10 +41,7 @@ export default function DatasetManagementPage() {
     rememberList();
     navigate(`${listPath}/${encodeURIComponent(dataset.id)}`, { state: listState });
   }
-  const visibleDatasets = datasets.filter(
-    dataset => canViewDataset(dataset, actor) && (!isProfessor || ownsDataset(dataset, actor))
-  );
-  const filtered = filterDatasets(visibleDatasets, {
+  const filtered = filterDatasets(datasets, {
     ...filters,
     query,
   });
@@ -69,7 +73,7 @@ export default function DatasetManagementPage() {
         onReset={reset}
         searchLabel="데이터셋 검색"
         showSearchLabel={false}
-        placeholder="이름, 출처, 등록자 검색"
+        placeholder="이름, 등록자 검색"
         onAdd={() => {
           rememberList();
           navigate(`${listPath}/new`, { state: listState });
@@ -96,113 +100,123 @@ export default function DatasetManagementPage() {
           />
         ))}
       />
-      <div
-        ref={containerRef}
-        className="overflow-hidden rounded-2xl border border-border bg-surface"
-      >
-        <div
-          data-table-list-header
-          className="flex items-center justify-between gap-3 border-b border-border px-5 py-4"
-        >
-          <p role="status" className="text-sm text-muted">
-            전체{' '}
-            <span className="font-semibold text-primary">
-              {filtered.length.toLocaleString('ko-KR')}
-            </span>
-            개
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-250 table-fixed text-left text-sm">
-            <caption className="sr-only">데이터셋 목록</caption>
-            <colgroup>
-              {['61%', '15%', '10%', '14%'].map((width, index) => (
-                <col key={index} style={{ width }} />
-              ))}
-            </colgroup>
-            <thead className="bg-background text-muted">
-              <tr>
-                {['데이터셋 이름', '등록자', '상태', '등록일'].map(label => (
-                  <th
-                    key={label}
-                    scope="col"
-                    className="border-b border-border px-5 py-3 font-medium"
-                  >
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.map(dataset => (
-                <tr
-                  key={dataset.id}
-                  data-table-row
-                  onClick={event => {
-                    if (!event.target.closest('button, a')) openDetails(dataset);
-                  }}
-                  className="cursor-pointer hover:bg-background"
-                >
-                  <td className="break-words px-5 py-2.5 font-medium text-text">
-                    <Link
-                      to={`${listPath}/${encodeURIComponent(dataset.id)}`}
-                      state={listState}
+      {datasetQuery.isPending || datasetQuery.isError ? (
+        <DatasetQueryState query={datasetQuery} />
+      ) : (
+        <>
+          <div
+            ref={containerRef}
+            className="overflow-hidden rounded-2xl border border-border bg-surface"
+          >
+            <div
+              data-table-list-header
+              className="flex items-center justify-between gap-3 border-b border-border px-5 py-4"
+            >
+              <p role="status" className="text-sm text-muted">
+                전체{' '}
+                <span className="font-semibold text-primary">
+                  {filtered.length.toLocaleString('ko-KR')}
+                </span>
+                개
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-250 table-fixed text-left text-sm">
+                <caption className="sr-only">데이터셋 목록</caption>
+                <colgroup>
+                  {['61%', '15%', '10%', '14%'].map((width, index) => (
+                    <col key={index} style={{ width }} />
+                  ))}
+                </colgroup>
+                <thead className="bg-background text-muted">
+                  <tr>
+                    {['데이터셋 이름', '등록자', '상태', '등록일'].map(label => (
+                      <th
+                        key={label}
+                        scope="col"
+                        className="border-b border-border px-5 py-3 font-medium"
+                      >
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {rows.map(dataset => (
+                    <tr
+                      key={dataset.id}
+                      data-table-row
                       onClick={event => {
-                        if (
-                          !event.ctrlKey &&
-                          !event.metaKey &&
-                          !event.altKey &&
-                          !event.shiftKey &&
-                          event.button === 0
-                        )
-                          rememberList();
+                        if (!event.target.closest('button, a')) openDetails(dataset);
                       }}
-                      aria-label={`${dataset.name} 상세 보기`}
-                      className="cursor-pointer text-left text-text hover:text-primary"
+                      className="cursor-pointer hover:bg-background"
                     >
-                      {dataset.name}
-                    </Link>
-                  </td>
-                  <td className="break-words px-5 py-2.5">{dataset.registeredBy}</td>
-                  <td className="px-5 py-2.5">
-                    <StatusToggle
-                      checked={dataset.active}
-                      disabled={!canManageDataset(dataset, actor)}
-                      showState={false}
-                      label={`${dataset.name} 활성 상태`}
-                      onChange={() => {
-                        try {
-                          toggleDataset(dataset.id);
-                          toast.success('데이터셋 상태가 변경되었습니다.');
-                        } catch (error) {
-                          toast.error(error.message);
-                        }
-                      }}
-                    />
-                  </td>
-                  <td className="px-5 py-2.5 text-xs whitespace-nowrap">
-                    {formatDatasetDate(dataset.createdAt)}
-                  </td>
-                </tr>
-              ))}
-              {!rows.length && (
-                <tr>
-                  <td colSpan={4} className="py-16 text-center text-muted">
-                    <Database size={28} className="mx-auto mb-3 text-disabled" aria-hidden="true" />
-                    검색 조건에 맞는 데이터셋이 없습니다.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <FixedPaginationBar
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={setPage}
-        reserveHeight={reserveHeight}
-      />
+                      <td className="break-words px-5 py-2.5 font-medium text-text">
+                        <Link
+                          to={`${listPath}/${encodeURIComponent(dataset.id)}`}
+                          state={listState}
+                          onClick={event => {
+                            if (
+                              !event.ctrlKey &&
+                              !event.metaKey &&
+                              !event.altKey &&
+                              !event.shiftKey &&
+                              event.button === 0
+                            )
+                              rememberList();
+                          }}
+                          aria-label={`${dataset.name} 상세 보기`}
+                          className="cursor-pointer text-left text-text hover:text-primary"
+                        >
+                          {dataset.name}
+                        </Link>
+                      </td>
+                      <td className="break-words px-5 py-2.5">{dataset.registeredBy}</td>
+                      <td className="px-5 py-2.5">
+                        <StatusToggle
+                          checked={dataset.active}
+                          disabled={mutating}
+                          showState={false}
+                          label={`${dataset.name} 활성 상태`}
+                          onChange={async () => {
+                            try {
+                              await toggleDataset(dataset.id);
+                              toast.success('데이터셋 상태가 변경되었습니다.');
+                            } catch (error) {
+                              toast.error(getApiErrorMessage(error, '상태를 변경하지 못했습니다.'));
+                            }
+                          }}
+                        />
+                      </td>
+                      <td className="px-5 py-2.5 text-xs whitespace-nowrap">
+                        {formatDatasetDate(dataset.createdAt)}
+                      </td>
+                    </tr>
+                  ))}
+                  {!rows.length && (
+                    <tr>
+                      <td colSpan={4} className="py-16 text-center text-muted">
+                        <Database
+                          size={28}
+                          className="mx-auto mb-3 text-disabled"
+                          aria-hidden="true"
+                        />
+                        검색 조건에 맞는 데이터셋이 없습니다.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <FixedPaginationBar
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            reserveHeight={reserveHeight}
+          />
+        </>
+      )}
     </section>
   );
 }

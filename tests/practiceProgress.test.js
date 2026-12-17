@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { getMockMissionPracticeRows } from '../src/mocks/missionPracticeMockData.js';
 import {
   getProfessorPracticeRows,
   savePracticeFeedback,
@@ -14,6 +15,23 @@ import {
 } from '../src/mocks/professorStudentsMockData.js';
 
 const actor = { role: 'professor', account: 'professor01' };
+
+test('practice examples work with API mission IDs and retain status, search and stage filters', () => {
+  const mission = { id: '47ebaebe-3512-4e98-a8a5-4a5d6f6b7cab', title: '인구 변화 분석' };
+  const rows = getMockMissionPracticeRows(mission);
+  assert.equal(rows.length, 8);
+  assert.equal(new Set(rows.map(row => row.id)).size, rows.length);
+  assert.ok(rows.every(row => row.mission.id === mission.id));
+  assert.equal(filterProfessorPracticeRows(rows, { missionId: mission.id }).length, 8);
+  assert.equal(filterProfessorPracticeRows(rows, { missionId: 'other' }).length, 0);
+  assert.equal(filterProfessorPracticeRows(rows, { status: 'notStarted' }).length, 1);
+  assert.equal(filterProfessorPracticeRows(rows, { status: 'inProgress' }).length, 5);
+  assert.equal(filterProfessorPracticeRows(rows, { status: 'submitted' }).length, 2);
+  assert.equal(filterProfessorPracticeRows(rows, { query: '김민준' }).length, 1);
+  assert.equal(getPracticeStageLabel(rows[3]), '데이터 분석');
+  assert.equal(rows[7].percent, 100);
+  assert.deepEqual(getMockMissionPracticeRows(null), []);
+});
 function fixture() {
   return {
     users: [

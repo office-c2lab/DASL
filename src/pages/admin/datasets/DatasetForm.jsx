@@ -59,7 +59,7 @@ export default function DatasetForm({
       form.elements.namedItem('source')?.focus();
       return;
     }
-    if ((!dataset || remote) && !fileData) {
+    if (!dataset && !fileData) {
       toast.error('데이터 파일을 선택하고 검증을 완료해 주세요.');
       return;
     }
@@ -72,7 +72,7 @@ export default function DatasetForm({
           name,
           source,
           description: String(values.get('description')).trim(),
-          file: fileData.file,
+          file: fileData?.file,
         });
         toast.success(dataset ? '데이터셋 정보가 저장되었습니다.' : '데이터셋이 등록되었습니다.');
         onSuccess(result);
@@ -211,12 +211,12 @@ export default function DatasetForm({
                     onChange={setFileData}
                     onBusyChange={setFileReading}
                     disabled={busy}
-                    required={remote}
+                    required={false}
                     selectLabel="파일 변경"
                   />
                   {remote && (
                     <p className="text-sm text-muted">
-                      수정할 때 데이터 파일을 다시 선택해 주세요.
+                      파일을 선택하지 않으면 기존 데이터 파일을 유지합니다.
                     </p>
                   )}
                 </div>

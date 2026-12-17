@@ -83,6 +83,7 @@ function useMissionMutation(mutationFn, { deleting = false } = {}) {
       } else {
         await client.invalidateQueries({ queryKey: missionQueryKeys.all });
       }
+      await client.invalidateQueries({ queryKey: datasetQueryKeys.missionUsage });
     },
   });
 }

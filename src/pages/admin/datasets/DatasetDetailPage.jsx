@@ -1,23 +1,34 @@
 import { useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import PageActionBar from '../../../layout/PageActionBar';
 import useDatasetAccess from '../../../hooks/useDatasetAccess';
-import { useDataset, useDeleteDataset } from '../../../hooks/useDatasets';
+import { useDataset, useDeleteDataset, useDownloadDataset } from '../../../hooks/useDatasets';
 import { getApiErrorMessage } from '../../../api/getApiErrorMessage';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
 import { destructiveButtonClass } from '../../../components/buttons/buttonStyles';
 import DatasetBasicInfo from './DatasetBasicInfo';
 import DatasetQueryState from './components/DatasetQueryState';
+import { DatasetApiPreview } from './DatasetPreview';
+import { DatasetApiMissions } from './DatasetMissions';
+
+const tabs = [
+  { key: 'info', label: '기본 정보' },
+  { key: 'preview', label: '데이터 미리보기' },
+  { key: 'missions', label: '사용 미션' },
+];
 
 export default function DatasetDetailPage() {
   const { listPath } = useDatasetAccess();
   const { datasetId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab = tabs.some(item => item.key === params.get('tab')) ? params.get('tab') : 'info';
   const query = useDataset(datasetId);
   const { mutateAsync: deleteDataset, isPending: deleting } = useDeleteDataset();
+  const { mutateAsync: downloadDataset } = useDownloadDataset();
   const [confirming, setConfirming] = useState(false);
   const deletingRef = useRef(false);
   const listState = { datasetListState: location.state?.datasetListState };
@@ -57,11 +68,46 @@ export default function DatasetDetailPage() {
         <DatasetQueryState query={query} />
       ) : (
         <>
-          <DatasetBasicInfo
-            dataset={{ ...dataset, fileSize: dataset.file_size }}
-            current={{ fileName: dataset.file_name, fileSize: dataset.file_size }}
-            allowDownload={false}
-          />
+          <nav
+            aria-label="데이터셋 상세 메뉴"
+            className="flex gap-5 overflow-x-auto border-b border-border"
+          >
+            {tabs.map(item => (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={tab === item.key}
+                onClick={() =>
+                  setParams(
+                    previous => {
+                      const next = new URLSearchParams(previous);
+                      next.set('tab', item.key);
+                      return next;
+                    },
+                    { replace: true, state: location.state }
+                  )
+                }
+                className={`shrink-0 cursor-pointer border-b-2 pb-3 text-sm font-medium ${tab === item.key ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-text'}`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          {tab === 'info' ? (
+            <DatasetBasicInfo
+              dataset={{ ...dataset, fileSize: dataset.file_size }}
+              current={{ fileName: dataset.file_name, fileSize: dataset.file_size }}
+              onDownload={() => downloadDataset(datasetId)}
+            />
+          ) : (
+            <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+              {tab === 'preview' ? (
+                <DatasetApiPreview datasetId={datasetId} />
+              ) : (
+                <DatasetApiMissions datasetId={datasetId} />
+              )}
+            </div>
+          )}
           <PageActionBar label="데이터셋 관리 작업">
             <button
               type="button"

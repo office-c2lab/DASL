@@ -17,6 +17,8 @@ import MissionObjectivesList from '../../../components/missions/MissionObjective
 import { getMissionObjectives } from '../../student/missions/shared/missionObjectives';
 import DeleteConfirmDialog from '../../../components/dialogs/DeleteConfirmDialog';
 import { professorMissionListPath } from '../../../routes/professorMissionNavigation';
+import { MissionPracticeProgressTable } from '../students/progress/PracticeProgressPage';
+import { getMockMissionPracticeRows } from '../../../mocks/missionPracticeMockData';
 
 const detailTabs = [
   ['info', '미션 정보'],
@@ -170,7 +172,13 @@ export default function MissionDetailPage() {
         aria-labelledby={`${tabId}-progress`}
         hidden={tab !== 'progress'}
       >
-        <p className="py-8 text-center text-sm text-muted">실습 현황 조회를 준비하고 있습니다.</p>
+        {tab === 'progress' && (
+          <MissionPracticeProgressTable
+            key={mission.id}
+            missionId={mission.id}
+            allRows={getMockMissionPracticeRows(mission)}
+          />
+        )}
       </div>
       {deleting && (
         <DeleteConfirmDialog

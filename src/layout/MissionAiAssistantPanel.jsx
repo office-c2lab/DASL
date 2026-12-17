@@ -146,7 +146,6 @@ export default function MissionAiAssistantPanel({
                 ? context.datasets.map(dataset => dataset.name).join(' · ')
                 : '선택 전'}
             </p>
-            <span className="inline-block text-xs font-medium text-primary">실습용 목업 응답</span>
           </div>
           {!messages.length && !pendingQuestion && (
             <div aria-label="추천 질문" className="mt-3 grid gap-2">

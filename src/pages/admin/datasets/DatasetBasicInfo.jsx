@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Download, FileSpreadsheet, LoaderCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import DatasetFormSection from './components/DatasetFormSection';
 import { formatFileSize } from './datasetData';
 import { readMockArtifact } from '../../../services/mockBackupDatabase';
+import { getApiErrorMessage } from '../../../api/getApiErrorMessage';
 
 function InfoRows({ rows }) {
   return (
@@ -21,18 +22,23 @@ function InfoRows({ rows }) {
   );
 }
 
-export default function DatasetBasicInfo({ dataset, current, allowDownload = true }) {
+export default function DatasetBasicInfo({ dataset, current, allowDownload = true, onDownload }) {
   const [downloading, setDownloading] = useState(false);
+  const downloadingRef = useRef(false);
+  const canDownload = Boolean(onDownload || current?.fileAssetId);
   async function download() {
-    if (downloading || !current?.fileAssetId) return;
+    if (downloadingRef.current || !canDownload) return;
+    downloadingRef.current = true;
     setDownloading(true);
     try {
-      const artifact = await readMockArtifact('files', current.fileAssetId);
+      const artifact = onDownload
+        ? { blob: await onDownload() }
+        : await readMockArtifact('files', current.fileAssetId);
       if (!artifact?.blob) throw new Error('원본 파일을 찾을 수 없습니다.');
       const url = URL.createObjectURL(artifact.blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = current.fileName || artifact.name || dataset.name;
+      link.download = current?.fileName || artifact.name || dataset.name;
       document.body.append(link);
       try {
         link.click();
@@ -41,8 +47,9 @@ export default function DatasetBasicInfo({ dataset, current, allowDownload = tru
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
     } catch (error) {
-      toast.error(error.message || '파일을 다운로드할 수 없습니다.');
+      toast.error(getApiErrorMessage(error, '파일을 다운로드할 수 없습니다.'));
     } finally {
+      downloadingRef.current = false;
       setDownloading(false);
     }
   }
@@ -75,7 +82,7 @@ export default function DatasetBasicInfo({ dataset, current, allowDownload = tru
             <button
               type="button"
               onClick={download}
-              disabled={downloading || !current?.fileAssetId}
+              disabled={downloading || !canDownload}
               aria-label={
                 downloading
                   ? '파일 다운로드 준비 중'

@@ -2,6 +2,8 @@ import useDatasetTable from '../../../hooks/useDatasetTable';
 import { profileTable } from './datasetFile';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
+import { useDatasetPreview } from '../../../hooks/useDatasets';
+import DatasetQueryState from './components/DatasetQueryState';
 
 const DistributionChart = lazy(() => import('../../../components/charts/DistributionChart'));
 const cardClass = 'min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-5';
@@ -14,6 +16,16 @@ const statistic = value =>
   value === null || value === undefined
     ? '—'
     : Number(value).toLocaleString('ko-KR', { maximumSignificantDigits: 6 });
+
+export function DatasetApiPreview({ datasetId }) {
+  const query = useDatasetPreview(datasetId);
+  if (query.isPending || query.isError) return <DatasetQueryState query={query} />;
+  if (!query.data.columns.length)
+    return <p className="py-8 text-center text-sm text-muted">미리보기할 데이터가 없습니다.</p>;
+  return (
+    <DatasetPreviewContent version={{ columns: query.data.columns, preview: query.data.rows }} />
+  );
+}
 
 function Distribution({ profiles }) {
   const [columnName, setColumnName] = useState('');
@@ -106,22 +118,19 @@ function DatasetProfilingContent({ dataset, version, ...props }) {
   );
 }
 
-function DatasetPreviewContent({ version, profiling }) {
+export function DatasetPreviewContent({ version, profiling }) {
   const profiles = version.profiles || [];
+  const previewSummary = `${version.rowCount == null ? `상위 ${version.preview.length}행 미리보기 · 최대 50행` : `총 ${number(version.rowCount)}행 중 ${version.preview.length}행 미리보기`} · 긴 셀 값은 500자까지 표시합니다.`;
   return (
     <div className="space-y-5">
       <div className={profiling ? `${cardClass} space-y-5` : 'space-y-5'}>
         <div className="flex min-w-0 items-center gap-3">
           <h2 className={`shrink-0 whitespace-nowrap font-semibold ${profiling ? 'flex-1' : ''}`}>
-            {profiling ? '데이터 품질 요약' : '샘플 데이터'}
+            {profiling ? '데이터 품질 요약' : '데이터 미리보기'}
           </h2>
           {!profiling && (
-            <p
-              className="min-w-0 flex-1 truncate text-xs text-muted"
-              title={`총 ${number(version.rowCount)}행 중 ${version.preview.length}행 미리보기 · 긴 셀 값은 500자까지 표시합니다.`}
-            >
-              총 {number(version.rowCount)}행 중 {version.preview.length}행 미리보기 · 긴 셀 값은
-              500자까지 표시합니다.
+            <p className="min-w-0 flex-1 truncate text-xs text-muted" title={previewSummary}>
+              {previewSummary}
             </p>
           )}
         </div>
@@ -169,6 +178,13 @@ function DatasetPreviewContent({ version, profiling }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
+              {!profiling && !version.preview.length && (
+                <tr>
+                  <td colSpan={version.columns.length} className="py-8 text-center text-muted">
+                    표시할 데이터 행이 없습니다.
+                  </td>
+                </tr>
+              )}
               {profiling
                 ? profiles.map(column => (
                     <tr key={column.name}>
@@ -193,9 +209,13 @@ function DatasetPreviewContent({ version, profiling }) {
                       {row.map((value, column) => (
                         <td
                           key={column}
-                          className="max-w-64 min-w-24 break-words px-3 py-2.5 first:pl-0"
+                          className="max-w-64 min-w-24 whitespace-pre-wrap break-words px-3 py-2.5 first:pl-0"
                         >
-                          {value || <span className="text-disabled">빈 값</span>}
+                          {value == null || value === '' ? (
+                            <span className="text-disabled">빈 값</span>
+                          ) : (
+                            value
+                          )}
                         </td>
                       ))}
                     </tr>

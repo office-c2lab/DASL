@@ -47,19 +47,12 @@ export default function PracticeProgressPage() {
 }
 
 export function MissionPracticeProgress({ missionId }) {
-  const location = useLocation();
-  const restored = location.state?.missionPracticeListStates?.[missionId];
   const role = useAuthStore(state => state.role);
   const account = useAuthStore(state => state.profile?.username?.trim() || '');
   const data = useMissionAssignmentsStore(state => state.data);
   const missionState = useStudentMissionStore();
   const analysisState = useStudentAnalysisStore();
   const submissions = useStudentSubmissionStore(state => state.submissions);
-  const [status, setStatus] = useState(restored?.status ?? 'all');
-  const [searchInput, setSearchInput] = useState(restored?.searchInput ?? '');
-  const [query, setQuery] = useState(restored?.query ?? '');
-  const [page, setPage] = useState(restored?.page ?? 1);
-  const { containerRef, rowsPerPage, reserveHeight } = useAdaptiveRowsPerPage();
   const allRows = getProfessorPracticeRows(data, { role, account }, (mission, student) =>
     getMissionPracticeState(
       { ...mission, status: 'notStarted' },
@@ -70,6 +63,17 @@ export function MissionPracticeProgress({ missionId }) {
       { submissions }
     )
   ).filter(row => row.mission.id === missionId);
+  return <MissionPracticeProgressTable key={missionId} missionId={missionId} allRows={allRows} />;
+}
+
+export function MissionPracticeProgressTable({ missionId, allRows }) {
+  const location = useLocation();
+  const restored = location.state?.missionPracticeListStates?.[missionId];
+  const [status, setStatus] = useState(restored?.status ?? 'all');
+  const [searchInput, setSearchInput] = useState(restored?.searchInput ?? '');
+  const [query, setQuery] = useState(restored?.query ?? '');
+  const [page, setPage] = useState(restored?.page ?? 1);
+  const { containerRef, rowsPerPage, reserveHeight } = useAdaptiveRowsPerPage();
   const filtered = filterProfessorPracticeRows(allRows, { status, missionId, query });
   const { rows, currentPage, totalPages } = paginateUsers(filtered, page, rowsPerPage);
   function reset() {

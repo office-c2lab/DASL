@@ -2,7 +2,10 @@ import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/
 import {
   createDataset,
   deleteDataset,
+  downloadDataset,
   getDataset,
+  getDatasetMissions,
+  getDatasetPreview,
   getDatasets,
   toggleDatasetStatus,
   updateDataset,
@@ -13,6 +16,9 @@ export const datasetQueryKeys = {
   list: ['datasets', 'list'],
   activeForMissions: ['datasets', 'active-for-missions'],
   detail: id => ['datasets', 'detail', id],
+  preview: id => ['datasets', 'detail', id, 'preview'],
+  missionUsage: ['datasets', 'mission-usage'],
+  missions: id => ['datasets', 'mission-usage', id],
 };
 
 export function useDatasets() {
@@ -39,6 +45,26 @@ export function useDataset(id) {
   });
 }
 
+export function useDownloadDataset() {
+  return useMutation({ mutationFn: id => downloadDataset(id) });
+}
+
+export function useDatasetPreview(id) {
+  return useQuery({
+    queryKey: datasetQueryKeys.preview(id),
+    queryFn: ({ signal }) => getDatasetPreview(id, { signal }),
+    enabled: Boolean(id),
+  });
+}
+
+export function useDatasetMissions(id) {
+  return useQuery({
+    queryKey: datasetQueryKeys.missions(id),
+    queryFn: ({ signal }) => getDatasetMissions(id, { signal }),
+    enabled: Boolean(id),
+  });
+}
+
 function useDatasetMutation(mutationFn, { deleting = false } = {}) {
   const client = useQueryClient();
   return useMutation({
@@ -49,6 +75,8 @@ function useDatasetMutation(mutationFn, { deleting = false } = {}) {
         // Unmounting the detail page after deletion must not refetch the removed item.
         await client.cancelQueries({ queryKey: datasetQueryKeys.all });
         client.removeQueries({ queryKey: datasetQueryKeys.detail(variables), exact: true });
+        client.removeQueries({ queryKey: datasetQueryKeys.preview(variables), exact: true });
+        client.removeQueries({ queryKey: datasetQueryKeys.missions(variables), exact: true });
         client.setQueryData(datasetQueryKeys.list, datasets =>
           datasets?.filter(dataset => dataset.id !== variables)
         );

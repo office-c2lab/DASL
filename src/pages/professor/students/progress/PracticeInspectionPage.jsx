@@ -22,7 +22,7 @@ import PracticeInspectionStages from './PracticeInspectionStages';
 import PracticeProgressBar from './PracticeProgressBar';
 import ReviewTriggerButton from '../../../../components/review/ReviewTriggerButton';
 import PracticeFeedbackPanel from './PracticeFeedbackPanel';
-import { missionStatuses } from '../../../student/missions/shared/studentMissionData';
+import { missionStatuses } from '../../../student/missions/shared/missionUiConfig';
 
 export default function PracticeInspectionPage() {
   const { studentId, missionId } = useParams();

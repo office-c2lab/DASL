@@ -1,14 +1,16 @@
 import { managementMissions } from '../../../professor/missions/missionManagementData.js';
 import { getMissionDatasets } from '../dataset/studentMissionDatasetData.js';
+import { getLegacyPracticeOverview } from '../../../../mocks/legacyPracticeOverview.js';
 
 // Resolve cached API IDs for local checkpoints; retained examples support older saved work.
 export function getStudentPracticeMission(data, missionId, studentId) {
-  return (
-    data.studentApiCatalog?.[studentId]?.missions?.[missionId] ??
+  const remote = data.studentApiCatalog?.[studentId]?.missions?.[missionId];
+  if (remote) return remote;
+  const legacy =
     data.professorMissions?.find(mission => mission.id === missionId) ??
     managementMissions.find(mission => mission.id === missionId) ??
-    null
-  );
+    null;
+  return legacy ? { ...legacy, overview: getLegacyPracticeOverview(legacy) } : null;
 }
 
 export function getStudentPracticeDatasets(data, studentId, mission) {

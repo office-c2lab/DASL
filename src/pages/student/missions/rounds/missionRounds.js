@@ -2,7 +2,7 @@ import {
   getStudentPracticeMission,
   getStudentPracticeDatasets,
 } from '../shared/studentMissionCatalog.js';
-import { missionSteps } from '../shared/studentMissionData.js';
+import { missionSteps } from '../shared/missionUiConfig.js';
 import { sliceStudentMissionWork } from '../shared/practiceCheckpoint.js';
 import { resolveStudentMissionContent } from '../shared/missionObjectives.js';
 import { getSubmittedArtifactSnapshot } from '../submission/submissionArtifacts.js';

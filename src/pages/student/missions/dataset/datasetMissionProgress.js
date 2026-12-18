@@ -1,5 +1,5 @@
 import { getDatasetProgress } from '../shared/missionProgress.js';
-import { missionSteps } from '../shared/studentMissionData.js';
+import { missionSteps } from '../shared/missionUiConfig.js';
 import { getAnalysisDatasetReadiness } from '../analysis/analysisDatasetReadiness.js';
 import { getAnalysisRunReadiness } from '../analysis/missionAnalysisState.js';
 

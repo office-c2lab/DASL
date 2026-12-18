@@ -1,4 +1,4 @@
-import { missionSteps } from './studentMissionData.js';
+import { missionSteps } from './missionUiConfig.js';
 
 export const studentSourcePendingMessage =
   '실습용 원본 데이터가 아직 준비되지 않았습니다. 미리보기는 확인할 수 있습니다.';

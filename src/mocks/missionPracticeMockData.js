@@ -1,4 +1,4 @@
-import { missionSteps } from '../pages/student/missions/shared/studentMissionData.js';
+import { missionSteps } from '../pages/student/missions/shared/missionUiConfig.js';
 
 const examples = [
   ['김민준', 'notStarted', 0, null],

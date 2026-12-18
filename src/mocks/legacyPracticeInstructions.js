@@ -1,4 +1,4 @@
-// Default content for the preview missions; authored overviews take priority.
+// Retained for saved practice history and professor workspace examples.
 export const studentMissionInstructions = {
   'regional-living-linkage': [
     {

@@ -1,17 +1,7 @@
-// Dataset assignments for the current preview mission catalog.
-// Entries resolve only to active registered datasets; missing records are never fabricated.
-const missionDatasetIds = {
-  'regional-living-linkage': ['population', 'traffic', 'facilities'],
-  'public-facilities': ['facilities', 'population', 'districts'],
-  'chuncheon-population': ['population', 'districts', 'households', 'facilities'],
-  'traffic-safety': ['accidents', 'traffic', 'safety', 'districts', 'population'],
-  'welfare-demand': ['population', 'welfare', 'districts'],
-  'regional-consumption': ['consumption', 'population', 'districts'],
-  'living-environment': ['waste', 'districts'],
-};
+import { legacyMissionDatasetIds } from '../../../../mocks/legacyMissionDatasetIds.js';
 
 export function getMissionDatasets(missionId, registeredDatasets, mission) {
-  return (mission?.datasetIds ?? missionDatasetIds[missionId] ?? [])
+  return (mission?.datasetIds ?? legacyMissionDatasetIds[missionId] ?? [])
     .map(id => registeredDatasets.find(dataset => dataset.id === id && dataset.active))
     .filter(Boolean);
 }

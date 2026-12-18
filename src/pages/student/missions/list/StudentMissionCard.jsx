@@ -9,7 +9,7 @@ import {
   deepPrimaryButtonClass,
 } from '../../../../components/buttons/buttonStyles';
 import { getStudentMissionListStatus } from './studentMissionList';
-import { missionStatuses } from '../shared/studentMissionData';
+import { missionStatuses } from '../shared/missionUiConfig';
 import { useAuthStore } from '../../../../stores/useAuthStore';
 import { useStudentRoundSelectionStore } from '../../../../stores/useStudentRoundSelectionStore';
 

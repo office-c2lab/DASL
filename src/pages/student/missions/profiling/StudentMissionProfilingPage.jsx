@@ -238,15 +238,35 @@ function DatasetProfiling({ dataset, studentId, mission }) {
 }
 
 function MissionProfiling({ mission }) {
-  const { studentId, dataset: selected, reason } = useMissionProfilingAccess(mission.id);
+  const {
+    studentId,
+    dataset: selected,
+    allowed,
+    reason,
+  } = useMissionProfilingAccess(mission.id);
+
   const basePath = `/student/missions/${encodeURIComponent(mission.id)}`;
 
+  const version = selected?.versions?.find(
+    item => item.id === selected.currentVersionId
+  );
+
+  const canRenderProfiling =
+    allowed && Boolean(version) && Array.isArray(version?.columns);
+
+  const unavailableReason =
+    reason || '데이터셋의 버전 정보를 확인할 수 없습니다.';
+
   return (
-    <section aria-labelledby="mission-profiling-title" className="space-y-5">
+    <section
+      aria-labelledby="mission-profiling-title"
+      className="space-y-5"
+    >
       <h1 id="mission-profiling-title" className="sr-only">
         데이터 프로파일링
       </h1>
-      {selected ? (
+
+      {canRenderProfiling ? (
         <DatasetProfiling
           key={`${studentId}-${mission.id}-${selected.id}-${selected.currentVersionId}`}
           dataset={selected}
@@ -260,14 +280,26 @@ function MissionProfiling({ mission }) {
             className="mx-auto mb-3 text-disabled"
             aria-hidden="true"
           />
-          <p className="text-sm text-muted">{reason}</p>
-          <Link to={`${basePath}/dataset`} className={`${secondaryButtonClass} mt-4`}>
+
+          <p className="text-sm text-muted">
+            {unavailableReason}
+          </p>
+
+          <Link
+            to={`${basePath}/dataset`}
+            className={`${secondaryButtonClass} mt-4`}
+          >
             데이터 선택으로 이동
           </Link>
         </div>
       )}
-      {!selected && (
-        <StudentMissionActionBar missionId={mission.id} current="profiling" previous="dataset" />
+
+      {!canRenderProfiling && (
+        <StudentMissionActionBar
+          missionId={mission.id}
+          current="profiling"
+          previous="dataset"
+        />
       )}
     </section>
   );

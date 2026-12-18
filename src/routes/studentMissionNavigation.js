@@ -1,5 +1,5 @@
 import { getStudentResultRoundsPath } from './studentResultNavigation.js';
-import { missionSteps } from '../pages/student/missions/shared/studentMissionData.js';
+import { missionSteps } from '../pages/student/missions/shared/missionUiConfig.js';
 
 export const studentMissionStepDestinations = [
   'profiling',

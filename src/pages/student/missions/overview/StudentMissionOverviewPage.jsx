@@ -76,7 +76,7 @@ export default function StudentMissionOverviewPage() {
         >
           <p className="flex min-w-0 items-baseline gap-2">
             <span className="shrink-0 text-muted">담당 교수자</span>
-            <span className="font-medium break-words text-text">{mission.professor}</span>
+            <span className="font-medium break-words text-text">{mission.professor} 교수</span>
           </p>
         </div>
       </header>

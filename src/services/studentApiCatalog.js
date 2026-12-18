@@ -1,5 +1,5 @@
 import { getMockDomain, mutateMockDomain } from './mockDataRepository';
-import { missionSteps } from '../pages/student/missions/shared/studentMissionData';
+import { missionSteps } from '../pages/student/missions/shared/missionUiConfig';
 
 // Only metadata is cached here so unfinished local work can keep the API IDs.
 // Preview rows are never registered as full practice data.

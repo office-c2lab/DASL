@@ -151,6 +151,68 @@ test('student mission API integration preserves server data, account isolation a
     );
 
     await t.test(
+      'API overview never inherits examples, while legacy professor work remains available',
+      async () => {
+        const { getMissionOverview } = await load(
+          'pages/student/missions/overview/studentMissionOverviewData.js'
+        );
+        const { getStudentPracticeMission, getStudentPracticeDatasets } = await load(
+          'pages/student/missions/shared/studentMissionCatalog.js'
+        );
+        const { createMockDomain, mockFileContents } = await load('mocks/mockData.js');
+        const { mergePracticeWorkMocks } = await load('mocks/practiceWorkMockData.js');
+        const { getProfessorPracticeRows } = await load(
+          'pages/professor/students/progress/practiceProgress.js'
+        );
+        const { getPracticeInspection } = await load(
+          'pages/professor/students/progress/practiceInspection.js'
+        );
+        const id = 'chuncheon-population';
+        const emptyOverview = getMissionOverview({ id, source: 'api' });
+        assert.equal(emptyOverview.background, '');
+        assert.deepEqual(emptyOverview.goals, []);
+        assert.deepEqual(emptyOverview.instructions, []);
+        const fixture = mergePracticeWorkMocks({ data: createMockDomain() }, mockFileContents).data;
+        const legacy = getStudentPracticeMission(fixture, id, 'legacy-student');
+        assert.match(legacy.overview.background, /춘천시/);
+        assert.deepEqual(
+          getStudentPracticeDatasets(fixture, 'legacy-student', legacy).map(dataset => dataset.id),
+          ['population', 'districts', 'households', 'facilities'].filter(id =>
+            fixture.datasets.some(dataset => dataset.id === id && dataset.active)
+          )
+        );
+        const remote = {
+          id,
+          source: 'api',
+          title: '서버 미션',
+          datasetIds: [],
+          overview: { background: '서버 배경', goals: [] },
+        };
+        const scoped = {
+          ...fixture,
+          studentApiCatalog: { [studentId]: { missions: { [id]: remote }, datasets: {} } },
+        };
+        assert.deepEqual(getStudentPracticeMission(scoped, id, studentId), remote);
+        assert.deepEqual(getStudentPracticeDatasets(scoped, studentId, remote), []);
+        assert.equal(getMissionOverview(remote).background, '서버 배경');
+        const actor = { role: 'professor', account: 'professor01' };
+        const rows = getProfessorPracticeRows(fixture, actor);
+        assert.ok(rows.length > 0);
+        const submitted = rows.find(row => ['submitted', 'reviewed'].includes(row.status));
+        assert.ok(submitted);
+        const inspection = getPracticeInspection(
+          fixture,
+          actor,
+          submitted.student.id,
+          submitted.mission.id
+        );
+        assert.ok(inspection);
+        assert.ok(inspection.datasets.length > 0);
+        assert.ok(inspection.submissions.length > 0);
+      }
+    );
+
+    await t.test(
       'API UUID selections save and restore even with an empty old professor catalog',
       async () => {
         const { useStudentMissionStore } = await load('stores/useStudentMissionStore.js');
@@ -193,8 +255,8 @@ test('student mission API integration preserves server data, account isolation a
             preview: data,
           })
         );
-        assert.match(markup, /상위 2행 미리보기/);
-        assert.match(markup, /최대 50행/);
+        assert.equal((markup.match(/<th scope="row"/g) ?? []).length, preview.rows.length);
+        assert.match(markup, /최대 50개 행/);
         assert.match(markup, /빈 값/);
         assert.match(markup, />0<\/td>/);
         assert.match(markup, /&lt;script&gt;/);

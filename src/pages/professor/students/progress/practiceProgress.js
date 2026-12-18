@@ -1,6 +1,6 @@
 import { getActiveProfessor } from '../../../admin/users/userAccess.js';
 import { managementMissions } from '../../missions/missionManagementData.js';
-import { missionSteps } from '../../../student/missions/shared/studentMissionData.js';
+import { missionSteps } from '../../../student/missions/shared/missionUiConfig.js';
 import { getSavedPracticeFeedback } from './practiceFeedback.js';
 import { studentMissionNavigation } from '../../../../routes/studentMissionNavigation.js';
 

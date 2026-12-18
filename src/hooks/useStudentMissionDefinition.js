@@ -1,6 +1,5 @@
 import { useAuthStore } from '../stores/useAuthStore';
 import { useMissionAssignmentsStore } from '../stores/useMissionAssignmentsStore';
-import { studentMissions } from '../pages/student/missions/shared/studentMissionData';
 import { getStudentPracticeMission } from '../pages/student/missions/shared/studentMissionCatalog';
 import {
   getPracticeRoundState,
@@ -25,6 +24,9 @@ export default function useStudentMissionDefinition(missionId) {
   if (view?.archive && view.missionId === missionId) {
     return {
       ...view.archive.mission,
+      overview:
+        view.archive.mission.overview ??
+        getStudentPracticeMission(data, missionId, studentId)?.overview,
       status: view.archive.review?.content ? 'reviewed' : 'submitted',
       completedSteps: 6,
       totalSteps: 6,
@@ -35,9 +37,7 @@ export default function useStudentMissionDefinition(missionId) {
   }
 
   return getRoundMissionDefinition(
-    remote?.mission.id === missionId
-      ? remote.mission
-      : studentMissions.find(item => item.id === missionId),
+    remote?.mission.id === missionId ? remote.mission : null,
     getStudentPracticeMission(data, missionId, studentId),
     getPracticeRoundState(data, studentId, missionId)
   );

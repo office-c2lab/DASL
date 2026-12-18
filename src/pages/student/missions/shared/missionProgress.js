@@ -5,7 +5,7 @@ import {
   isGovernanceReviewComplete,
 } from '../governance/missionGovernance.js';
 import { getProfilingCompletion } from '../profiling/missionReviewState.js';
-import { missionSteps } from './studentMissionData.js';
+import { missionSteps } from './missionUiConfig.js';
 import { getMissionDatasetKey } from '../profiling/missionProfiling.js';
 
 export const isCompletedMission = mission => ['submitted', 'reviewed'].includes(mission.status);

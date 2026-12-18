@@ -8,7 +8,7 @@ import {
 import { useStudentPracticeView } from '../stores/studentPracticeViewContext';
 import { StudentMissionApiContext } from '../stores/studentMissionApiContext';
 import StudentMissionQueryState from '../pages/student/missions/shared/StudentMissionQueryState';
-import { missionSteps } from '../pages/student/missions/shared/studentMissionData';
+import { missionSteps } from '../pages/student/missions/shared/missionUiConfig';
 
 export default function StudentMissionApiProvider({ children }) {
   const match = useMatch('/student/missions/:missionId/*');

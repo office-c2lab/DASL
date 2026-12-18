@@ -80,11 +80,7 @@ function DatasetSelection({ mission }) {
           </div>
         )}
       </fieldset>
-      {sourcePending && (
-        <p role="status" className="rounded-lg bg-soft-blue px-4 py-3 text-sm text-text">
-          {studentSourcePendingMessage}
-        </p>
-      )}
+      
       <StudentMissionActionBar
         missionId={mission.id}
         current="dataset"

@@ -99,7 +99,7 @@ export default function MissionPreprocessingPreview({
             aria-label="전처리 데이터 표"
             className="mt-4 min-h-0 flex-1 overflow-auto overscroll-contain"
           >
-            <table className="w-max min-w-full text-left text-xs">
+            <table className="dataset-table w-max min-w-full text-left text-xs">
               <caption className="sr-only">전처리 결과 미리보기</caption>
               <thead className="sticky top-0 z-10 bg-background text-muted">
                 <tr>

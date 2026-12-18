@@ -157,11 +157,11 @@ export function DatasetPreviewContent({ version, profiling }) {
           </div>
         )}
         <div className="max-h-96 overflow-auto">
-          <table className="w-full text-left text-sm">
+          <table className="dataset-table w-full text-left text-sm">
             <caption className="sr-only">
               {profiling ? '컬럼별 프로파일링 결과' : '데이터 미리보기'}
             </caption>
-            <thead className="sticky top-0 bg-surface text-xs text-muted">
+            <thead className="sticky top-0 z-10 bg-background text-xs text-muted">
               <tr>
                 {(profiling
                   ? ['컬럼명', '유형', '결측값', '중복값', '고유값', '최솟값', '최댓값', '평균']

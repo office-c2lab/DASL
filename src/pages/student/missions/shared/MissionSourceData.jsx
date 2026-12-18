@@ -44,7 +44,7 @@ export default function MissionSourceData({
         aria-label={`${datasetName} ${dataLabel} 스크롤 영역`}
         className="min-h-0 flex-1 overflow-auto overscroll-contain"
       >
-        <table className="w-max min-w-full text-left text-sm">
+        <table className="dataset-table w-max min-w-full text-left text-sm">
           <caption className="sr-only">
             {datasetName} {dataLabel}
           </caption>

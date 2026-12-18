@@ -76,7 +76,7 @@ export function saveStudentCheckpoint(data, actor, missionId, step, work, progre
     user => user.role === 'student' && user.username === actor.account && user.status === 'active'
   );
   if (actor.role !== 'student' || !student) throw new Error('학생 로그인 정보를 확인해 주세요.');
-  if (!getStudentPracticeMission(data, missionId))
+  if (!getStudentPracticeMission(data, missionId, student.id))
     throw new Error('저장할 미션을 찾을 수 없습니다.');
   if (!Object.hasOwn(studentMissionNavigation, step))
     throw new Error('저장할 실습 단계를 확인해 주세요.');

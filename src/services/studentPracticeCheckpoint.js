@@ -7,10 +7,12 @@ import { useStudentDashboardStore } from '../stores/useStudentDashboardStore';
 import { useStudentSubmissionStore } from '../stores/useStudentSubmissionStore';
 import { getMockDomain, mutateMockDomain } from './mockDataRepository';
 import { useStudentRoundSelectionStore } from '../stores/useStudentRoundSelectionStore';
-import { getStudentPracticeMission } from '../pages/student/missions/shared/studentMissionCatalog';
+import {
+  getStudentPracticeMission,
+  getStudentPracticeDatasets,
+} from '../pages/student/missions/shared/studentMissionCatalog';
 import { ensureMockStudentIdentity } from './mockStudentIdentity';
 import { getMissionPracticeState } from '../pages/student/missions/shared/missionProgress';
-import { getMissionDatasets } from '../pages/student/missions/dataset/studentMissionDatasetData';
 import { prepareStudentSubmission } from '../pages/student/missions/submission/missionSubmission';
 import {
   getPracticeRoundState,
@@ -121,16 +123,14 @@ export function saveStudentPracticeCheckpoint(missionId, step) {
     const student = data.users.find(
       user => user.role === 'student' && user.username === actor.account && user.status === 'active'
     );
-    const mission = getStudentPracticeMission(data, missionId);
+    const mission = getStudentPracticeMission(data, missionId, student?.id);
     if (!student) throw new Error('학생 실습 정보를 확인할 수 없습니다. 다시 로그인해 주세요.');
     if (!mission) throw new Error('저장할 미션을 찾을 수 없습니다.');
     const key = JSON.stringify([student.id, missionId]);
     const resetId = data.practiceWorkResets?.[key];
     if (resetId && sessionStorage.getItem(`dasl.practiceReset:${key}`) !== resetId)
       throw new Error('실습 정보가 변경되었습니다. 새로고침 후 계속해 주세요.');
-    const datasets = Array.isArray(mission.datasetIds)
-      ? data.datasets.filter(dataset => dataset.active && mission.datasetIds.includes(dataset.id))
-      : getMissionDatasets(missionId, data.datasets);
+    const datasets = getStudentPracticeDatasets(data, student.id, mission);
     const progress = getMissionPracticeState(
       { ...mission, status: 'notStarted' },
       student.id,

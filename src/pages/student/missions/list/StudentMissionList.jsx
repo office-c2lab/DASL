@@ -4,7 +4,8 @@ import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
 import ListFilterBar from '../../../../components/filters/ListFilterBar';
 import StudentMissionCard from './StudentMissionCard';
 import useStudentMissions from '../../../../hooks/useStudentMissions';
-import { studentMissionListIds } from '../shared/studentMissionData';
+import { useStudentMissionListQuery } from '../../../../hooks/useStudentMissionApi';
+import StudentMissionQueryState from '../shared/StudentMissionQueryState';
 import { getStudentMissionList, hasStudentMissionSubmissionHistory } from './studentMissionList';
 import { useAuthStore } from '../../../../stores/useAuthStore';
 import { useStudentSubmissionStore } from '../../../../stores/useStudentSubmissionStore';
@@ -19,25 +20,24 @@ const filters = [
 
 export default function StudentMissionList() {
   const missionsWithProgress = useStudentMissions();
+  const listQuery = useStudentMissionListQuery();
   const studentId = useAuthStore(
     state => state.profile.userId || state.profile.username || state.name
   );
   const submissions = useStudentSubmissionStore(state => state.submissions);
   const data = useMissionAssignmentsStore(state => state.data);
-  const studentMissions = missionsWithProgress
-    .filter(mission => studentMissionListIds.includes(mission.id))
-    .map(mission => {
-      const key = JSON.stringify([studentId, mission.id]);
-      return {
-        ...mission,
-        hasSubmissionHistory: hasStudentMissionSubmissionHistory(mission, {
-          studentId,
-          submissions: submissions[key],
-          history: data.studentPracticeRounds?.[key]?.history,
-          checkpoint: data.studentPracticeSnapshots?.[key],
-        }),
-      };
-    });
+  const studentMissions = missionsWithProgress.map(mission => {
+    const key = JSON.stringify([studentId, mission.id]);
+    return {
+      ...mission,
+      hasSubmissionHistory: hasStudentMissionSubmissionHistory(mission, {
+        studentId,
+        submissions: submissions[key],
+        history: data.studentPracticeRounds?.[key]?.history,
+        checkpoint: data.studentPracticeSnapshots?.[key],
+      }),
+    };
+  });
   const pageLabel = '실습 미션';
   const [filter, setFilter] = useState('all');
   const [searchInput, setSearchInput] = useState('');
@@ -49,6 +49,9 @@ export default function StudentMissionList() {
     setSearchInput('');
     setQuery('');
   }
+
+  if (listQuery.isPending || listQuery.isError)
+    return <StudentMissionQueryState query={listQuery} />;
 
   return (
     <section aria-label={pageLabel} className="space-y-6">

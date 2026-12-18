@@ -18,6 +18,7 @@ export function hasStudentMissionSubmissionHistory(
       ?.length ||
     checkpoint?.progress?.hasSubmission ||
     ['submitted', 'reviewed'].includes(checkpoint?.progress?.status) ||
+    mission.hasSubmissionHistory ||
     mission.hasSubmission ||
     ['submitted', 'reviewed'].includes(mission.status)
   );

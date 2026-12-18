@@ -7,6 +7,7 @@ import {
   getRoundMissionDefinition,
 } from '../pages/student/missions/rounds/missionRounds';
 import { useStudentPracticeView } from '../stores/studentPracticeViewContext';
+import { useStudentMissionApiContext } from '../stores/studentMissionApiContext';
 
 export default function useStudentMissionDefinition(missionId) {
   const studentId = useAuthStore(
@@ -15,6 +16,7 @@ export default function useStudentMissionDefinition(missionId) {
 
   const data = useMissionAssignmentsStore(state => state.data);
   const view = useStudentPracticeView();
+  const remote = useStudentMissionApiContext();
 
   if (!missionId) {
     return null;
@@ -33,8 +35,10 @@ export default function useStudentMissionDefinition(missionId) {
   }
 
   return getRoundMissionDefinition(
-    studentMissions.find(item => item.id === missionId),
-    getStudentPracticeMission(data, missionId),
+    remote?.mission.id === missionId
+      ? remote.mission
+      : studentMissions.find(item => item.id === missionId),
+    getStudentPracticeMission(data, missionId, studentId),
     getPracticeRoundState(data, studentId, missionId)
   );
 }

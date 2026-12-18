@@ -10,7 +10,6 @@ import {
 } from '../../../../components/buttons/buttonStyles';
 import { getStudentMissionListStatus } from './studentMissionList';
 import { missionStatuses } from '../shared/studentMissionData';
-import useMissionDatasets from '../../../../hooks/useMissionDatasets';
 import { useAuthStore } from '../../../../stores/useAuthStore';
 import { useStudentRoundSelectionStore } from '../../../../stores/useStudentRoundSelectionStore';
 
@@ -20,7 +19,6 @@ export default function StudentMissionCard({ mission }) {
     state => state.profile.userId || state.profile.username || state.name
   );
   const selectRound = useStudentRoundSelectionStore(state => state.selectRound);
-  const datasets = useMissionDatasets(mission.id);
   const statusId = getStudentMissionListStatus(mission);
   const status = missionStatuses[statusId];
   const inProgress = getStudentMissionListStatus(mission) === 'inProgress';
@@ -69,7 +67,7 @@ export default function StudentMissionCard({ mission }) {
         </div>
         <div className="flex justify-between gap-3">
           <dt className="text-muted">활용 데이터셋</dt>
-          <dd className="text-text">{datasets.length}개</dd>
+          <dd className="text-text">{mission.datasetCount}개</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt className="text-muted">진행도</dt>

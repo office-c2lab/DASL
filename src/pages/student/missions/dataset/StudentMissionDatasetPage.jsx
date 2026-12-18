@@ -16,6 +16,7 @@ import { useStudentAnalysisStore } from '../../../../stores/useStudentAnalysisSt
 import { useStudentDashboardStore } from '../../../../stores/useStudentDashboardStore';
 import { useStudentSubmissionStore } from '../../../../stores/useStudentSubmissionStore';
 import { getDatasetMissionProgress } from './datasetMissionProgress';
+import { studentSourcePendingMessage } from '../shared/studentApiData';
 
 function DatasetSelection({ mission }) {
   const studentId = useAuthStore(
@@ -33,6 +34,7 @@ function DatasetSelection({ mission }) {
   const selected = datasets.filter(dataset => selectedIds.includes(dataset.id));
   const preview = datasets.find(dataset => dataset.id === previewId);
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
+  const sourcePending = selected.some(dataset => dataset.remote && !dataset.currentVersionId);
 
   function renderPracticeDataset(dataset) {
     const progress = getDatasetMissionProgress(dataset, studentId, mission.id, {
@@ -78,13 +80,20 @@ function DatasetSelection({ mission }) {
           </div>
         )}
       </fieldset>
+      {sourcePending && (
+        <p role="status" className="rounded-lg bg-soft-blue px-4 py-3 text-sm text-text">
+          {studentSourcePendingMessage}
+        </p>
+      )}
       <StudentMissionActionBar
         missionId={mission.id}
         current="dataset"
         previous="overview"
         next={canPractice || mission.readOnlyRound ? 'profiling' : undefined}
-        nextDisabled={selected.length === 0}
-        nextDisabledReason="실습에 사용할 데이터셋을 선택해 주세요."
+        nextDisabled={selected.length === 0 || sourcePending}
+        nextDisabledReason={
+          sourcePending ? studentSourcePendingMessage : '실습에 사용할 데이터셋을 선택해 주세요.'
+        }
       />
       {preview && (
         <MissionDatasetPreviewDialog

@@ -1,0 +1,91 @@
+import { useQuery } from '@tanstack/react-query';
+import { useAuthStore } from '../stores/useAuthStore';
+import {
+  getStudentMissions,
+  getStudentMission,
+  getStudentMissionDatasets,
+  getStudentDatasetPreview,
+} from '../api/studentMissionApi';
+import {
+  mapStudentMissionSummary,
+  mapStudentMissionDetail,
+  mapStudentMissionDataset,
+} from '../pages/student/missions/shared/studentApiData';
+import { cacheStudentApiCatalog } from '../services/studentApiCatalog';
+
+export const studentMissionQueryKeys = {
+  all: ['student-missions'],
+  list: studentId => ['student-missions', studentId, 'list'],
+  detail: (studentId, id) => ['student-missions', studentId, 'detail', id],
+  datasets: (studentId, id) => ['student-missions', studentId, 'datasets', id],
+  preview: (studentId, id) => ['student-missions', studentId, 'preview', id],
+};
+
+function useStudentId() {
+  return useAuthStore(state =>
+    state.isLoggedIn && state.role === 'student' ? state.profile.userId : null
+  );
+}
+
+export const studentMissionQueries = {
+  list: studentId => ({
+    queryKey: studentMissionQueryKeys.list(studentId),
+    queryFn: async ({ signal }) => {
+      const data = (await getStudentMissions({ signal })).map(mapStudentMissionSummary);
+      cacheStudentApiCatalog(studentId, { missions: data });
+      return data;
+    },
+  }),
+  detail: (studentId, id) => ({
+    queryKey: studentMissionQueryKeys.detail(studentId, id),
+    queryFn: async ({ signal }) => {
+      const data = mapStudentMissionDetail(id, await getStudentMission(id, { signal }));
+      cacheStudentApiCatalog(studentId, { missions: [data] });
+      return data;
+    },
+  }),
+  datasets: (studentId, id) => ({
+    queryKey: studentMissionQueryKeys.datasets(studentId, id),
+    queryFn: async ({ signal }) => {
+      const data = (await getStudentMissionDatasets(id, { signal })).map(mapStudentMissionDataset);
+      cacheStudentApiCatalog(studentId, { missionId: id, datasets: data });
+      return data;
+    },
+  }),
+  preview: (studentId, id) => ({
+    queryKey: studentMissionQueryKeys.preview(studentId, id),
+    queryFn: ({ signal }) => getStudentDatasetPreview(id, { signal }),
+  }),
+};
+
+export function useStudentMissionListQuery({ enabled = true } = {}) {
+  const studentId = useStudentId();
+  return useQuery({
+    ...studentMissionQueries.list(studentId),
+    enabled: Boolean(studentId && enabled),
+  });
+}
+
+export function useStudentMissionQuery(id, { enabled = true } = {}) {
+  const studentId = useStudentId();
+  return useQuery({
+    ...studentMissionQueries.detail(studentId, id),
+    enabled: Boolean(studentId && id && enabled),
+  });
+}
+
+export function useStudentMissionDatasetsQuery(id, { enabled = true } = {}) {
+  const studentId = useStudentId();
+  return useQuery({
+    ...studentMissionQueries.datasets(studentId, id),
+    enabled: Boolean(studentId && id && enabled),
+  });
+}
+
+export function useStudentDatasetPreview(id) {
+  const studentId = useStudentId();
+  return useQuery({
+    ...studentMissionQueries.preview(studentId, id),
+    enabled: Boolean(studentId && id),
+  });
+}

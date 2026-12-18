@@ -1,10 +1,12 @@
-import { getStudentPracticeMission } from '../shared/studentMissionCatalog.js';
+import {
+  getStudentPracticeMission,
+  getStudentPracticeDatasets,
+} from '../shared/studentMissionCatalog.js';
 import { missionSteps } from '../shared/studentMissionData.js';
 import { sliceStudentMissionWork } from '../shared/practiceCheckpoint.js';
 import { resolveStudentMissionContent } from '../shared/missionObjectives.js';
 import { getSubmittedArtifactSnapshot } from '../submission/submissionArtifacts.js';
 import { getSavedPracticeFeedback } from '../../../professor/students/progress/practiceFeedback.js';
-import { getMissionDatasets } from '../dataset/studentMissionDatasetData.js';
 
 export function getPracticeRoundState(data, studentId, missionId) {
   return (
@@ -94,7 +96,7 @@ export function startNextPracticeRound(
     user => user.role === 'student' && user.username === actor.account && user.status === 'active'
   );
   if (actor.role !== 'student' || !student) throw new Error('학생 로그인 정보를 확인해 주세요.');
-  const mission = getStudentPracticeMission(data, missionId);
+  const mission = getStudentPracticeMission(data, missionId, student.id);
   if (!mission) throw new Error('미션을 찾을 수 없습니다.');
   const key = JSON.stringify([student.id, missionId]);
   const round = getPracticeRoundState(data, student.id, missionId);
@@ -134,7 +136,7 @@ export function startNextPracticeRound(
     submission,
     review,
     work: roundWork,
-    datasets: getMissionDatasets(missionId, data.datasets ?? [], mission).map(dataset => ({
+    datasets: getStudentPracticeDatasets(data, student.id, mission).map(dataset => ({
       ...dataset,
       currentVersionId:
         dataset.id === selectedDatasetId

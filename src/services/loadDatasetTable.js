@@ -1,8 +1,10 @@
 import { subtle } from './cryptoCompat.js';
 import { readMockArtifact } from './mockBackupDatabase.js';
 import { parseDatasetFile } from '../pages/admin/datasets/datasetFile.js';
+import { studentSourcePendingMessage } from '../pages/student/missions/shared/studentApiData.js';
 
 export async function loadDatasetTable(dataset, { readFile = readMockArtifact } = {}) {
+  if (dataset.remote) throw new Error(studentSourcePendingMessage);
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
   if (!version?.fileAssetId)
     throw new Error('등록된 원본 파일이 없습니다. 담당 교수자에게 확인해 주세요.');

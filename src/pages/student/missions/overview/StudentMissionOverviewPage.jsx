@@ -2,8 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import StudentMissionActionBar from '../../../../layout/StudentMissionActionBar';
-import { missionStatuses } from '../shared/studentMissionData';
-import useStudentMissions from '../../../../hooks/useStudentMissions';
+import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
 import { getMissionOverview } from './studentMissionOverviewData';
 import MissionObjectivesList from '../../../../components/missions/MissionObjectivesList';
 import { getMissionObjectives } from '../shared/missionObjectives';
@@ -38,8 +37,7 @@ function MissionBackground({ overview }) {
 
 export default function StudentMissionOverviewPage() {
   const { missionId } = useParams();
-  const studentMissions = useStudentMissions();
-  const mission = studentMissions.find(item => item.id === missionId);
+  const mission = useStudentMissionDefinition(missionId);
 
   if (!mission)
     return (
@@ -51,7 +49,6 @@ export default function StudentMissionOverviewPage() {
       </section>
     );
 
-  const status = missionStatuses[mission.status];
   const overview = getMissionOverview(mission);
   const canPractice = ['notStarted', 'inProgress'].includes(mission.status);
 
@@ -81,7 +78,6 @@ export default function StudentMissionOverviewPage() {
             <span className="shrink-0 text-muted">담당 교수자</span>
             <span className="font-medium break-words text-text">{mission.professor}</span>
           </p>
-         
         </div>
       </header>
 

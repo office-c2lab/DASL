@@ -11,6 +11,7 @@ import {
 import { getMissionDatasetKey } from '../profiling/missionProfiling';
 import { getAnalysisDatasetReadiness } from '../analysis/analysisDatasetReadiness';
 import MissionSourceData from '../shared/MissionSourceData';
+import StudentDatasetApiPreview from './StudentDatasetApiPreview';
 
 export default function MissionDatasetPreviewDialog({
   dataset,
@@ -21,25 +22,10 @@ export default function MissionDatasetPreviewDialog({
 }) {
   const ref = useRef(null);
   const titleId = useId();
-  const source = useDatasetTable(dataset);
   const state = useStudentMissionStore();
   const readiness = preprocessed
     ? getAnalysisDatasetReadiness(dataset, studentId, missionId, state)
     : { allowed: false };
-  const session = getCurrentPreprocessingSession(
-    dataset,
-    getMissionDatasetKey(studentId, missionId, dataset.id),
-    state
-  );
-  const operations = readiness.allowed ? session?.operations : null;
-  const preview = useMemo(() => {
-    if (!operations || source.loading || source.error) return source;
-    try {
-      return { ...source, ...replayPreprocessing(source.columns, source.rows, operations) };
-    } catch (error) {
-      return { ...source, error: error.message };
-    }
-  }, [operations, source]);
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
@@ -58,7 +44,7 @@ export default function MissionDatasetPreviewDialog({
       >
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4">
           <h2 id={titleId} className="text-base font-semibold">
-            {dataset.name} {readiness.allowed ? '전처리 결과' : '원본'} 미리보기
+            {dataset.name} {readiness.allowed ? '전처리 결과' : ''} 미리보기
           </h2>
           <button
             type="button"
@@ -70,7 +56,16 @@ export default function MissionDatasetPreviewDialog({
           </button>
         </header>
         <div className="flex min-h-0 flex-1 flex-col overflow-auto p-5">
-          <MissionSourceData datasetName={dataset.name} source={preview} />
+          {dataset.remote ? (
+            <StudentDatasetApiPreview dataset={dataset} />
+          ) : (
+            <LocalDatasetPreview
+              dataset={dataset}
+              studentId={studentId}
+              missionId={missionId}
+              readiness={readiness}
+            />
+          )}
         </div>
         <footer className="flex shrink-0 justify-end border-t border-border px-5 py-3">
           <button type="button" onClick={onClose} className={secondaryButtonClass}>
@@ -80,4 +75,24 @@ export default function MissionDatasetPreviewDialog({
       </dialog>
     </ModalPortal>
   );
+}
+
+function LocalDatasetPreview({ dataset, studentId, missionId, readiness }) {
+  const source = useDatasetTable(dataset);
+  const state = useStudentMissionStore();
+  const session = getCurrentPreprocessingSession(
+    dataset,
+    getMissionDatasetKey(studentId, missionId, dataset.id),
+    state
+  );
+  const operations = readiness.allowed ? session?.operations : null;
+  const preview = useMemo(() => {
+    if (!operations || source.loading || source.error) return source;
+    try {
+      return { ...source, ...replayPreprocessing(source.columns, source.rows, operations) };
+    } catch (error) {
+      return { ...source, error: error.message };
+    }
+  }, [operations, source]);
+  return <MissionSourceData datasetName={dataset.name} source={preview} />;
 }

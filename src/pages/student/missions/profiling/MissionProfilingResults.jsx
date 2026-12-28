@@ -1,4 +1,5 @@
 import { ChartNoAxesCombined } from 'lucide-react';
+import VirtualDataTable from '../../../../components/table/VirtualDataTable';
 
 const number = value =>
   value === null || value === undefined
@@ -19,7 +20,18 @@ export default function MissionProfilingResults({ result, stale, selectedColumn,
     ...(result.checks.includes('duplicates') ? [{ key: 'duplicates', label: '중복값' }] : []),
     ...(result.checks.includes('unique') ? [{ key: 'unique', label: '고유값' }] : []),
   ];
-  const showStatistics = result.checks.includes('statistics');
+  const fields = [
+    { label: '컬럼명', text: profile => profile.name },
+    { label: '유형', text: profile => profile.typeLabel ?? profile.type ?? '' },
+    ...metrics.map(({ key, label }) => ({ label, text: profile => number(profile[key]) })),
+    ...(result.checks.includes('statistics')
+      ? [
+          ['min', '최솟값'],
+          ['max', '최댓값'],
+          ['mean', '평균'],
+        ].map(([key, label]) => ({ label, text: profile => number(profile.statistics?.[key]) }))
+      : []),
+  ];
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -28,82 +40,40 @@ export default function MissionProfilingResults({ result, stale, selectedColumn,
           점검 조건이 변경되었습니다. 현재 조건으로 다시 실행해 주세요.
         </p>
       )}
-      <div className="min-h-0 overflow-auto overscroll-contain">
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">전체 데이터 프로파일링 결과</caption>
-          <thead className="sticky top-0 z-10 bg-background text-xs text-muted">
-            <tr>
-              {[
-                '컬럼명',
-                '유형',
-                ...metrics.map(metric => metric.label),
-                ...(showStatistics ? ['최솟값', '최댓값', '평균'] : []),
-              ].map(label => (
-                <th
-                  key={label}
-                  scope="col"
-                  className="border-b border-border px-3 py-3 font-medium whitespace-nowrap"
-                >
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {result.profiles.map(profile => (
-              <tr
-                key={profile.name}
-                onClick={
-                  onSelectColumn
-                    ? event => {
-                        if (!event.target.closest('button')) onSelectColumn(profile.name);
-                      }
-                    : undefined
-                }
-                className={
-                  onSelectColumn
-                    ? `cursor-pointer transition-colors ${selectedColumn === profile.name ? 'bg-soft-blue' : 'hover:bg-background'}`
-                    : ''
-                }
+      <VirtualDataTable
+        caption="전체 데이터 프로파일링 결과"
+        ariaLabel="프로파일링 결과 스크롤 영역"
+        className="min-h-0 overscroll-contain"
+        columns={fields.map(field => field.label)}
+        rows={result.profiles}
+        rowHeaderColumn={0}
+        getCellText={(profile, index) => fields[index].text(profile)}
+        getRowKey={profile => profile.name}
+        getRowProps={profile =>
+          onSelectColumn && {
+            onClick: event => {
+              if (!event.target.closest('button')) onSelectColumn(profile.name);
+            },
+            className: `cursor-pointer transition-colors ${selectedColumn === profile.name ? 'bg-soft-blue' : 'hover:bg-background'}`,
+          }
+        }
+        renderCell={(profile, index, text) => {
+          if (index === 0 && onSelectColumn)
+            return (
+              <button
+                type="button"
+                onClick={() => onSelectColumn(profile.name)}
+                aria-label={`${profile.name} 품질 검토`}
+                aria-pressed={selectedColumn === profile.name}
+                className="max-w-full cursor-pointer truncate text-left align-bottom hover:text-primary"
               >
-                <th scope="row" className="px-3 py-3 font-medium whitespace-nowrap">
-                  {onSelectColumn ? (
-                    <button
-                      type="button"
-                      onClick={() => onSelectColumn(profile.name)}
-                      aria-label={`${profile.name} 품질 검토`}
-                      aria-pressed={selectedColumn === profile.name}
-                      className="cursor-pointer text-left hover:text-primary"
-                    >
-                      {profile.name}
-                    </button>
-                  ) : (
-                    profile.name
-                  )}
-                </th>
-                <td className="px-3 py-3 text-xs whitespace-nowrap text-muted">
-                  {profile.typeLabel ?? profile.type}
-                </td>
-                {metrics.map(metric => (
-                  <td key={metric.key} className="px-3 py-3 tabular-nums">
-                    {number(profile[metric.key])}
-                  </td>
-                ))}
-                {showStatistics &&
-                  ['min', 'max', 'mean'].map(key => (
-                    <td
-                      key={key}
-
-                      className="px-3 py-3 tabular-nums"
-                    >
-                      {number(profile.statistics?.[key])}
-                    </td>
-                  ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                {text}
+              </button>
+            );
+          if (index === 1) return <span className="text-xs text-muted">{text}</span>;
+          return index ? <span className="tabular-nums">{text}</span> : text;
+        }}
+      />
     </div>
   );
 }

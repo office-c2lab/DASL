@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useLayoutEffect, useRef } from 'react';
+import VirtualDataTable from '../../../../components/table/VirtualDataTable';
 import { chartTooltipProps } from '../../../../components/tooltip/tooltipStyles';
 import { dashboardTextClassName, dashboardTextContent } from './missionDashboardText';
 import { formatAnalysisValue, getAnalysisResultTable } from '../analysis/missionAnalysisResultData';
@@ -26,6 +27,7 @@ import {
   getDashboardTextRows,
 } from './missionDashboard';
 
+const getTableCellText = (row, column) => formatAnalysisValue(row[column]);
 const tick = { fill: 'var(--color-muted)', fontSize: 11 };
 function DashboardText({ widget, onAutoHeight }) {
   const ref = useRef(null);
@@ -69,35 +71,15 @@ export default function MissionDashboardWidget({ widget: savedWidget, run, onAut
   const table = getAnalysisResultTable(run);
   if (widget.type === 'table')
     return (
-      <div
-        tabIndex={0}
-        aria-label={`${widget.title} 표 스크롤 영역`}
-        className="h-full overflow-auto"
-      >
-        <table className="w-full text-left text-xs">
-          <caption className="sr-only">{widget.title}</caption>
-          <thead className="sticky top-0 bg-background text-muted">
-            <tr>
-              {table.columns.map(column => (
-                <th key={column} scope="col" className="px-3 py-2 whitespace-nowrap">
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((row, index) => (
-              <tr key={index} className="border-b border-border">
-                {row.map((value, column) => (
-                  <td key={column} className="px-3 py-2 whitespace-nowrap">
-                    {formatAnalysisValue(value)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <VirtualDataTable
+        caption={widget.title}
+        ariaLabel={`${widget.title} 표 스크롤 영역`}
+        density="compact"
+        columns={table.columns}
+        rows={table.rows}
+        getCellText={getTableCellText}
+        className="h-full min-h-0"
+      />
     );
   const allPoints = getDashboardPoints(widget, run);
   const points = widget.type === 'pie' ? allPoints : allPoints.slice(0, 200);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { loadDatasetTable } from '../../../../services/loadDatasetTable';
-import { createSubmissionArtifacts, submissionArtifactSections } from './submissionArtifacts';
-import SubmissionArtifactContent from './SubmissionArtifactContent';
+import { createSubmissionArtifacts } from './submissionArtifacts';
+import MissionSubmissionResult from './MissionSubmissionResult';
 
 export default function MissionSubmissionPreview({
   mission,
@@ -79,21 +79,11 @@ export default function MissionSubmissionPreview({
       </p>
     );
   return (
-    <div
-      role="region"
-      aria-label="최종 결과물 미리보기"
-      tabIndex={0}
-      className="min-h-0 min-w-0 flex-1 space-y-14 overflow-y-auto overscroll-contain px-2 pt-8 pb-10 [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:outline-primary sm:px-4"
-    >
-      {submissionArtifactSections.map(item => (
-        <SubmissionArtifactContent
-          key={item.id}
-          section={item.id}
-          submission={submission}
-          mission={mission}
-          showHeading
-        />
-      ))}
-    </div>
+    <MissionSubmissionResult
+      mission={mission}
+      submission={submission}
+      label="최종 결과물 미리보기"
+      showSubmittedAt={false}
+    />
   );
 }

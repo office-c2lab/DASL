@@ -1,6 +1,7 @@
 import useDatasetTable from '../../../hooks/useDatasetTable';
 import { profileTable } from './datasetFile';
 import { lazy, Suspense, useMemo, useState } from 'react';
+import VirtualDataTable from '../../../components/table/VirtualDataTable';
 import CustomDropdown from '../../../components/dropdown/CustomDropdown';
 import { useDatasetPreview } from '../../../hooks/useDatasets';
 import DatasetQueryState from './components/DatasetQueryState';
@@ -16,6 +17,21 @@ const statistic = value =>
   value === null || value === undefined
     ? '—'
     : Number(value).toLocaleString('ko-KR', { maximumSignificantDigits: 6 });
+
+const profileLabels = ['컬럼명', '유형', '결측값', '중복값', '고유값', '최솟값', '최댓값', '평균'];
+const getProfileText = (column, index, rowCount) =>
+  String(
+    [
+      () => column.name,
+      () => column.typeLabel ?? column.type,
+      () => `${number(column.missing)} (${((column.missing / rowCount) * 100).toFixed(1)}%)`,
+      () => (column.duplicates === undefined ? '미분석' : number(column.duplicates)),
+      () => number(column.unique),
+      () => statistic(column.min),
+      () => statistic(column.max),
+      () => statistic(column.mean),
+    ][index]() ?? ''
+  );
 
 export function DatasetApiPreview({ datasetId }) {
   const query = useDatasetPreview(datasetId);
@@ -120,7 +136,7 @@ function DatasetProfilingContent({ dataset, version, ...props }) {
 
 export function DatasetPreviewContent({ version, profiling }) {
   const profiles = version.profiles || [];
-  const previewSummary = `${version.rowCount == null ? `상위 ${version.preview.length}행 미리보기 · 최대 50행` : `총 ${number(version.rowCount)}행 중 ${version.preview.length}행 미리보기`} · 긴 셀 값은 500자까지 표시합니다.`;
+  const previewSummary = `${version.rowCount == null ? `상위 ${version.preview.length}행 미리보기` : `총 ${number(version.rowCount)}행 중 ${version.preview.length}행 미리보기`} `;
   return (
     <div className="space-y-5">
       <div className={profiling ? `${cardClass} space-y-5` : 'space-y-5'}>
@@ -156,73 +172,27 @@ export function DatasetPreviewContent({ version, profiling }) {
             ))}
           </div>
         )}
-        <div className="max-h-96 overflow-auto">
-          <table className="dataset-table w-full text-left text-sm">
-            <caption className="sr-only">
-              {profiling ? '컬럼별 프로파일링 결과' : '데이터 미리보기'}
-            </caption>
-            <thead className="sticky top-0 z-10 bg-background text-xs text-muted">
-              <tr>
-                {(profiling
-                  ? ['컬럼명', '유형', '결측값', '중복값', '고유값', '최솟값', '최댓값', '평균']
-                  : version.columns
-                ).map((label, index) => (
-                  <th
-                    key={index}
-                    scope="col"
-                    className="border-b border-border px-3 py-3 font-medium whitespace-nowrap first:pl-0"
-                  >
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {!profiling && !version.preview.length && (
-                <tr>
-                  <td colSpan={version.columns.length} className="py-8 text-center text-muted">
-                    표시할 데이터 행이 없습니다.
-                  </td>
-                </tr>
-              )}
-              {profiling
-                ? profiles.map(column => (
-                    <tr key={column.name}>
-                      {[
-                        column.name,
-                        column.typeLabel ?? column.type,
-                        `${number(column.missing)} (${((column.missing / version.rowCount) * 100).toFixed(1)}%)`,
-                        column.duplicates === undefined ? '미분석' : number(column.duplicates),
-                        number(column.unique),
-                        statistic(column.min),
-                        statistic(column.max),
-                        statistic(column.mean),
-                      ].map((value, index) => (
-                        <td key={index} className="px-3 py-2.5 whitespace-nowrap first:pl-0">
-                          {value}
-                        </td>
-                      ))}
-                    </tr>
-                  ))
-                : version.preview.map((row, index) => (
-                    <tr key={index}>
-                      {row.map((value, column) => (
-                        <td
-                          key={column}
-                          className="max-w-64 min-w-24 whitespace-pre-wrap break-words px-3 py-2.5 first:pl-0"
-                        >
-                          {value == null || value === '' ? (
-                            <span className="text-disabled">빈 값</span>
-                          ) : (
-                            value
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-            </tbody>
-          </table>
-        </div>
+        {profiling ? (
+          <VirtualDataTable
+            caption="컬럼별 프로파일링 결과"
+            ariaLabel="컬럼별 프로파일링 결과 스크롤 영역"
+            className="max-h-96"
+            columns={profileLabels}
+            rows={profiles}
+            getCellText={(profile, index) => getProfileText(profile, index, version.rowCount)}
+            getRowKey={profile => profile.name}
+          />
+        ) : version.preview.length ? (
+          <VirtualDataTable
+            caption="데이터 미리보기"
+            ariaLabel="데이터 미리보기 스크롤 영역"
+            className="max-h-96"
+            columns={version.columns}
+            rows={version.preview}
+          />
+        ) : (
+          <p className="py-8 text-center text-sm text-muted">표시할 데이터 행이 없습니다.</p>
+        )}
         {profiling && (
           <p className="text-xs text-muted">
             전체 행을 기준으로 계산합니다. 중복값은 결측값을 제외하고 최초 값 이후 반복된

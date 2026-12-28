@@ -1,12 +1,16 @@
 import Tooltip from '../../../../components/tooltip/Tooltip';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
 import SelectionCheckbox from '../../../../components/forms/SelectionCheckbox';
+import VirtualDataTable from '../../../../components/table/VirtualDataTable';
 import MissionSourceData from '../shared/MissionSourceData';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowRight, CircleHelp, RotateCcw, RotateCw } from 'lucide-react';
 import MissionPreprocessingGuideDialog from './MissionPreprocessingGuideDialog';
 import { profilingText } from '../../../../services/profiling/profilingTypes';
 import { countMissingValues, roleOptions, typeOptions } from './missionPreprocessing';
+
+const getResultCellText = ({ row }, column) => profilingText(row[column]);
+const getResultRowKey = ({ rowId }) => rowId;
 
 export default function MissionPreprocessingPreview({
   dataset,
@@ -30,16 +34,26 @@ export default function MissionPreprocessingPreview({
   const [showChanges, setShowChanges] = useState(true);
   const [guideOpen, setGuideOpen] = useState(false);
   const [onlyFlagged, setOnlyFlagged] = useState(false);
-  const rows = result.rows;
-  const marked = new Set(result.markedCells);
-  const markedRows = new Set(result.markedCells.map(cell => Number(cell.split(':')[0])));
+  const { rows, rowIds, markedCells } = result;
+  const marked = useMemo(() => new Set(markedCells), [markedCells]);
+  const markedRows = useMemo(
+    () => new Set(markedCells.map(cell => Number(cell.split(':')[0]))),
+    [markedCells]
+  );
   const lastOperation = result.history.findLast(item => !item.reverted && !item.skippedByReset);
   const checkLabel = lastOperation?.kind === 'duplicate' ? '중복' : '이상값';
-  const visibleRows = rows
-    .map((row, index) => ({ row, rowId: result.rowIds[index] }))
-    .filter(({ rowId }) => !onlyFlagged || !markedRows.size || markedRows.has(rowId));
-  const missingBefore = countMissingValues(columns, originalRows);
-  const missingAfter = countMissingValues(columns, result.rows);
+  const visibleRows = useMemo(
+    () =>
+      rows
+        .map((row, index) => ({ row, rowId: rowIds[index] }))
+        .filter(({ rowId }) => !onlyFlagged || !markedRows.size || markedRows.has(rowId)),
+    [rows, rowIds, onlyFlagged, markedRows]
+  );
+  const missingBefore = useMemo(
+    () => countMissingValues(columns, originalRows),
+    [columns, originalRows]
+  );
+  const missingAfter = useMemo(() => countMissingValues(columns, rows), [columns, rows]);
   return (
     <section
       aria-label="전처리 데이터 확인"
@@ -99,23 +113,25 @@ export default function MissionPreprocessingPreview({
         </div>
       ) : (
         <>
-          <div
-            tabIndex={0}
-            aria-label="전처리 데이터 표"
-            className="mt-4 min-h-0 flex-1 overflow-auto overscroll-contain"
-          >
-            <table className="dataset-table w-max min-w-full text-left text-xs">
-              <caption className="sr-only">전처리 결과 미리보기</caption>
-              <thead className="sticky top-0 z-10 bg-background text-muted">
-                <tr>
-                  {columns.map(column => (
-                    <th
-                      key={column}
-                      scope="col"
-                      className="border-b border-border px-3 py-3 font-medium whitespace-nowrap"
-                    >
+          <div className="mt-4 flex min-h-0 flex-1 flex-col">
+            {rows.length > 0 && (
+              <VirtualDataTable
+                caption="전처리 결과 미리보기"
+                ariaLabel="전처리 데이터 표"
+                density="small"
+                columns={columns}
+                rows={visibleRows}
+                getCellText={getResultCellText}
+                getRowKey={getResultRowKey}
+                getRowProps={({ rowId }) => ({
+                  className: markedRows.has(rowId) ? 'bg-soft-blue' : '',
+                })}
+                renderHeader={index => {
+                  const column = columns[index];
+                  return (
+                    <>
                       <span>{column}</span>
-                      {activeTab === 'result' && (result.roles[column] || result.types[column]) && (
+                      {(result.roles[column] || result.types[column]) && (
                         <span className="mt-1 block text-[10px] text-primary">
                           {[
                             roleOptions.find(item => item.value === result.roles[column])?.label,
@@ -125,42 +141,27 @@ export default function MissionPreprocessingPreview({
                             .join(' · ')}
                         </span>
                       )}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {visibleRows.map(({ row, rowId }) => {
-                  return (
-                    <tr key={rowId} className={markedRows.has(rowId) ? 'bg-soft-blue' : undefined}>
-                      {columns.map((column, index) => {
-                        const changed =
-                          activeTab === 'result' &&
-                          !Object.is(row[index] ?? null, originalRows[rowId]?.[index] ?? null);
-                        const flagged = activeTab === 'result' && marked.has(`${rowId}:${index}`);
-                        return (
-                          <td key={column} className="px-3 py-3 whitespace-nowrap text-text">
-                            <span
-                              className={`${showChanges && changed ? 'rounded bg-soft-blue px-1 text-primary' : ''} ${flagged ? 'font-medium text-primary' : ''}`}
-                            >
-                              {profilingText(row[index]) || (
-                                <span className="text-disabled">빈 값</span>
-                              )}
-                              {flagged && (
-                                <span className="sr-only"> ({checkLabel} 확인 대상)</span>
-                              )}
-                              {changed && !flagged && (
-                                <span className="sr-only"> (전처리로 변경됨)</span>
-                              )}
-                            </span>
-                          </td>
-                        );
-                      })}
-                    </tr>
+                    </>
                   );
-                })}
-              </tbody>
-            </table>
+                }}
+                renderCell={({ row, rowId }, index, text) => {
+                  const changed = !Object.is(
+                    row[index] ?? null,
+                    originalRows[rowId]?.[index] ?? null
+                  );
+                  const flagged = marked.has(`${rowId}:${index}`);
+                  return (
+                    <span
+                      className={`${showChanges && changed ? 'rounded bg-soft-blue px-1 text-primary' : ''} ${flagged ? 'font-medium text-primary' : ''}`}
+                    >
+                      {text || <span className="text-disabled">빈 값</span>}
+                      {flagged && <span className="sr-only"> ({checkLabel} 확인 대상)</span>}
+                      {changed && !flagged && <span className="sr-only"> (전처리로 변경됨)</span>}
+                    </span>
+                  );
+                }}
+              />
+            )}
             {!rows.length && (
               <p role="status" className="py-12 text-center text-sm text-muted">
                 조건에 맞는 데이터가 없습니다. 작업을 취소하거나 원본으로 초기화해 주세요.

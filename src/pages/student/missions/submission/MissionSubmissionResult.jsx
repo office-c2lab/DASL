@@ -25,7 +25,7 @@ export default function MissionSubmissionResult({
         role="region"
         aria-label={label}
         tabIndex={0}
-        className="min-h-0 min-w-0 flex-1 space-y-14 overflow-y-auto overscroll-contain px-2 pt-8 pb-10 [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:outline-primary sm:px-4"
+        className="relative min-h-0 min-w-0 flex-1 space-y-14 overflow-y-auto overscroll-contain px-2 pt-8 pb-10 [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:outline-primary sm:px-4"
       >
         {submissionArtifactSections.map(item => (
           <SubmissionArtifactContent

@@ -23,6 +23,7 @@ import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorksp
 import MissionToolContent from '../../../../layout/MissionToolContent';
 import { MissionToolsContext } from '../../../../components/assistant/missionToolsContext';
 import { useContext, useState } from 'react';
+import { CircleHelp } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
@@ -44,12 +45,14 @@ import { getSelectedMissionDataset } from '../dataset/studentMissionDatasetData'
 import MissionAnalysisSettings from './MissionAnalysisSettings';
 import MissionAnalysisResults from './MissionAnalysisResults';
 import { getAnalysisResultTable } from './missionAnalysisResultData';
+import MissionAnalysisTypeGuideDialog from './MissionAnalysisTypeGuideDialog';
 import MissionAnalysisHistory from './MissionAnalysisHistory';
 import ConfirmDialog from '../../../../components/dialogs/ConfirmDialog';
 import { getAnalysisResultName, getCompletedAnalysisRuns } from './missionAnalysisResultsList';
 
 function AnalysisWorkspace({ mission }) {
   const tools = useContext(MissionToolsContext);
+  const [guideOpen, setGuideOpen] = useState(false);
   const openSettings = () => tools?.setActive('stage');
   const studentId = useAuthStore(
     state => state.profile.userId || state.profile.username || state.name
@@ -298,6 +301,14 @@ function AnalysisWorkspace({ mission }) {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              aria-haspopup="dialog"
+              className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-lg border-b-2 border-surface pb-3 text-sm font-medium text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              분석 유형 안내 <CircleHelp size={16} aria-hidden="true" />
+            </button>
           </div>
           {tables.loading && tab !== 'history' && !viewedRun ? (
             <MissionSourceData
@@ -442,6 +453,12 @@ function AnalysisWorkspace({ mission }) {
             </footer>
           )}
         </section>
+        {guideOpen && (
+          <MissionAnalysisTypeGuideDialog
+            initialType={analysisType}
+            onClose={() => setGuideOpen(false)}
+          />
+        )}
         {selected && (
           <MissionToolContent>
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4">

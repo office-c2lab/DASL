@@ -126,7 +126,11 @@ export default function MissionAnalysisTypeGuideDialog({ onClose, initialType = 
               </section>
               <section className="space-y-2 border-t border-border pt-4">
                 <h4 className="text-sm font-medium">이런 경우에 사용하세요</h4>
-                <p className="text-sm leading-6">{guide.usage}</p>
+                <div className="space-y-1 text-sm leading-6 text-balance">
+                  {guide.usage.map(sentence => (
+                    <p key={sentence}>{sentence}</p>
+                  ))}
+                </div>
               </section>
               <section className="space-y-1 rounded-lg bg-background px-3 py-2 text-muted">
                 <h4 className="text-xs font-medium">분석 시 주의사항</h4>

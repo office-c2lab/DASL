@@ -1,7 +1,4 @@
 import { analysisTypeIcons } from './missionAnalysisIcons';
-import { useState } from 'react';
-import { CircleHelp } from 'lucide-react';
-import MissionAnalysisTypeGuideDialog from './MissionAnalysisTypeGuideDialog';
 import MissionBasicAggregationSettings from './MissionBasicAggregationSettings';
 import MissionAnalysisColumnPicker from './MissionAnalysisColumnPicker';
 import CustomDropdown from '../../../../components/dropdown/CustomDropdown';
@@ -23,22 +20,12 @@ export default function MissionNoCodeSettings({
   onDimension,
   disabled,
 }) {
-  const [guideOpen, setGuideOpen] = useState(false);
   const all = noCodeColumns(target);
   const periods = analysisPeriodColumns(target);
   return (
     <div className="mission-no-code-settings min-w-0 space-y-5">
       <section aria-label="분석 유형 선택" className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-text">분석 유형</h3>
-          <button
-            type="button"
-            onClick={() => setGuideOpen(true)}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs text-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            유형 안내 <CircleHelp size={13} aria-hidden="true" />
-          </button>
-        </div>
+        <h3 className="text-sm font-semibold text-text">분석 유형</h3>
         <div role="group" aria-label="분석 유형" className="grid grid-cols-2 gap-2">
           {noCodeAnalysisTypes.map(item => {
             const Icon = analysisTypeIcons[item.id];
@@ -64,9 +51,6 @@ export default function MissionNoCodeSettings({
           {noCodeAnalysisTypes.find(item => item.id === type)?.description}
         </p>
       </section>
-      {guideOpen && (
-        <MissionAnalysisTypeGuideDialog initialType={type} onClose={() => setGuideOpen(false)} />
-      )}
       <section className="min-w-0 border-t border-border pt-5" aria-label="분석 조건">
         {type === 'query' ? (
           <MissionAnalysisColumnPicker

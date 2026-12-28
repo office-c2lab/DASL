@@ -21,11 +21,39 @@ export function cacheStudentApiCatalog(studentId, { missions = [], missionId, da
       source: 'api',
       datasetIds: datasets.map(dataset => dataset.id),
     };
-    for (const dataset of datasets) next.datasets[dataset.id] = dataset;
+    for (const dataset of datasets) {
+      const previous = current.datasets[dataset.id];
+      next.datasets[dataset.id] =
+        dataset.remote && previous?.currentVersionId
+          ? { ...dataset, versions: previous.versions, currentVersionId: previous.currentVersionId }
+          : dataset;
+    }
   }
-  if (JSON.stringify(current) === JSON.stringify(next)) return;
+  if (JSON.stringify(current) === JSON.stringify(next)) return next;
   mutateMockDomain(data => ({
     ...data,
     studentApiCatalog: { ...data.studentApiCatalog, [studentId]: next },
   }));
+  return next;
+}
+
+export function cacheStudentApiDatasetSource(studentId, datasetId, version) {
+  mutateMockDomain(data => {
+    const catalog = data.studentApiCatalog?.[studentId];
+    const dataset = catalog?.datasets[datasetId];
+    if (!dataset) return data;
+    return {
+      ...data,
+      studentApiCatalog: {
+        ...data.studentApiCatalog,
+        [studentId]: {
+          ...catalog,
+          datasets: {
+            ...catalog.datasets,
+            [datasetId]: { ...dataset, versions: [version], currentVersionId: version.id },
+          },
+        },
+      },
+    };
+  });
 }

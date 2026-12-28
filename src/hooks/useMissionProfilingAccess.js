@@ -1,7 +1,6 @@
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSelectedDatasetIds, useStudentMissionStore } from '../stores/useStudentMissionStore';
 import useMissionDatasets from './useMissionDatasets';
-import { studentSourcePendingMessage } from '../pages/student/missions/shared/studentApiData';
 
 export default function useMissionProfilingAccess(missionId) {
   const studentId = useAuthStore(
@@ -17,11 +16,7 @@ export default function useMissionProfilingAccess(missionId) {
   return {
     studentId,
     dataset,
-    allowed: Boolean(dataset && !dataset.remote),
-    reason: dataset?.remote
-      ? studentSourcePendingMessage
-      : dataset
-        ? ''
-        : '실습에 사용할 데이터셋을 먼저 선택해 주세요.',
+    allowed: Boolean(dataset),
+    reason: dataset ? '' : '실습에 사용할 데이터셋을 먼저 선택해 주세요.',
   };
 }

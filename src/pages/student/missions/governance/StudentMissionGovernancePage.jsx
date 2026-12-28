@@ -108,7 +108,11 @@ function DatasetGovernance({ dataset, studentId, mission }) {
             </button>
           </div>
           {tab === 'source' ? (
-            <MissionSourceData datasetName={dataset.name} source={{ ...source, error }} />
+            <MissionSourceData
+              dataset={dataset}
+              datasetName={dataset.name}
+              source={{ ...source, error }}
+            />
           ) : (
             <>
               <dl
@@ -129,7 +133,11 @@ function DatasetGovernance({ dataset, studentId, mission }) {
                 ))}
               </dl>
               {source.loading || error ? (
-                <MissionSourceData datasetName={dataset.name} source={{ ...source, error }} />
+                <MissionSourceData
+                  dataset={dataset}
+                  datasetName={dataset.name}
+                  source={{ ...source, error }}
+                />
               ) : (
                 <div
                   tabIndex={0}

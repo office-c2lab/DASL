@@ -9,6 +9,7 @@ import { profilingText } from '../../../../services/profiling/profilingTypes';
 import { countMissingValues, roleOptions, typeOptions } from './missionPreprocessing';
 
 export default function MissionPreprocessingPreview({
+  dataset,
   columns,
   originalRows,
   result,
@@ -90,7 +91,11 @@ export default function MissionPreprocessingPreview({
       )}
       {activeTab === 'source' ? (
         <div className="mt-4 flex min-h-0 flex-1 flex-col">
-          <MissionSourceData datasetName="실습" source={{ columns, rows: originalRows }} />
+          <MissionSourceData
+            dataset={dataset}
+            datasetName={dataset?.name ?? '실습'}
+            source={{ columns, rows: originalRows }}
+          />
         </div>
       ) : (
         <>

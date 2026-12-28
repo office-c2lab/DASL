@@ -9,10 +9,6 @@ export default function MissionDatasetSelectionCard({
   selectable,
   showSelection = true,
   unavailable = false,
-  status,
-  statusClassName,
-  statusLabel,
-  statusReason,
   onSelect,
   onPreview,
 }) {
@@ -34,13 +30,8 @@ export default function MissionDatasetSelectionCard({
       `}
     >
       {showSelection && selectable && (
-        <label
-          htmlFor={id}
-          className="absolute inset-0 z-10 cursor-pointer rounded-xl"
-        >
-          <span className="sr-only">
-            {dataset.name} 선택
-          </span>
+        <label htmlFor={id} className="absolute inset-0 z-10 cursor-pointer rounded-xl">
+          <span className="sr-only">{dataset.name} 선택</span>
         </label>
       )}
 

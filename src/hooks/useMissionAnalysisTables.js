@@ -16,6 +16,7 @@ export default function useMissionAnalysisTables(datasets, studentId, missionId)
     datasets.map(dataset => ({
       dataset: {
         id: dataset.id,
+        remote: dataset.remote,
         name: dataset.name,
         dataUnit: dataset.dataUnit,
         origin: dataset.origin,

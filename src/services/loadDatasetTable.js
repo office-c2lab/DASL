@@ -4,8 +4,24 @@ import { parseDatasetFile } from '../pages/admin/datasets/datasetFile.js';
 import { studentSourcePendingMessage } from '../pages/student/missions/shared/studentApiData.js';
 
 export async function loadDatasetTable(dataset, { readFile = readMockArtifact } = {}) {
-  if (dataset.remote) throw new Error(studentSourcePendingMessage);
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
+  if (dataset.remote) {
+    if (!version) throw new Error(studentSourcePendingMessage);
+    const [{ queryClient }, { studentDatasetRowsQuery }, { useAuthStore }] = await Promise.all([
+      import('../lib/queryClient'),
+      import('./studentDatasetRows'),
+      import('../stores/useAuthStore'),
+    ]);
+    const auth = useAuthStore.getState();
+    if (!auth.isLoggedIn || auth.role !== 'student' || !auth.profile.userId)
+      throw new Error('학생 로그인 정보를 확인해 주세요.');
+    const source = await queryClient.ensureQueryData(
+      studentDatasetRowsQuery(auth.profile.userId, dataset.id)
+    );
+    if (source.version.id !== version.id)
+      throw new Error('원본 데이터가 변경되었습니다. 데이터 선택 단계에서 다시 불러와 주세요.');
+    return source.table;
+  }
   if (!version?.fileAssetId)
     throw new Error('등록된 원본 파일이 없습니다. 담당 교수자에게 확인해 주세요.');
   const artifact = await readFile('files', version.fileAssetId);

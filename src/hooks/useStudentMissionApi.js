@@ -5,6 +5,7 @@ import {
   getStudentMission,
   getStudentMissionDatasets,
   getStudentDatasetPreview,
+  getStudentDatasetShape,
 } from '../api/studentMissionApi';
 import {
   mapStudentMissionSummary,
@@ -12,6 +13,7 @@ import {
   mapStudentMissionDataset,
 } from '../pages/student/missions/shared/studentApiData';
 import { cacheStudentApiCatalog } from '../services/studentApiCatalog';
+import { studentDatasetRowsQuery } from '../services/studentDatasetRows';
 
 export const studentMissionQueryKeys = {
   all: ['student-missions'],
@@ -19,6 +21,7 @@ export const studentMissionQueryKeys = {
   detail: (studentId, id) => ['student-missions', studentId, 'detail', id],
   datasets: (studentId, id) => ['student-missions', studentId, 'datasets', id],
   preview: (studentId, id) => ['student-missions', studentId, 'preview', id],
+  shape: (studentId, id) => ['student-missions', studentId, 'shape', id],
 };
 
 function useStudentId() {
@@ -48,13 +51,17 @@ export const studentMissionQueries = {
     queryKey: studentMissionQueryKeys.datasets(studentId, id),
     queryFn: async ({ signal }) => {
       const data = (await getStudentMissionDatasets(id, { signal })).map(mapStudentMissionDataset);
-      cacheStudentApiCatalog(studentId, { missionId: id, datasets: data });
-      return data;
+      const catalog = cacheStudentApiCatalog(studentId, { missionId: id, datasets: data });
+      return data.map(dataset => catalog.datasets[dataset.id]);
     },
   }),
   preview: (studentId, id) => ({
     queryKey: studentMissionQueryKeys.preview(studentId, id),
     queryFn: ({ signal }) => getStudentDatasetPreview(id, { signal }),
+  }),
+  shape: (studentId, id) => ({
+    queryKey: studentMissionQueryKeys.shape(studentId, id),
+    queryFn: ({ signal }) => getStudentDatasetShape(id, { signal }),
   }),
 };
 
@@ -87,5 +94,21 @@ export function useStudentDatasetPreview(id) {
   return useQuery({
     ...studentMissionQueries.preview(studentId, id),
     enabled: Boolean(studentId && id),
+  });
+}
+
+export function useStudentDatasetShape(id) {
+  const studentId = useStudentId();
+  return useQuery({
+    ...studentMissionQueries.shape(studentId, id),
+    enabled: Boolean(studentId && id),
+  });
+}
+
+export function useStudentDatasetRows(id, { enabled = true } = {}) {
+  const studentId = useStudentId();
+  return useQuery({
+    ...studentDatasetRowsQuery(studentId, id),
+    enabled: Boolean(studentId && id && enabled),
   });
 }

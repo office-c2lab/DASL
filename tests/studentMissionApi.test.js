@@ -62,6 +62,8 @@ test('student mission API integration preserves server data, account isolation a
         ['<script>안전</script>', '12', '확인 필요'],
       ],
     };
+    let shape = { row_count: 1200000, column_count: 24 };
+    let failShape = false;
     let failList = false;
     const calls = [];
     const response = (config, data, status = 200) => ({ config, data, status, headers: {} });
@@ -80,10 +82,21 @@ test('student mission API integration preserves server data, account isolation a
       if (config.url === '/student/missions') return response(config, summaries);
       if (config.url.endsWith('/datasets')) return response(config, datasets);
       if (config.url.endsWith('/preview')) return response(config, preview);
+      if (config.url.endsWith('/shape')) {
+        if (failShape)
+          throw new AxiosError(
+            'Forbidden',
+            'ERR_BAD_REQUEST',
+            config,
+            null,
+            response(config, { detail: '행·열 개수 조회 권한이 없습니다.' }, 403)
+          );
+        return response(config, shape);
+      }
       return response(config, detail);
     };
 
-    await t.test('all four GET requests encode IDs and support cancellation', async () => {
+    await t.test('all five GET requests encode IDs and support cancellation', async () => {
       const controller = new AbortController();
       assert.deepEqual(await requests.getStudentMissions({ signal: controller.signal }), summaries);
       await requests.getStudentMission('id/space here', { signal: controller.signal });
@@ -93,12 +106,17 @@ test('student mission API integration preserves server data, account isolation a
         preview
       );
       assert.deepEqual(
+        await requests.getStudentDatasetShape('id/space here', { signal: controller.signal }),
+        shape
+      );
+      assert.deepEqual(
         calls.map(call => call.url),
         [
           '/student/missions',
           '/student/missions/id%2Fspace%20here',
           '/student/missions/id%2Fspace%20here/datasets',
           '/student/datasets/id%2Fspace%20here/preview',
+          '/student/datasets/id%2Fspace%20here/shape',
         ]
       );
       assert.ok(calls.every(call => call.signal === controller.signal));
@@ -122,6 +140,86 @@ test('student mission API integration preserves server data, account isolation a
     );
 
     const studentId = useAuthStore.getState().profile.userId;
+    await t.test(
+      'shape uses server totals, shares cached requests, and handles zero and retry',
+      async () => {
+        const { MissionSourceShapeContent } = await load(
+          'pages/student/missions/shared/MissionSourceShape.jsx'
+        );
+        const renderShape = query =>
+          renderToStaticMarkup(createElement(MissionSourceShapeContent, { query }));
+        const countShapeRequests = () => calls.filter(call => call.url.endsWith('/shape')).length;
+        const before = countShapeRequests();
+        const options = hooks.studentMissionQueries.shape(studentId, datasetId);
+        const results = await Promise.all([client.fetchQuery(options), client.fetchQuery(options)]);
+        assert.deepEqual(results, [shape, shape]);
+        assert.match(renderShape({ data: results[0] }), /1,200,000행/);
+        assert.match(renderShape({ data: results[0] }), /24열/);
+        assert.match(renderShape({ isPending: true }), /불러오고 있습니다/);
+        assert.doesNotMatch(renderShape({ isPending: true }), /전체 0/);
+        assert.match(renderShape({ isError: true, refetch() {} }), /다시 시도/);
+        await client.fetchQuery(options);
+        assert.equal(countShapeRequests(), before + 1);
+        client.removeQueries({ queryKey: options.queryKey });
+        failShape = true;
+        await assert.rejects(client.fetchQuery(options), /Forbidden/);
+        assert.equal(client.getQueryData(options.queryKey), undefined);
+        failShape = false;
+        shape = { row_count: 0, column_count: 0 };
+        const empty = await client.fetchQuery(options);
+        assert.deepEqual(empty, { row_count: 0, column_count: 0 });
+        assert.match(renderShape({ data: empty }), /전체 0행/);
+        assert.match(renderShape({ data: empty }), /0열/);
+        assert.equal(
+          client.getQueryData(hooks.studentMissionQueryKeys.preview(studentId, datasetId)),
+          undefined
+        );
+        shape = { row_count: 1200000, column_count: 24 };
+      }
+    );
+    await t.test(
+      'totals appear below original data, without appearing in selection cards or previews',
+      async () => {
+        const { default: MissionSourceData } = await load(
+          'pages/student/missions/shared/MissionSourceData.jsx'
+        );
+        const { default: MissionDatasetSelectionCard } = await load(
+          'pages/student/missions/dataset/MissionDatasetSelectionCard.jsx'
+        );
+        const { StudentDatasetPreviewContent } = await load(
+          'pages/student/missions/dataset/StudentDatasetApiPreview.jsx'
+        );
+        const localDataset = { id: datasetId, name: '저장된 원본', remote: false };
+        const original = renderToStaticMarkup(
+          createElement(MissionSourceData, {
+            dataset: localDataset,
+            datasetName: localDataset.name,
+            source: preview,
+          })
+        );
+        assert.ok(original.indexOf('<footer') > original.indexOf('</table>'));
+        assert.match(original, /전체 2행/);
+        assert.match(original, /3열/);
+        const before = calls.length;
+        const card = renderToStaticMarkup(
+          createElement(MissionDatasetSelectionCard, {
+            dataset: { ...localDataset, remote: true },
+            id: 'dataset-choice',
+            selected: false,
+            selectable: true,
+          })
+        );
+        const previewMarkup = renderToStaticMarkup(
+          createElement(StudentDatasetPreviewContent, {
+            dataset: { ...localDataset, remote: true },
+            preview,
+          })
+        );
+        assert.doesNotMatch(card, /전체 .*행|행·열 개수/);
+        assert.doesNotMatch(previewMarkup, /<footer|행·열 개수/);
+        assert.equal(calls.length, before);
+      }
+    );
     await t.test(
       'queries map server progress, goals and datasets without substituting mock records',
       async () => {
@@ -305,6 +403,10 @@ test('student mission API integration preserves server data, account isolation a
         assert.equal(client.getQueryData(hooks.studentMissionQueryKeys.list(otherId)), undefined);
         assert.equal(
           client.getQueryData(hooks.studentMissionQueryKeys.preview(otherId, datasetId)),
+          undefined
+        );
+        assert.equal(
+          client.getQueryData(hooks.studentMissionQueryKeys.shape(otherId, datasetId)),
           undefined
         );
         assert.equal(

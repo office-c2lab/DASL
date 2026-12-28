@@ -166,7 +166,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
             </button>
           </div>
           {showSource ? (
-            <MissionSourceData datasetName={dataset.name} source={source} />
+            <MissionSourceData dataset={dataset} datasetName={dataset.name} source={source} />
           ) : activeView === 'distribution' && hasDistribution ? (
             <MissionColumnDistribution
               result={result}
@@ -178,12 +178,6 @@ function DatasetProfiling({ dataset, studentId, mission }) {
             />
           ) : (
             <MissionProfilingResults result={result} stale={stale} />
-          )}
-          {showSource && (
-            <p role="status" className="mt-auto shrink-0 pt-5 text-xs text-muted tabular-nums">
-              전체 {version.rowCount.toLocaleString('ko-KR')}행 ·{' '}
-              {version.columns.length.toLocaleString('ko-KR')}개 컬럼
-            </p>
           )}
         </ProfilingCard>
         <MissionToolContent>
@@ -238,30 +232,18 @@ function DatasetProfiling({ dataset, studentId, mission }) {
 }
 
 function MissionProfiling({ mission }) {
-  const {
-    studentId,
-    dataset: selected,
-    allowed,
-    reason,
-  } = useMissionProfilingAccess(mission.id);
+  const { studentId, dataset: selected, allowed, reason } = useMissionProfilingAccess(mission.id);
 
   const basePath = `/student/missions/${encodeURIComponent(mission.id)}`;
 
-  const version = selected?.versions?.find(
-    item => item.id === selected.currentVersionId
-  );
+  const version = selected?.versions?.find(item => item.id === selected.currentVersionId);
 
-  const canRenderProfiling =
-    allowed && Boolean(version) && Array.isArray(version?.columns);
+  const canRenderProfiling = allowed && Boolean(version) && Array.isArray(version?.columns);
 
-  const unavailableReason =
-    reason || '데이터셋의 버전 정보를 확인할 수 없습니다.';
+  const unavailableReason = reason || '데이터셋의 버전 정보를 확인할 수 없습니다.';
 
   return (
-    <section
-      aria-labelledby="mission-profiling-title"
-      className="space-y-5"
-    >
+    <section aria-labelledby="mission-profiling-title" className="space-y-5">
       <h1 id="mission-profiling-title" className="sr-only">
         데이터 프로파일링
       </h1>
@@ -281,25 +263,16 @@ function MissionProfiling({ mission }) {
             aria-hidden="true"
           />
 
-          <p className="text-sm text-muted">
-            {unavailableReason}
-          </p>
+          <p className="text-sm text-muted">{unavailableReason}</p>
 
-          <Link
-            to={`${basePath}/dataset`}
-            className={`${secondaryButtonClass} mt-4`}
-          >
+          <Link to={`${basePath}/dataset`} className={`${secondaryButtonClass} mt-4`}>
             데이터 선택으로 이동
           </Link>
         </div>
       )}
 
       {!canRenderProfiling && (
-        <StudentMissionActionBar
-          missionId={mission.id}
-          current="profiling"
-          previous="dataset"
-        />
+        <StudentMissionActionBar missionId={mission.id} current="profiling" previous="dataset" />
       )}
     </section>
   );

@@ -23,3 +23,18 @@ export async function getStudentDatasetPreview(id, { signal } = {}) {
   });
   return data;
 }
+
+export async function getStudentDatasetShape(id, { signal } = {}) {
+  const { data } = await axiosInstance.get(`/student/datasets/${encodeURIComponent(id)}/shape`, {
+    signal,
+  });
+  return data;
+}
+
+export async function getStudentDatasetRows(id, { offset = 0, limit = 1000, signal } = {}) {
+  const { data } = await axiosInstance.get(`/student/datasets/${encodeURIComponent(id)}/rows`, {
+    params: { offset, limit },
+    signal,
+  });
+  return data;
+}

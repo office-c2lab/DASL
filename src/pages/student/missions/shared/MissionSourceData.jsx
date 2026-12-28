@@ -1,9 +1,32 @@
 import { LoaderCircle } from 'lucide-react';
 import { secondaryButtonClass } from '../../../../components/buttons/buttonStyles';
+import MissionSourceShape from './MissionSourceShape';
 
 const cellText = value => (value instanceof Date ? value.toISOString() : String(value ?? ''));
 
-export default function MissionSourceData({
+export default function MissionSourceData({ dataset, ...props }) {
+  const { source } = props;
+  const localShape = dataset && !dataset.remote && !source.loading && !source.error;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <MissionSourceTable {...props} />
+      {dataset && (dataset.remote || localShape) && (
+        <footer className="shrink-0 border-t border-border pt-3 text-xs text-muted tabular-nums">
+          {dataset.remote ? (
+            <MissionSourceShape datasetId={dataset.id} />
+          ) : (
+            <p>
+              전체 {source.rows.length.toLocaleString('ko-KR')}행 ·{' '}
+              {source.columns.length.toLocaleString('ko-KR')}열
+            </p>
+          )}
+        </footer>
+      )}
+    </div>
+  );
+}
+
+function MissionSourceTable({
   datasetName,
   source,
   dataLabel = '원본 데이터',

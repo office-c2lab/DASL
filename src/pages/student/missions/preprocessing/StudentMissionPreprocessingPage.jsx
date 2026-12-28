@@ -178,12 +178,14 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
         {source.loading || sourceError ? (
           <section className="flex min-h-96 min-w-0 rounded-2xl border border-border bg-surface p-5 lg:min-h-0 lg:overflow-hidden">
             <MissionSourceData
+              dataset={dataset}
               datasetName={dataset.name}
               source={{ ...source, error: sourceError }}
             />
           </section>
         ) : (
           <MissionPreprocessingPreview
+            dataset={dataset}
             columns={source.columns}
             originalRows={source.rows}
             result={replay.result}

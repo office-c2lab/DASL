@@ -134,6 +134,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
             }}
             resetDisabled={unavailable || completed || editingOperation || !operations.length}
             disabled={unavailable || completed || Boolean(replay.error)}
+            completed={completed}
             error={error || replay.error}
             actions={
               <MissionPreprocessingActions

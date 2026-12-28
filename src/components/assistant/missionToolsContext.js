@@ -7,6 +7,7 @@ export function useMissionToolTrigger({
   disabled = false,
   disabledReason,
   expanded = false,
+  tool = 'stage',
 }) {
   const tools = useContext(MissionToolsContext);
   const callback = useRef(onClick);
@@ -16,6 +17,11 @@ export function useMissionToolTrigger({
   const register = tools?.register;
   useEffect(() => {
     if (!register) return;
-    return register({ disabled, disabledReason, expanded, onClick: () => callback.current?.() });
-  }, [register, disabled, disabledReason, expanded]);
+    return register(tool, {
+      disabled,
+      disabledReason,
+      expanded,
+      onClick: () => callback.current?.(),
+    });
+  }, [register, tool, disabled, disabledReason, expanded]);
 }

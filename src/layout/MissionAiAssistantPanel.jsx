@@ -129,16 +129,11 @@ export default function MissionAiAssistantPanel({
         <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
           <div className="space-y-2 rounded-xl border border-border bg-soft-blue p-3">
             <strong className="text-sm font-semibold text-text">
-              {context.stage === 'submission'
-                ? '보고서 작성을 도와드릴게요.'
-                : (missionAssistantStageGuides[context.stage]?.title ??
-                  '데이터에 대해 질문해 보세요.')}
+              {missionAssistantStageGuides[context.stage]?.title ?? '데이터에 대해 질문해 보세요.'}
             </strong>
             <p className="text-xs leading-5 text-muted">
-              {context.stage === 'submission'
-                ? '저장된 대시보드와 분석 결과를 참고하여 결과 해석과 시사점을 함께 정리할 수 있어요.'
-                : (missionAssistantStageGuides[context.stage]?.description ??
-                  '분석 조건, 기초 통계, 데이터 정제와 결과 해석을 함께 살펴볼 수 있어요.')}
+              {missionAssistantStageGuides[context.stage]?.description ??
+                '분석 조건, 기초 통계, 데이터 정제와 결과 해석을 함께 살펴볼 수 있어요.'}
             </p>
             <p className="text-xs leading-5 text-muted">
               {context.stage === 'submission' ? '참조 분석 결과 · ' : '선택 데이터 · '}

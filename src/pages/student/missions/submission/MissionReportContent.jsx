@@ -42,7 +42,7 @@ export default function MissionReportContent({
             </div>
           ) : (
             <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">
-              저장된 대시보드가 없습니다. 시각화 및 대시보드 단계에서 저장해 주세요.
+              저장된 대시보드가 없습니다. 시각화 및 보고서 작성 단계에서 저장해 주세요.
             </p>
           )}
         </section>

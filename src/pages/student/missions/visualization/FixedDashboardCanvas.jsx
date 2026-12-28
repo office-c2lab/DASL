@@ -82,7 +82,7 @@ export default function FixedDashboardCanvas({
                     )}
                   </header>
                   <div
-                    className={`min-h-0 min-w-0 flex-1 px-4 pb-4 ${summary ? 'flex items-center' : 'pt-4'}`}
+                    className={`min-h-0 min-w-0 flex-1 px-4 pb-4 ${summary ? 'flex items-center' : table ? 'flex flex-col pt-4' : 'pt-4'}`}
                   >
                     <MissionDashboardWidget widget={widget} run={result} />
                   </div>

@@ -46,15 +46,29 @@ export const missionAssistantStageGuides = {
       '품질 검토에서 확인한 내용을 바탕으로 결측값을 제거하거나 대체하고, 중복 데이터를 확인하거나 제거해 보세요. 숫자·문자·날짜 등 데이터 유형도 분석 목적에 맞게 변경할 수 있어요. 적용 전후의 행 수와 값의 변화를 비교하고, 결과를 확인한 뒤 전처리 완료를 눌러 주세요.',
   },
   visualization: {
-    title: '분석 결과를 시각화해 볼게요.',
-    description: '분석 결과에 맞는 표현 방식과 축을 선택하고 대시보드를 구성할 수 있어요.',
+    title: '시각화와 보고서 작성을 도와드릴게요.',
+    description:
+      '분석 결과에 맞는 표현 방식을 선택해 대시보드를 구성하고, 결과 해석과 시사점을 정리할 수 있어요.',
     questions: [
       '분석 결과에 맞는 차트는 어떻게 선택하나요?',
       '시각화의 축과 단위는 어떻게 설정하나요?',
       '대시보드 저장 전에 무엇을 확인하나요?',
+      '분석 결과를 바탕으로 시사점을 정리해 줘.',
+      '작성한 보고서 내용을 검토해 줘.',
     ],
     answer:
       '도구의 분석 결과 목록에서 대시보드에 표시할 결과를 추가해 보세요. 항목 간 비교는 막대 차트, 시간에 따른 변화는 선 차트처럼 분석 목적에 맞는 표현 방식을 선택하세요. 각 카드의 설정에서 축과 분석 값을 확인하고 제목과 단위를 점검한 뒤 대시보드를 저장해 주세요.',
+  },
+  submission: {
+    title: '제출 전 최종 확인을 도와드릴게요.',
+    description: '미리보기에서 결과물을 확인하고 제출 전에 점검할 내용을 정리할 수 있어요.',
+    questions: [
+      '제출 전에 무엇을 확인하나요?',
+      '보고서 내용을 수정하려면 어떻게 하나요?',
+      '작성한 보고서 내용을 검토해 줘.',
+    ],
+    answer:
+      '미리보기를 스크롤하며 품질 및 보안 판단, 분석 수행 내역, 대시보드, 최종 분석 보고서를 차례로 확인해 보세요. 보고서의 해석이 대시보드와 맞는지도 살펴봐 주세요. 고칠 내용이 있으면 보고서 수정을 눌러 이전 단계에서 수정하고, 확인을 마치면 제출 및 실습 종료를 눌러 주세요.',
   },
 };
 
@@ -80,12 +94,6 @@ export function getMissionAssistantDatasetsFromRuns(runs = []) {
 export function getMissionAssistantQuestions(context) {
   const guide = missionAssistantStageGuides[context.stage];
   if (guide) return guide.questions;
-  if (context.stage === 'submission')
-    return [
-      '대시보드의 주요 분석 결과를 설명해 줘.',
-      '분석 결과를 바탕으로 시사점을 정리해 줘.',
-      '작성한 보고서 내용을 검토해 줘.',
-    ];
   return [
     '선택한 데이터의 구조를 알려줘',
     '어떤 분석부터 시작하면 좋을까요?',
@@ -95,16 +103,15 @@ export function getMissionAssistantQuestions(context) {
 
 export function buildMissionAssistantAnswer(context, question) {
   const datasets = context.datasets ?? [];
-  if (context.stage === 'submission') {
-    if (!datasets.length)
-      return '시각화 및 대시보드 단계에서 대시보드를 저장한 뒤 보고서를 작성해 주세요. 저장된 대시보드와 분석 결과를 참조하여 보고서 작성을 도와드릴게요.';
+  if (['visualization', 'submission'].includes(context.stage)) {
     if (/검토|작성한|다듬/.test(question))
       return context.report?.interpretation?.trim() || context.report?.implications?.trim()
         ? '작성한 보고서에서 분석 결과와 해석이 구분되어 있는지 확인해 보세요. 수치를 인용할 때는 기준 시점과 단위를 함께 적고, 관찰된 차이를 원인으로 단정하지 않도록 검토해 주세요. 표시 제한된 값은 추정하여 기입하지 마세요.'
         : '먼저 분석 결과 해석과 주요 시사점을 작성해 주세요. 작성된 내용을 기준으로 보고서 검토를 도와드릴게요.';
-    if (/시사점|활용/.test(question))
+    if (/시사점/.test(question))
       return '확인한 결과가 어떤 의사결정에 도움이 되는지 작성해 보세요. 비교가 필요한 항목, 추가로 확인할 데이터, 활용 방향을 구분하면 시사점이 명확해집니다. 구체적인 수치와 결론은 실제 대시보드를 근거로 작성해 주세요.';
-    return `저장된 대시보드에는 다음 분석 결과가 포함되어 있어요.\n\n${datasets.map(dataset => `• ${dataset.name}: ${dataset.rowCount.toLocaleString('ko-KR')}행 · ${dataset.columnCount}열`).join('\n')}\n\n각 차트에서 확인한 특징과 비교 기준을 정리해 보세요. 실제 수치와 의미는 대시보드에서 확인해 주세요.`;
+    if (/해석|분석 결과를 설명/.test(question))
+      return '각 차트에서 확인한 특징과 비교 기준을 먼저 정리한 뒤, 그 의미를 분석 결과 해석에 작성해 보세요. 실제 수치는 대시보드에서 확인하고, 관찰된 차이를 원인으로 단정하지 않도록 주의해 주세요.';
   }
   if (!datasets.length)
     return '아직 실습 대상 데이터셋이 선택되지 않았어요. 상단 카드에서 사용할 데이터를 선택한 뒤 질문해 주세요. 미리보기 드롭다운은 실습 대상 선택과 별도로 동작해요.';

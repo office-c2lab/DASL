@@ -8,6 +8,7 @@ import { useAuthStore } from '../../../../stores/useAuthStore';
 import { useStudentAnalysisStore } from '../../../../stores/useStudentAnalysisStore';
 import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
 import MissionDashboardEditor from './MissionDashboardEditor';
+import MissionReportPanel from './MissionReportPanel';
 import { getCompletedAnalysisRuns } from '../analysis/missionAnalysisResultsList';
 
 export default function StudentMissionVisualizationPage() {
@@ -24,10 +25,18 @@ export default function StudentMissionVisualizationPage() {
   const readOnly = !['notStarted', 'inProgress'].includes(mission?.status);
   return (
     <section
-      aria-label="시각화 및 대시보드"
+      aria-label={getStudentMissionDestination(missionId, 'visualization').label}
       className="flex h-[calc(100dvh-6rem)] min-h-0 flex-col sm:h-[calc(100dvh-7.25rem)]"
     >
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        {access.run && mission && (
+          <MissionReportPanel
+            key={`report:${key}:${access.run.sourceSnapshot.datasetId}`}
+            storageKey={key}
+            datasetId={access.run.sourceSnapshot.datasetId}
+            canModify={!readOnly}
+          />
+        )}
         {access.run && mission ? (
           <MissionDashboardEditor
             key={`${key}:${access.run.sourceSnapshot.datasetId}`}
@@ -61,6 +70,7 @@ export default function StudentMissionVisualizationPage() {
         next="submission"
         nextDisabled={!submissionAccess.allowed}
         nextDisabledReason={submissionAccess.reason}
+        summary={access.run && !readOnly ? submissionAccess.reason : undefined}
         reserveClassName="h-0"
       />
     </section>

@@ -1,11 +1,8 @@
 import MissionAssistantWorkspace from '../../../../layout/MissionAssistantWorkspace';
 import { getMissionAssistantDatasetsFromRuns } from '../../../../services/missionAiAssistantMock';
-import { useContext, useRef, useState } from 'react';
-import { MissionToolsContext } from '../../../../components/assistant/missionToolsContext';
+import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import ReviewPanel from '../../../../layout/ReviewPanel';
-import ReviewTriggerButton from '../../../../components/review/ReviewTriggerButton';
 import StudentMissionActionBar from '../../../../layout/StudentMissionActionBar';
 import ConfirmDialog from '../../../../components/dialogs/ConfirmDialog';
 import {
@@ -21,8 +18,7 @@ import { createSubmissionArtifacts, getSubmittedArtifactSnapshot } from './submi
 import { useStudentSubmissionStore } from '../../../../stores/useStudentSubmissionStore';
 import { useMissionAssignmentsStore } from '../../../../stores/useMissionAssignmentsStore';
 import useStudentMissionDefinition from '../../../../hooks/useStudentMissionDefinition';
-import { emptyReport, getSubmissionError } from './missionSubmission';
-import MissionReportContent from './MissionReportContent';
+import { getMissionReportState, getSubmissionError } from './missionSubmission';
 import MissionSubmissionPreview from './MissionSubmissionPreview';
 import { getStudentMissionDestination } from '../../../../routes/studentMissionNavigation';
 import { getStudentResultRoundsPath } from '../../../../routes/studentResultNavigation';
@@ -31,11 +27,11 @@ import { dashboardUsesDataset } from '../visualization/missionDashboard';
 import {
   submitAndFinishStudentPracticeRound,
   finishStudentPracticeRound,
+  savePracticeBeforeNavigation,
 } from '../../../../services/studentPracticeCheckpoint';
 
 function SubmissionWorkspace({ mission, studentId, dataset }) {
   const datasetId = dataset?.id;
-  const tools = useContext(MissionToolsContext);
   const navigate = useNavigate();
   const key = JSON.stringify([studentId, mission.id]);
   const savedDashboard = useStudentDashboardStore(state => state.saved[key]);
@@ -44,28 +40,12 @@ function SubmissionWorkspace({ mission, studentId, dataset }) {
   const data = useMissionAssignmentsStore(state => state.data);
   const missionState = useStudentMissionStore();
   const analysisState = useStudentAnalysisStore();
-  const [standalonePanelOpen, setStandalonePanelOpen] = useState(true);
-  const reportPanelOpen = tools ? tools.active === 'stage' : standalonePanelOpen;
-  function setReportPanelOpen(open) {
-    if (tools) tools.setActive(open ? 'stage' : null);
-    else setStandalonePanelOpen(open);
-  }
-  const history = (submissionState.submissions[key] ?? []).filter(item =>
-    dashboardUsesDataset(item.savedDashboard, datasetId)
+  const reportState = getMissionReportState(submissionState, key, datasetId);
+  const { edit, revision, report } = reportState;
+  const submitted = getSubmittedArtifactSnapshot(
+    reportState.submitted,
+    data.studentPracticeSnapshots?.[key]
   );
-  const submitted = getSubmittedArtifactSnapshot(history[0], data.studentPracticeSnapshots?.[key]);
-  const savedEdit = submissionState.edits[key];
-  const edit = dashboardUsesDataset(savedEdit?.savedDashboard, datasetId) ? savedEdit : null;
-  const savedRevision = submissionState.revisions[key];
-  const revision = dashboardUsesDataset(savedRevision?.savedDashboard, datasetId)
-    ? savedRevision
-    : null;
-  const report =
-    edit?.report ??
-    revision?.report ??
-    submitted?.report ??
-    (submissionState.drafts[key]?.datasetId === datasetId ? submissionState.drafts[key] : null) ??
-    emptyReport;
   const [confirmation, setConfirmation] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -140,22 +120,23 @@ function SubmissionWorkspace({ mission, studentId, dataset }) {
       }}
     >
       <section
-        aria-label="결과 작성 및 제출"
+        aria-label={getStudentMissionDestination(mission.id, 'submission').label}
         className="flex h-[calc(100dvh-6rem)] min-h-0 flex-col sm:h-[calc(100dvh-7.25rem)]"
       >
         <div className={`grid min-h-0 min-w-0 flex-1 items-stretch gap-5 grid-cols-1`}>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface p-4 sm:p-5">
             <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
               <h1 className="text-base font-semibold text-text">최종 결과물 미리보기</h1>
-              <ReviewTriggerButton
-                panelId="mission-report-panel"
-                expanded={reportPanelOpen}
-                completed={false}
-                readOnly={readOnly}
-                onClick={() => setReportPanelOpen(true)}
-              >
-                최종 분석 보고서 {readOnly ? '확인' : '작성'}
-              </ReviewTriggerButton>
+              {!readOnly && (
+                <Link
+                  to={getStudentMissionDestination(mission.id, 'visualization').to}
+                  state={{ tool: 'report' }}
+                  onClick={event => savePracticeBeforeNavigation(event, mission.id, 'submission')}
+                  className={secondaryButtonClass}
+                >
+                  보고서 수정
+                </Link>
+              )}
             </header>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-1">
               <MissionSubmissionPreview
@@ -175,63 +156,6 @@ function SubmissionWorkspace({ mission, studentId, dataset }) {
               />
             </div>
           </div>
-          {reportPanelOpen && (
-            <ReviewPanel
-              id="mission-report-panel"
-              title={readOnly ? '최종 분석 보고서' : '최종 분석 보고서 작성'}
-              onClose={() => setReportPanelOpen(false)}
-              footer={
-                <footer
-                  aria-label="보고서 작성 작업"
-                  className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border bg-surface px-5 py-4"
-                >
-                  {reason && !canFinishExisting && (
-                    <p role="status" className="w-full text-xs leading-5 text-muted">
-                      {reason}
-                    </p>
-                  )}
-                  {edit ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => submissionState.cancelEdit(key)}
-                        className={secondaryButtonClass}
-                      >
-                        수정 취소
-                      </button>
-                      <button
-                        type="button"
-                        disabled={Boolean(reason)}
-                        onClick={() => submissionState.saveEdit(key)}
-                        className={primaryButtonClass}
-                      >
-                        수정 사항 저장
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setReportPanelOpen(false)}
-                      className={`${primaryButtonClass} flex-1`}
-                    >
-                      작성 완료
-                    </button>
-                  )}
-                </footer>
-              }
-            >
-              <MissionReportContent
-                savedDashboard={activeDashboard}
-                report={report}
-                readOnly={readOnly}
-                view="report"
-                panel
-                onChange={patch =>
-                  !readOnly && submissionState.updateDraft(key, { ...patch, datasetId })
-                }
-              />
-            </ReviewPanel>
-          )}
         </div>
         <StudentMissionActionBar
           missionId={mission.id}
@@ -302,9 +226,10 @@ export default function StudentMissionSubmissionPage() {
           <p className="text-sm text-muted">{access.reason}</p>
           <Link
             to={getStudentMissionDestination(missionId, 'visualization').to}
+            state={access.reportRequired ? { tool: 'report' } : undefined}
             className={`${secondaryButtonClass} mt-4`}
           >
-            시각화 및 대시보드
+            {access.reportRequired ? '보고서 작성' : '대시보드 구성'}
           </Link>
         </section>
         <StudentMissionActionBar

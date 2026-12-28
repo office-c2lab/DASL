@@ -16,14 +16,15 @@ export default function ReviewPanel({
   footer,
   placement = 'responsive',
   embedded = false,
+  tool = 'stage',
 }) {
   const tools = useContext(MissionToolsContext);
   const setActive = tools?.setActive;
   useEffect(() => {
     if (!setActive || embedded) return;
-    setActive('stage');
-    return () => setActive(current => (current === 'stage' ? null : current));
-  }, [setActive, embedded]);
+    setActive(tool);
+    return () => setActive(current => (current === tool ? null : current));
+  }, [setActive, embedded, tool]);
   const titleId = useId();
   const panelRef = useRef(null);
   const closeRef = useRef(onClose);
@@ -91,6 +92,7 @@ export default function ReviewPanel({
     </aside>
   );
   if (embedded) return panel;
-  if (tools) return tools.slot ? createPortal(panel, tools.slot) : null;
+  const slot = tool === 'report' ? tools?.reportSlot : tools?.slot;
+  if (tools) return slot ? createPortal(panel, slot) : null;
   return placement === 'viewport' ? createPortal(panel, document.body) : panel;
 }

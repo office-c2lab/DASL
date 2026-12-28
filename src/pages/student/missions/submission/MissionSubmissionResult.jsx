@@ -16,17 +16,12 @@ export default function MissionSubmissionResult({
   submission,
   showSubmittedAt = true,
   headerActions,
-  preview = false,
 }) {
   const [section, setSection] = useState('quality');
   const id = useId();
-  const sections = preview
-    ? submissionArtifactSections.filter(item => item.id !== 'report')
-    : submissionArtifactSections;
-  const activeSection = sections.some(item => item.id === section) ? section : sections[0].id;
   if (!submission) return <MissionSubmissionEmptyState />;
   function moveTab(event, index) {
-    const length = sections.length;
+    const length = submissionArtifactSections.length;
     const next =
       event.key === 'ArrowRight'
         ? (index + 1) % length
@@ -39,7 +34,7 @@ export default function MissionSubmissionResult({
               : null;
     if (next === null) return;
     event.preventDefault();
-    const target = sections[next].id;
+    const target = submissionArtifactSections[next].id;
     setSection(target);
     document.getElementById(`${id}-${target}`)?.focus();
   }
@@ -49,22 +44,22 @@ export default function MissionSubmissionResult({
         className={`flex shrink-0 items-center justify-between gap-x-5 gap-y-3 border-b border-border py-4 ${headerActions ? '' : 'flex-wrap'}`}
       >
         <nav
-          aria-label={preview ? '최종 결과물 미리보기' : '제출 결과물'}
+          aria-label="제출 결과물"
           role="tablist"
           className={`flex min-w-0 max-w-full gap-2 overflow-x-auto whitespace-nowrap ${headerActions ? 'flex-1' : ''}`}
         >
-          {sections.map((item, index) => (
+          {submissionArtifactSections.map((item, index) => (
             <button
               key={item.id}
               id={`${id}-${item.id}`}
               type="button"
               role="tab"
-              aria-selected={activeSection === item.id}
+              aria-selected={section === item.id}
               aria-controls={`${id}-content`}
-              tabIndex={activeSection === item.id ? 0 : -1}
+              tabIndex={section === item.id ? 0 : -1}
               onKeyDown={event => moveTab(event, index)}
               onClick={() => setSection(item.id)}
-              className={`min-h-8 shrink-0 cursor-pointer rounded-lg px-3 text-xs focus-visible:outline-2 focus-visible:outline-primary ${activeSection === item.id ? 'bg-soft-blue font-medium text-primary' : 'text-muted hover:bg-background'}`}
+              className={`min-h-8 shrink-0 cursor-pointer rounded-lg px-3 text-xs focus-visible:outline-2 focus-visible:outline-primary ${section === item.id ? 'bg-soft-blue font-medium text-primary' : 'text-muted hover:bg-background'}`}
             >
               {menuLabels[item.id]}
             </button>
@@ -81,18 +76,14 @@ export default function MissionSubmissionResult({
         {headerActions && <div className="ml-auto shrink-0">{headerActions}</div>}
       </header>
       <div
-        key={`${submission.id}:${activeSection}`}
+        key={`${submission.id}:${section}`}
         id={`${id}-content`}
         role="tabpanel"
-        aria-labelledby={`${id}-${activeSection}`}
+        aria-labelledby={`${id}-${section}`}
         tabIndex={0}
         className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-8 pb-10 [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:outline-primary sm:px-4"
       >
-        <SubmissionArtifactContent
-          section={activeSection}
-          submission={submission}
-          mission={mission}
-        />
+        <SubmissionArtifactContent section={section} submission={submission} mission={mission} />
       </div>
     </div>
   );

@@ -22,25 +22,33 @@ const stageTools = {
   preprocessing: { label: '전처리 설정', icon: SlidersHorizontal },
   analysis: { label: '분석 설정', icon: SlidersHorizontal },
   visualization: { label: '시각화 설정', icon: ChartNoAxesColumn },
-  submission: { label: '최종 분석 보고서', icon: FilePenLine },
 };
+const reportTool = { label: '최종 분석 보고서', icon: FilePenLine };
+// The submission stage only previews the finished work, so it has no stage tool.
+const toolStages = [...Object.keys(stageTools), 'submission'];
 
 function ToolsWorkspace({ missionId, stage, children }) {
-  const { key: navigationKey } = useLocation();
+  const { key: navigationKey, state: navigationState } = useLocation();
+  const selected = stageTools[stage];
+  const hasReport = stage === 'visualization';
+  const initialTool =
+    hasReport && navigationState?.tool === 'report' ? 'report' : selected ? 'stage' : null;
   const pageKey = JSON.stringify([missionId, stage, navigationKey]);
   const storedPageKey = useMissionToolsStore(state => state.pageKey);
   const storedActive = useMissionToolsStore(state => state.active);
   const enterPage = useMissionToolsStore(state => state.enterPage);
   const leavePage = useMissionToolsStore(state => state.leavePage);
   const updateActive = useMissionToolsStore(state => state.setActive);
-  const active = storedPageKey === pageKey ? storedActive : 'stage';
+  const active = storedPageKey === pageKey ? storedActive : initialTool;
   const setActive = useCallback(value => updateActive(pageKey, value), [pageKey, updateActive]);
   useEffect(() => {
-    enterPage(pageKey);
+    enterPage(pageKey, initialTool);
     return () => leavePage(pageKey);
-  }, [pageKey, enterPage, leavePage]);
+  }, [pageKey, initialTool, enterPage, leavePage]);
   const [slot, setSlot] = useState(null);
-  const [trigger, setTrigger] = useState(null);
+  const [reportSlot, setReportSlot] = useState(null);
+  const [triggers, setTriggers] = useState({});
+  const trigger = triggers.stage;
   const [assistantContext, setAssistantContext] = useState(null);
   const panelRef = useRef(null);
   const id = useId();
@@ -68,13 +76,13 @@ function ToolsWorkspace({ missionId, stage, children }) {
           ]
         : [],
   };
-  const register = useCallback(value => {
-    setTrigger(value);
-    return () => setTrigger(null);
+  const register = useCallback((tool, value) => {
+    setTriggers(current => ({ ...current, [tool]: value }));
+    return () => setTriggers(current => ({ ...current, [tool]: null }));
   }, []);
   const tools = useMemo(
-    () => ({ slot, active, setActive, register, setAssistantContext }),
-    [slot, active, setActive, register]
+    () => ({ slot, reportSlot, active, setActive, register, setAssistantContext }),
+    [slot, reportSlot, active, setActive, register]
   );
   useEffect(() => {
     const current = useMissionToolsStore.getState();
@@ -87,8 +95,21 @@ function ToolsWorkspace({ missionId, stage, children }) {
     )
       trigger.onClick();
   }, [pageKey, active, trigger]);
-  const selected = stageTools[stage];
-  const Icon = selected.icon;
+  const toolItems = [
+    ...(selected ? [{ key: 'stage', ...selected }] : []),
+    ...(hasReport ? [{ key: 'report', ...reportTool }] : []),
+  ].map(item => {
+    const itemTrigger = triggers[item.key];
+    return {
+      ...item,
+      disabled: !itemTrigger || itemTrigger.disabled,
+      reason:
+        itemTrigger?.disabledReason ??
+        (!itemTrigger ? '현재 화면에서 사용할 수 있는 작업이 없습니다.' : undefined),
+    };
+  });
+  toolItems.push({ key: 'ai', label: 'AI 학습 도우미', icon: Sparkles });
+  const activeLabel = toolItems.find(item => item.key === active)?.label;
   useEffect(() => {
     const panel = panelRef.current;
     if (!active) return;
@@ -123,18 +144,7 @@ function ToolsWorkspace({ missionId, stage, children }) {
           aria-label="도구"
           className="mission-tools-rail fixed top-0 right-0 z-30 flex flex-col items-center gap-3 border-l border-border bg-surface py-4"
         >
-          {[
-            {
-              key: 'stage',
-              label: selected.label,
-              icon: Icon,
-              disabled: !trigger || trigger.disabled,
-              reason:
-                trigger?.disabledReason ??
-                (!trigger ? '현재 화면에서 사용할 수 있는 작업이 없습니다.' : undefined),
-            },
-            { key: 'ai', label: 'AI 학습 도우미', icon: Sparkles },
-          ].map(({ key, label, icon: ToolIcon, disabled, reason }) => (
+          {toolItems.map(({ key, label, icon: ToolIcon, disabled, reason }) => (
             <Tooltip
               as="button"
               key={key}
@@ -156,7 +166,7 @@ function ToolsWorkspace({ missionId, stage, children }) {
         <dialog
           id={id}
           ref={panelRef}
-          aria-label={`도구 · ${active === 'ai' ? 'AI 학습 도우미' : selected.label}`}
+          aria-label={activeLabel ? `도구 · ${activeLabel}` : '도구'}
           onCancel={event => {
             event.preventDefault();
             setActive(null);
@@ -177,16 +187,16 @@ function ToolsWorkspace({ missionId, stage, children }) {
             aria-label="패널 도구 선택"
             className="flex shrink-0 gap-2 border-b border-border p-3 xl:hidden"
           >
-            {['stage', 'ai'].map(key => (
+            {toolItems.map(({ key, label, disabled }) => (
               <button
                 key={key}
                 type="button"
-                disabled={key === 'stage' && (!trigger || trigger.disabled)}
+                disabled={disabled}
                 aria-pressed={active === key}
                 onClick={() => selectTool(key)}
                 className={`min-h-9 flex-1 rounded-lg px-2 text-xs ${active === key ? 'bg-soft-blue text-primary' : 'text-muted hover:bg-background'} disabled:text-disabled`}
               >
-                {key === 'stage' ? selected.label : 'AI 학습 도우미'}
+                {label}
               </button>
             ))}
           </nav>
@@ -195,7 +205,7 @@ function ToolsWorkspace({ missionId, stage, children }) {
             hidden={active !== 'stage'}
             className="mission-tools-content min-h-0 flex-1 flex-col"
           >
-            {(!trigger || (trigger.disabled && !trigger.expanded)) && (
+            {selected && (!trigger || (trigger.disabled && !trigger.expanded)) && (
               <section aria-label={selected.label} className="flex min-h-0 flex-1 flex-col">
                 <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
                   <h2 className={panelTitleClass}>{selected.label}</h2>
@@ -208,6 +218,13 @@ function ToolsWorkspace({ missionId, stage, children }) {
               </section>
             )}
           </div>
+          {hasReport && (
+            <div
+              ref={setReportSlot}
+              hidden={active !== 'report'}
+              className="mission-tools-content min-h-0 flex-1 flex-col"
+            />
+          )}
           {active === 'ai' && (
             <MissionAiAssistantPanel
               embedded
@@ -225,7 +242,7 @@ function ToolsWorkspace({ missionId, stage, children }) {
 
 export default function StudentMissionToolsWorkspace({ children }) {
   const match = useMatch('/student/missions/:missionId/:stage');
-  if (!stageTools[match?.params.stage]) return children;
+  if (!toolStages.includes(match?.params.stage)) return children;
   return (
     <ToolsWorkspace key={`${match.params.missionId}:${match.params.stage}`} {...match.params}>
       {children}

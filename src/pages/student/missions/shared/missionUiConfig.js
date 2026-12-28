@@ -4,8 +4,8 @@ export const missionSteps = [
   '데이터 프로파일링',
   '데이터 전처리',
   '데이터 분석',
-  '시각화 및 대시보드',
-  '결과 작성 및 제출',
+  '시각화 및 보고서 작성',
+  '결과 확인 및 제출',
 ];
 
 // Earlier API summaries and checkpoints counted governance as a separate step.

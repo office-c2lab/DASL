@@ -364,11 +364,24 @@ function ReportArtifact({ submission, mission }) {
   );
 }
 
-export default function SubmissionArtifactContent({ section, submission, mission }) {
+export default function SubmissionArtifactContent({
+  section,
+  submission,
+  mission,
+  showHeading = false,
+}) {
   const label = submissionArtifactSections.find(item => item.id === section)?.label;
   return (
     <section aria-label={label} className="min-w-0">
-      <h2 className="sr-only">{label}</h2>
+      <h2
+        className={
+          showHeading
+            ? 'mb-6 border-b border-border pb-3 text-lg leading-7 font-semibold text-text'
+            : 'sr-only'
+        }
+      >
+        {label}
+      </h2>
       {section === 'quality' ? (
         <QualityArtifact artifacts={submission.artifacts} />
       ) : section === 'execution' ? (

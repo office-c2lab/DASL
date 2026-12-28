@@ -378,7 +378,7 @@ function AnalysisWorkspace({ mission }) {
                   {selected.source.columns.length.toLocaleString('ko-KR')}개 컬럼
                 </p>
               )}
-             
+
               {viewedRun && (
                 <button
                   type="button"
@@ -431,7 +431,7 @@ function AnalysisWorkspace({ mission }) {
                   onClick={() => {
                     if (!readOnly && !busy && analysisState.completeRun(key, currentRun.id))
                       toast.info(
-                        '분석 결과를 확정했습니다. 시각화 및 대시보드 단계로 이동할 수 있습니다.'
+                        '분석 결과를 확정했습니다. 시각화 및 보고서 작성 단계로 이동할 수 있습니다.'
                       );
                   }}
                   className={primaryButtonClass}

@@ -11,6 +11,8 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '../../../../components/buttons/buttonStyles';
+import { useStudentSubmissionStore } from '../../../../stores/useStudentSubmissionStore';
+import { getMissionReportState, hasReportContent } from '../submission/missionSubmission';
 import { useStudentDashboardStore } from '../../../../stores/useStudentDashboardStore';
 import { filterAnalysisResults } from '../analysis/missionAnalysisResultsList';
 import { analysisTypeIcons } from '../analysis/missionAnalysisIcons';
@@ -30,6 +32,8 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
   const store = useStudentDashboardStore();
   const datasetId = run.sourceSnapshot?.datasetId;
   const saved = dashboardUsesDataset(store.saved[key], datasetId) ? store.saved[key] : null;
+  const submissionState = useStudentSubmissionStore();
+  const { report } = getMissionReportState(submissionState, key, datasetId);
   const draft = store.drafts[key];
   const runs = [...history, ...(saved?.runs ?? []), run].filter(
     (item, index, all) =>
@@ -94,7 +98,12 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
   }
   function save() {
     if (readOnly) return;
-    if (store.saveDashboard(key, dashboard, runs, run.id)) toast.info('대시보드를 저장했습니다.');
+    if (store.saveDashboard(key, dashboard, runs, run.id))
+      toast.info(
+        hasReportContent(report)
+          ? '대시보드를 저장했습니다. 보고서 내용도 다시 확인해 주세요.'
+          : '대시보드를 저장했습니다. 이어서 최종 분석 보고서를 작성해 주세요.'
+      );
     else toast.info(error || '시각화 설정을 확인해 주세요.');
   }
   return (
@@ -103,6 +112,7 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
         studentId,
         missionId: mission.id,
         stage: 'visualization',
+        report,
         datasets: getMissionAssistantDatasetsFromRuns(runs),
       }}
     >
@@ -169,7 +179,6 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
         >
           <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
             <h2 className="text-sm font-semibold">대시보드 구성</h2>
-            
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
             <FixedDashboardCanvas
@@ -211,7 +220,6 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
               onClick={() => setPreview(true)}
               className={`${secondaryButtonClass} gap-1.5`}
             >
-              
               미리보기
             </button>
             <button
@@ -220,8 +228,7 @@ export default function MissionDashboardEditor({ mission, run, history, studentI
               onClick={save}
               className={`${primaryButtonClass} gap-1.5`}
             >
-              
-              저장
+              대시보드 저장
             </button>
           </footer>
         </section>

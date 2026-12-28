@@ -13,7 +13,7 @@ export default function useMissionPreprocessingAccess(missionId) {
     getSelectedDatasetIds(state.datasetSelections[studentId]?.[missionId]).includes(item.id)
   );
   const allowed = Boolean(
-    dataset && getDatasetProgress(dataset, studentId, missionId, state).completedSteps >= 2
+    dataset && getDatasetProgress(dataset, studentId, missionId, state).completedSteps >= 1
   );
   return {
     allowed,
@@ -23,6 +23,6 @@ export default function useMissionPreprocessingAccess(missionId) {
       ? '실습에 사용할 데이터셋을 먼저 선택해 주세요.'
       : allowed
         ? ''
-        : '데이터 프로파일링과 보안 및 거버넌스 검토를 먼저 완료해 주세요.',
+        : '데이터 프로파일링과 품질 검토를 먼저 완료해 주세요.',
   };
 }

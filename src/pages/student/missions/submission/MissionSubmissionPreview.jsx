@@ -64,6 +64,14 @@ export default function MissionSubmissionPreview({
     savedDashboard,
     report,
   ]);
+  if (!source || !savedDashboard)
+    return (
+      <p role="status" className="p-8 text-center text-sm text-muted">
+        {!source
+          ? '선택한 데이터셋의 정보를 확인할 수 없습니다. 데이터 선택 단계에서 다시 확인해 주세요.'
+          : '저장된 대시보드가 없습니다. 시각화 및 대시보드 단계에서 먼저 저장해 주세요.'}
+      </p>
+    );
   if (!submission)
     return (
       <p role="status" className="p-8 text-center text-sm text-muted">

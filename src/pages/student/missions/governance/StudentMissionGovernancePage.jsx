@@ -194,15 +194,6 @@ function DatasetGovernance({ dataset, studentId, mission }) {
               )}
             </>
           )}
-          {tab === 'source' && (
-            <p
-              role="status"
-              className="mt-auto min-w-0 shrink-0 pt-5 text-xs text-muted tabular-nums"
-            >
-              전체 {version.rowCount.toLocaleString('ko-KR')}행 ·{' '}
-              {version.columns.length.toLocaleString('ko-KR')}개 컬럼
-            </p>
-          )}
           <ReviewTriggerButton
             panelId={decisionPanelId}
             expanded={decisionOpen}

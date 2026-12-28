@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import MissionToolContent from '../../../../layout/MissionToolContent';
 import MissionProfilingPanel from './MissionProfilingPanel';
 import { isAnalysisReviewTarget } from './missionReviewScope';
-import useMissionGovernanceAccess from '../../../../hooks/useMissionGovernanceAccess';
+import useMissionPreprocessingAccess from '../../../../hooks/useMissionPreprocessingAccess';
 import { getReviewResultView } from './missionReviewState';
 import {
   PROFILING_ANALYSIS_VERSION,
@@ -26,6 +26,7 @@ import MissionColumnDistribution from './MissionColumnDistribution';
 import MissionSourceData from '../shared/MissionSourceData';
 import MissionQualityReviewDrawer from './MissionQualityReviewDrawer';
 import useDatasetTable from '../../../../hooks/useDatasetTable';
+import MissionProfilingConditions from './MissionProfilingConditions';
 
 const cardClass = 'min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-5';
 function ProfilingCard({ title, children, className = '' }) {
@@ -36,7 +37,7 @@ function ProfilingCard({ title, children, className = '' }) {
   );
 }
 function DatasetProfiling({ dataset, studentId, mission }) {
-  const governanceAccess = useMissionGovernanceAccess(mission.id);
+  const preprocessingAccess = useMissionPreprocessingAccess(mission.id);
   const source = useDatasetTable(dataset);
   const [view, setView] = useState('auto');
   const [distributionColumn, setDistributionColumn] = useState('');
@@ -49,16 +50,24 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   const result = useStudentMissionStore(state => state.profilingRuns[storageKey]);
   const saveRun = useStudentMissionStore(state => state.saveProfilingRun);
   const draft = useStudentMissionStore(state => state.profilingDrafts[storageKey]);
+  const saveDraft = useStudentMissionStore(state => state.saveProfilingDraft);
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
-  const columns = version.columns;
+  const columns = (draft?.columns ?? result?.columns ?? version.columns.slice(0, 6)).filter(
+    column => version.columns.includes(column)
+  );
   const types = useMemo(
     () => inferTableTypes(source.columns, source.rows),
     [source.columns, source.rows]
   );
   const hasNumeric = columns.some(column => isNumericType(types[column]));
-  const checks = profilingChecks
-    .filter(check => check.value !== 'statistics' || hasNumeric)
-    .map(check => check.value);
+  const checks = (
+    draft?.checks ??
+    result?.checks ?? ['missing', 'duplicates', 'unique', 'distribution']
+  ).filter(
+    check =>
+      profilingChecks.some(option => option.value === check) &&
+      (check !== 'statistics' || hasNumeric)
+  );
   const readOnly = !['notStarted', 'inProgress'].includes(mission.status);
   const controlsDisabled = readOnly || busy || source.loading || Boolean(source.error);
   const activeView = view === 'auto' ? (result ? 'result' : 'source') : view;
@@ -72,11 +81,10 @@ function DatasetProfiling({ dataset, studentId, mission }) {
       result.analysisVersion !== PROFILING_ANALYSIS_VERSION ||
       version.id !== result.versionId ||
       version.fileAssetId !== result.fileAssetId ||
-      (draft &&
-        (result.columns.length !== draft.columns.length ||
-          result.columns.some(column => !draft.columns.includes(column)) ||
-          result.checks.length !== draft.checks.length ||
-          result.checks.some(check => !draft.checks.includes(check)))))
+      result.columns.length !== columns.length ||
+      result.columns.some(column => !columns.includes(column)) ||
+      result.checks.length !== checks.length ||
+      result.checks.some(check => !checks.includes(check)))
   );
 
   const selectedDistributionColumn =
@@ -95,6 +103,23 @@ function DatasetProfiling({ dataset, studentId, mission }) {
   }
   function selectResultView(nextView) {
     setView(nextView);
+  }
+
+  function setColumns(nextColumns) {
+    if (controlsDisabled) return;
+    setRunError('');
+    saveDraft(storageKey, {
+      columns: nextColumns,
+      checks: nextColumns.some(column => isNumericType(types[column]))
+        ? checks
+        : checks.filter(check => check !== 'statistics'),
+    });
+  }
+
+  function setChecks(nextChecks) {
+    if (controlsDisabled) return;
+    setRunError('');
+    saveDraft(storageKey, { columns, checks: nextChecks });
   }
 
   async function run() {
@@ -119,9 +144,7 @@ function DatasetProfiling({ dataset, studentId, mission }) {
 
   return (
     <>
-      <div
-        className={`grid items-stretch gap-5 lg:h-[calc(100dvh-7.25rem)] lg:min-h-[28rem] grid-cols-1`}
-      >
+      <div className="grid grid-cols-1 items-stretch gap-5 lg:h-[calc(100dvh-7.25rem)] lg:min-h-[28rem]">
         <ProfilingCard title="프로파일링 결과">
           <div className="mb-4 flex shrink-0 flex-wrap gap-x-4 gap-y-2 border-b border-border">
             <button
@@ -182,6 +205,18 @@ function DatasetProfiling({ dataset, studentId, mission }) {
         </ProfilingCard>
         <MissionToolContent>
           <MissionProfilingPanel
+            hasResult={Boolean(result)}
+            conditions={
+              <MissionProfilingConditions
+                availableColumns={version.columns}
+                selectedColumns={columns}
+                checks={checks}
+                hasNumeric={hasNumeric}
+                disabled={controlsDisabled}
+                onColumnsChange={setColumns}
+                onChecksChange={setChecks}
+              />
+            }
             onRun={run}
             runDisabled={controlsDisabled || !columns.length || !checks.length}
             busy={busy}
@@ -195,8 +230,10 @@ function DatasetProfiling({ dataset, studentId, mission }) {
                     : stale
                       ? '데이터 또는 조건이 변경되었습니다. 프로파일링을 다시 실행해 주세요.'
                       : !columns.length
-                        ? '프로파일링할 컬럼이 없습니다.'
-                        : ''))
+                        ? '분석 대상 컬럼을 한 개 이상 선택해 주세요.'
+                        : !checks.length
+                          ? '품질 점검 항목을 한 개 이상 선택해 주세요.'
+                          : ''))
             }
           >
             {({ profilingAction }) => (
@@ -222,9 +259,15 @@ function DatasetProfiling({ dataset, studentId, mission }) {
         missionId={mission.id}
         current="profiling"
         previous="dataset"
-        next="governance"
-        nextDisabled={!governanceAccess.allowed || busy}
-        nextDisabledReason={governanceAccess.reason || '프로파일링 중입니다.'}
+        next="preprocessing"
+        nextDisabled={
+          !preprocessingAccess.allowed || busy || stale || source.loading || Boolean(source.error)
+        }
+        nextDisabledReason={
+          stale
+            ? '변경한 조건으로 프로파일링을 다시 실행해 주세요.'
+            : preprocessingAccess.reason || source.error || '프로파일링 중입니다.'
+        }
         reserveClassName="h-16 lg:h-0"
       />
     </>

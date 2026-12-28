@@ -1,3 +1,4 @@
+import { missionSteps } from '../pages/student/missions/shared/missionUiConfig';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useMissionAssignmentsStore } from '../stores/useMissionAssignmentsStore';
 import { getStudentPracticeMission } from '../pages/student/missions/shared/studentMissionCatalog';
@@ -28,8 +29,8 @@ export default function useStudentMissionDefinition(missionId) {
         view.archive.mission.overview ??
         getStudentPracticeMission(data, missionId, studentId)?.overview,
       status: view.archive.review?.content ? 'reviewed' : 'submitted',
-      completedSteps: 6,
-      totalSteps: 6,
+      completedSteps: missionSteps.length,
+      totalSteps: missionSteps.length,
       submittedAt: view.archive.submittedAt,
       readOnlyRound: true,
       roundNumber: view.archive.number,

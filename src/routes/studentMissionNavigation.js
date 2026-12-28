@@ -3,7 +3,6 @@ import { missionSteps } from '../pages/student/missions/shared/missionUiConfig.j
 
 export const studentMissionStepDestinations = [
   'profiling',
-  'governance',
   'preprocessing',
   'analysis',
   'visualization',
@@ -28,6 +27,7 @@ export const getStudentMissionRoundPath = (missionId, number) =>
   `/student/missions/${encodeURIComponent(missionId)}/rounds/${encodeURIComponent(number)}`;
 
 export function getStudentMissionDestination(missionId, destination) {
+  if (destination === 'governance') destination = 'profiling';
   const item = studentMissionNavigation[destination];
   return {
     ...item,

@@ -1,6 +1,7 @@
 import { studentMissionNavigation } from '../../../../routes/studentMissionNavigation.js';
 import { getStudentPracticeMission } from './studentMissionCatalog.js';
 import { normalizeAnalysisWorkspace } from '../analysis/missionAnalysisState.js';
+import { missionSteps } from './missionUiConfig.js';
 
 export const missionWorkFields = [
   'profilingRuns',
@@ -101,6 +102,7 @@ export function saveStudentCheckpoint(data, actor, missionId, step, work, progre
         progress: {
           status: progress.status,
           completedSteps: progress.completedSteps,
+          totalSteps: missionSteps.length,
           hasSubmission: progress.hasSubmission,
           submittedAt: progress.submittedAt,
         },

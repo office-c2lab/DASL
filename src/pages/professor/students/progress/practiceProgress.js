@@ -1,6 +1,9 @@
 import { getActiveProfessor } from '../../../admin/users/userAccess.js';
 import { managementMissions } from '../../missions/missionManagementData.js';
-import { missionSteps } from '../../../student/missions/shared/missionUiConfig.js';
+import {
+  missionSteps,
+  getMissionCompletedSteps,
+} from '../../../student/missions/shared/missionUiConfig.js';
 import { getSavedPracticeFeedback } from './practiceFeedback.js';
 import { studentMissionNavigation } from '../../../../routes/studentMissionNavigation.js';
 
@@ -116,7 +119,10 @@ export function getProfessorPracticeRows(data, actor, getLiveProgress = () => nu
           : progress.status;
     const completedSteps = ['submitted', 'reviewed'].includes(status)
       ? missionSteps.length
-      : Math.max(0, Math.min(missionSteps.length, Number(progress.completedSteps) || 0));
+      : getMissionCompletedSteps(
+          progress.completedSteps,
+          progress === live ? missionSteps.length : progress.totalSteps
+        );
     return [
       {
         id: key,

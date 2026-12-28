@@ -6,6 +6,7 @@ import {
   sameQualityEvidence,
 } from './missionReviewEvidence.js';
 import { qualityJudgments } from './missionQualityReview.js';
+import { isSourceSensitivity, areSourceUsesAllowed } from './missionSensitivity.js';
 import {
   PROFILING_ANALYSIS_VERSION,
   supportsProfilingCheck,
@@ -21,6 +22,9 @@ export function isCurrentQualityReview(issue, result) {
     (!issue.evidence ||
       sameQualityEvidence(issue.evidence, getQualityEvidence(result, issue.column, issue.type))) &&
     issue.notes?.trim() &&
+    ((issue.sourceSensitivity === undefined && issue.sourceAllowedUses === undefined) ||
+      (isSourceSensitivity(issue.sourceSensitivity) &&
+        areSourceUsesAllowed(issue.sourceSensitivity, issue.sourceAllowedUses))) &&
     qualityJudgments.some(item => item.value === issue.judgment) &&
     (analysis ||
       (profile &&
@@ -53,6 +57,8 @@ export function getQualityReviewEditor({ result, activeDraft, issues = [], readO
       editingIssueId: saved.id,
       notes: saved.notes ?? '',
       judgment: saved.judgment ?? '',
+      sourceSensitivity: saved.sourceSensitivity ?? '',
+      sourceAllowedUses: saved.sourceAllowedUses ?? [],
       evidence: saved.evidence ?? getQualityEvidence(result, saved.column, saved.type),
       basisChanged: !isCurrentQualityReview(saved, result),
       previousDraft: active,
@@ -111,6 +117,18 @@ export function getQualityRegistrationReadiness({ result, draft, issues = [] }) 
       reason: '이미 등록된 판단이 있습니다. 등록된 판단을 수정해 주세요.',
       field: 'duplicate',
     };
+  if (!isSourceSensitivity(draft.sourceSensitivity))
+    return {
+      canRegister: false,
+      reason: '원본 데이터 민감도 분류를 선택해 주세요.',
+      field: 'sourceSensitivity',
+    };
+  if (!areSourceUsesAllowed(draft.sourceSensitivity, draft.sourceAllowedUses))
+    return {
+      canRegister: false,
+      reason: '민감도에 맞는 원본 데이터 활용 범위를 선택해 주세요.',
+      field: 'sourceAllowedUses',
+    };
   if (!qualityJudgments.some(item => item.value === draft.judgment))
     return { canRegister: false, reason: '품질 판단 결과를 선택해 주세요.', field: 'judgment' };
   if (!draft.notes?.trim())
@@ -125,7 +143,14 @@ export function getQualityRegistrationReadiness({ result, draft, issues = [] }) 
 }
 
 export function hasPendingQualityDraft(draft) {
-  return Boolean(draft && (draft.notes?.trim() || draft.judgment || draft.editingIssueId));
+  return Boolean(
+    draft &&
+    (draft.notes?.trim() ||
+      draft.judgment ||
+      draft.sourceSensitivity ||
+      draft.sourceAllowedUses?.length ||
+      draft.editingIssueId)
+  );
 }
 export function qualityDraftContext(draft) {
   return JSON.stringify([

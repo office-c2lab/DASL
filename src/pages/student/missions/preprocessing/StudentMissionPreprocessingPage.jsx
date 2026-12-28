@@ -239,7 +239,7 @@ function DatasetPreprocessing({ mission, dataset, studentId }) {
       <StudentMissionActionBar
         missionId={mission.id}
         current="preprocessing"
-        previous="governance"
+        previous="profiling"
         next="analysis"
         nextDisabled={!completed || unavailable || Boolean(replay.error)}
         nextDisabledReason={
@@ -281,17 +281,17 @@ export default function StudentMissionPreprocessingPage() {
           </p>
           <Link
             to={
-              getStudentMissionDestination(mission.id, access.dataset ? 'governance' : 'dataset').to
+              getStudentMissionDestination(mission.id, access.dataset ? 'profiling' : 'dataset').to
             }
             className={`${secondaryButtonClass} mt-4`}
           >
-            {access.dataset ? '보안 및 거버넌스 판단' : '데이터 선택'}
+            {access.dataset ? '데이터 프로파일링' : '데이터 선택'}
           </Link>
         </section>
         <StudentMissionActionBar
           missionId={mission.id}
           current="preprocessing"
-          previous="governance"
+          previous="profiling"
         />
       </>
     );

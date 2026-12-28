@@ -1,4 +1,4 @@
-import { missionSteps } from './missionUiConfig.js';
+import { missionSteps, getMissionCompletedSteps } from './missionUiConfig.js';
 
 export const studentSourcePendingMessage =
   '실습용 원본 데이터가 아직 준비되지 않았습니다. 미리보기는 확인할 수 있습니다.';
@@ -10,7 +10,7 @@ export function mapStudentMissionSummary(mission) {
     title: mission.name,
     professor: mission.professor_name || '담당 교수자 미등록',
     datasetCount: mission.dataset_count,
-    completedSteps: mission.completed_steps,
+    completedSteps: getMissionCompletedSteps(mission.completed_steps),
     totalSteps: missionSteps.length,
     status: mission.is_in_progress ? 'inProgress' : 'notStarted',
     hasSubmissionHistory: mission.has_completed,

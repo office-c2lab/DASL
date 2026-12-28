@@ -1,9 +1,5 @@
 import { getMissionAnalysisCompletion } from '../analysis/missionAnalysisState.js';
 import { getCurrentPreprocessingSession } from '../preprocessing/missionPreprocessing.js';
-import {
-  getCurrentGovernanceReview,
-  isGovernanceReviewComplete,
-} from '../governance/missionGovernance.js';
 import { getProfilingCompletion } from '../profiling/missionReviewState.js';
 import { missionSteps } from './missionUiConfig.js';
 import { getMissionDatasetKey } from '../profiling/missionProfiling.js';
@@ -18,7 +14,6 @@ export function getDatasetProgress(dataset, studentId, missionId, state) {
     qualityIssues = {},
     qualityReviewDrafts = {},
     qualityReviewDraftBank = {},
-    governanceReviews = {},
   } = state;
   const key = getMissionDatasetKey(studentId, missionId, dataset.id);
   const profilingComplete = getProfilingCompletion({
@@ -30,21 +25,13 @@ export function getDatasetProgress(dataset, studentId, missionId, state) {
     activeDraft: qualityReviewDrafts[key],
     draftBank: qualityReviewDraftBank[key],
   }).complete;
-  const governance = getCurrentGovernanceReview(dataset, governanceReviews[key]);
-  const governanceComplete = isGovernanceReviewComplete(governance);
   const preprocessing = getCurrentPreprocessingSession(dataset, key, state);
   const preprocessingComplete = Boolean(preprocessing?.completed && !preprocessing.editing);
-  const completedSteps = profilingComplete
-    ? governanceComplete
-      ? preprocessingComplete
-        ? 3
-        : 2
-      : 1
-    : 0;
+  const completedSteps = profilingComplete ? (preprocessingComplete ? 2 : 1) : 0;
   return {
     completedSteps,
-    totalSteps: 3,
-    nextStep: completedSteps < 3 ? missionSteps[completedSteps] : null,
+    totalSteps: 2,
+    nextStep: completedSteps < 2 ? missionSteps[completedSteps] : null,
   };
 }
 
@@ -85,20 +72,18 @@ export function getMissionPracticeState(
       submission || ['submitted', 'reviewed'].includes(mission.status)
         ? missionSteps.length
         : analysis
-          ? 4
+          ? 3
           : (progress?.completedSteps ?? 0),
     resumeDestination: submission
       ? 'submission'
       : analysis
         ? 'visualization'
         : selected
-          ? progress.completedSteps >= 3
+          ? progress.completedSteps >= 2
             ? 'analysis'
-            : progress.completedSteps >= 2
+            : progress.completedSteps >= 1
               ? 'preprocessing'
-              : progress.completedSteps > 0
-                ? 'governance'
-                : 'profiling'
+              : 'profiling'
           : 'dataset',
   };
 }

@@ -8,7 +8,6 @@ import {
   getStudentMissionDestination,
   studentMissionStepDestinations,
 } from '../routes/studentMissionNavigation';
-import useMissionGovernanceAccess from '../hooks/useMissionGovernanceAccess';
 import { ArrowLeft, ClipboardList, Database } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { savePracticeBeforeNavigation } from '../services/studentPracticeCheckpoint';
@@ -25,7 +24,6 @@ export default function StudentMissionSidebar({ mission }) {
   const view = useStudentPracticeView();
   const preprocessingAccess = useMissionPreprocessingAccess(mission.id);
   const profilingAccess = useMissionProfilingAccess(mission.id);
-  const governanceAccess = useMissionGovernanceAccess(mission.id);
   const analysisAccess = useMissionAnalysisAccess(mission.id);
   const visualizationAccess = useMissionVisualizationAccess(mission.id);
   const submissionAccess = useMissionSubmissionAccess(mission.id);
@@ -97,7 +95,6 @@ export default function StudentMissionSidebar({ mission }) {
             const step = page.label;
             const access = {
               profiling: profilingAccess,
-              governance: governanceAccess,
               preprocessing: preprocessingAccess,
               analysis: analysisAccess,
               visualization: visualizationAccess,

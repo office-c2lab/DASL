@@ -231,7 +231,7 @@ test('student mission API integration preserves server data, account isolation a
         const list = client.getQueryData(hooks.studentMissionQueryKeys.list(studentId));
         assert.equal(list.length, 1);
         assert.equal(list[0].id, missionId);
-        assert.equal(list[0].completedSteps, 2);
+        assert.equal(list[0].completedSteps, 1);
         assert.equal(list[0].hasSubmissionHistory, true);
         const cached = getMockDomain().studentApiCatalog[studentId];
         assert.equal(cached.missions[missionId].overview.background, detail.description);

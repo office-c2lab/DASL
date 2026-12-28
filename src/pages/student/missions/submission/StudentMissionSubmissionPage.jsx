@@ -33,7 +33,8 @@ import {
   finishStudentPracticeRound,
 } from '../../../../services/studentPracticeCheckpoint';
 
-function SubmissionWorkspace({ mission, studentId, datasetId }) {
+function SubmissionWorkspace({ mission, studentId, dataset }) {
+  const datasetId = dataset?.id;
   const tools = useContext(MissionToolsContext);
   const navigate = useNavigate();
   const key = JSON.stringify([studentId, mission.id]);
@@ -85,7 +86,6 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
         finishStudentPracticeRound(mission.id, expectedNumber);
       } else {
         const source = activeDashboard.runs?.[0]?.sourceSnapshot;
-        const dataset = data.datasets.find(item => item.id === datasetId);
         if (!dataset) throw new Error('제출할 데이터셋의 정보를 찾을 수 없습니다.');
         const originalDataset = {
           ...dataset,
@@ -167,7 +167,7 @@ function SubmissionWorkspace({ mission, studentId, datasetId }) {
                   }
                 }
                 professorName={mission.professor}
-                dataset={data.datasets.find(item => item.id === datasetId)}
+                dataset={dataset}
                 missionState={missionState}
                 analysisState={analysisState}
                 savedDashboard={activeDashboard}
@@ -317,7 +317,7 @@ export default function StudentMissionSubmissionPage() {
   return mission ? (
     <SubmissionWorkspace
       key={JSON.stringify([studentId, missionId, access.dataset?.id])}
-      datasetId={access.dataset?.id}
+      dataset={access.dataset}
       mission={mission}
       studentId={studentId}
     />

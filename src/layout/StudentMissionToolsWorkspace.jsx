@@ -8,7 +8,6 @@ import {
   ChartNoAxesColumn,
   ClipboardCheck,
   FilePenLine,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
@@ -20,7 +19,6 @@ import './StudentMissionToolsWorkspace.css';
 
 const stageTools = {
   profiling: { label: '품질 검토', icon: ClipboardCheck },
-  governance: { label: '보안 및 거버넌스 설정', icon: ShieldCheck },
   preprocessing: { label: '전처리 설정', icon: SlidersHorizontal },
   analysis: { label: '분석 설정', icon: SlidersHorizontal },
   visualization: { label: '시각화 설정', icon: ChartNoAxesColumn },

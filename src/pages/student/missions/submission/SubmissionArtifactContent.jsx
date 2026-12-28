@@ -2,10 +2,8 @@ import { useState } from 'react';
 import { ArrowRight, Eye } from 'lucide-react';
 import { analysisTypeIcons } from '../analysis/missionAnalysisIcons';
 import { qualityJudgments } from '../profiling/missionQualityReview';
-import {
-  governanceCategories,
-  governanceSensitivityOptions,
-} from '../governance/missionGovernance';
+import { sourceUsageOptions } from '../profiling/missionSensitivity';
+import { governanceSensitivityOptions } from '../governance/missionGovernance';
 import MissionDashboardCanvas from '../visualization/MissionDashboardCanvas';
 import SubmissionAnalysisResultDialog from './SubmissionAnalysisResultDialog';
 import { getAnalysisResultTable } from '../analysis/missionAnalysisResultData';
@@ -21,14 +19,6 @@ import {
 } from './submissionArtifacts';
 
 const count = value => (Number.isFinite(value) ? value.toLocaleString('ko-KR') : '—');
-const typeLabels = {
-  text: '문자',
-  identifier: '문자',
-  integer: '숫자',
-  real: '숫자',
-  date: '날짜',
-  boolean: '논리',
-};
 const tableHead =
   'border-b border-border bg-background px-4 py-3 text-left text-xs font-medium leading-5 text-muted';
 const tableCell = 'border-b border-border px-4 py-4 align-top text-sm leading-6 text-text';
@@ -50,7 +40,6 @@ function QualityArtifact({ artifacts }) {
       </MissingArtifact>
     );
   const { profiling, governance, dataset } = artifacts;
-  const classifications = governance?.classifications ?? {};
   const qualityIssues = artifacts.qualityIssues ?? [];
   return (
     <div className="divide-y divide-border">
@@ -93,6 +82,14 @@ function QualityArtifact({ artifacts }) {
                   className="space-y-4 rounded-xl bg-background p-4 sm:p-5"
                 >
                   <div className="space-y-2">
+                    {issue.sourceSensitivity && (
+                      <p className="text-sm text-muted">
+                        원본 데이터 민감도 분류 ·{' '}
+                        {governanceSensitivityOptions.find(
+                          option => option.value === issue.sourceSensitivity
+                        )?.label ?? '미등록'}
+                      </p>
+                    )}
                     <p className="text-base font-semibold leading-6 text-primary">
                       {judgment?.label ?? '판단 결과 미기록'}
                     </p>
@@ -101,6 +98,18 @@ function QualityArtifact({ artifacts }) {
                     )}
                   </div>
                   <div className="space-y-2 border-t border-border pt-3">
+                    {issue.sourceAllowedUses?.length > 0 && (
+                      <p className="text-sm text-muted">
+                        원본 데이터 활용 범위 ·{' '}
+                        {issue.sourceAllowedUses
+                          .map(
+                            value =>
+                              sourceUsageOptions.find(option => option.value === value)?.label ??
+                              value
+                          )
+                          .join(' · ')}
+                      </p>
+                    )}
                     <h4 className="text-sm font-medium text-text">판단 근거 및 분석 시 주의사항</h4>
                     <p className="text-sm leading-7 whitespace-pre-wrap wrap-anywhere text-text">
                       {issue.notes || '작성된 판단 근거가 없습니다.'}
@@ -115,45 +124,6 @@ function QualityArtifact({ artifacts }) {
             제출 당시 저장된 품질 판단 결과가 없습니다.
           </p>
         )}
-      </section>
-      <section className={artifactSectionClass}>
-        <header className="flex items-center justify-between gap-2">
-          <h3 className="text-base font-semibold leading-6">데이터 특성 분류</h3>
-          <span className="text-xs text-muted">{dataset.columns.length}개 컬럼</span>
-        </header>
-        <table className="w-full table-fixed">
-          <caption className="sr-only">제출 당시 데이터 유형과 민감도 분류</caption>
-          <thead>
-            <tr>
-              {['컬럼명', '데이터 유형', '민감도 분류'].map(label => (
-                <th key={label} scope="col" className={tableHead}>
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {dataset.columns.map(column => {
-              const profile = profiling.profiles.find(item => item.name === column);
-              const category = governanceCategories.find(
-                item => item.value === classifications[column]
-              );
-              return (
-                <tr key={column}>
-                  <th scope="row" className={`${tableCell} text-left font-medium break-words`}>
-                    {column}
-                  </th>
-                  <td className={`${tableCell} text-muted break-words`}>
-                    {typeLabels[profile?.type] ?? profile?.type ?? '—'}
-                  </td>
-                  <td className={`${tableCell} font-medium break-words`}>
-                    {category?.label ?? '미분류'}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
       </section>
       {governance?.decision && (
         <section className={artifactSectionClass}>

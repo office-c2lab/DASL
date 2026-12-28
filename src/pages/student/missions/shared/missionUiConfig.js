@@ -2,12 +2,17 @@ import { missionStatusStyles } from '../../../../components/status/missionStatus
 
 export const missionSteps = [
   '데이터 프로파일링',
-  '보안 및 거버넌스 판단',
   '데이터 전처리',
   '데이터 분석',
   '시각화 및 대시보드',
   '결과 작성 및 제출',
 ];
+
+// Earlier API summaries and checkpoints counted governance as a separate step.
+export function getMissionCompletedSteps(value, totalSteps = 6) {
+  const count = Math.max(0, Number(value) || 0);
+  return Math.min(missionSteps.length, count - (totalSteps === 6 && count > 1 ? 1 : 0));
+}
 
 export const missionStatuses = {
   notStarted: {

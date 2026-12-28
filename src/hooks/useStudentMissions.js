@@ -16,6 +16,10 @@ import {
 import { hasStudentMissionWork } from '../pages/student/missions/shared/practiceCheckpoint';
 import { getSavedPracticeFeedback } from '../pages/professor/students/progress/practiceFeedback';
 import { useStudentPracticeView } from '../stores/studentPracticeViewContext';
+import {
+  getMissionCompletedSteps,
+  missionSteps,
+} from '../pages/student/missions/shared/missionUiConfig';
 
 export default function useStudentMissions() {
   const studentId = useAuthStore(
@@ -60,7 +64,15 @@ export default function useStudentMissions() {
       !hasLocalWork && !checkpoint && round.currentNumber === 1
         ? mission
         : checkpoint?.progress && !hasLocalWork
-          ? { ...mission, ...checkpoint.progress }
+          ? {
+              ...mission,
+              ...checkpoint.progress,
+              completedSteps: getMissionCompletedSteps(
+                checkpoint.progress.completedSteps,
+                checkpoint.progress.totalSteps
+              ),
+              totalSteps: missionSteps.length,
+            }
           : livePractice;
     const submittedAt =
       submissions[JSON.stringify([studentId, mission.id])]?.[0]?.submittedAt ??

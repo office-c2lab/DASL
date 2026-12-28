@@ -12,6 +12,12 @@ import { toast } from 'sonner';
 import SelectionCheckbox from '../../../../components/forms/SelectionCheckbox';
 import { useStudentMissionStore } from '../../../../stores/useStudentMissionStore';
 import {
+  sourceSensitivityOptions,
+  sourceUsageOptions,
+  getSourceUsageRule,
+} from './missionSensitivity';
+import MissionGovernanceUsageBadge from '../governance/MissionGovernanceUsageBadge';
+import {
   getQualityReference,
   getQualityReferenceDetail,
   qualityJudgments,
@@ -40,6 +46,8 @@ export default function MissionQualityAssessment({
   const draft = getQualityReviewEditor({ result, activeDraft: savedDraft, issues, readOnly });
   const notes = draft?.notes ?? '';
   const judgment = draft?.judgment ?? '';
+  const sourceSensitivity = draft?.sourceSensitivity ?? '';
+  const sourceAllowedUses = draft?.sourceAllowedUses ?? [];
   const legacy =
     draft && !isAnalysisReviewTarget(draft.column, draft.type) && hasPendingQualityDraft(draft);
   const target = legacy
@@ -68,6 +76,8 @@ export default function MissionQualityAssessment({
       ...target,
       notes,
       judgment,
+      sourceSensitivity,
+      sourceAllowedUses,
       ...changes,
     });
   }
@@ -83,7 +93,9 @@ export default function MissionQualityAssessment({
       onValidationError?.(validation.reason);
       if (validation.field === 'notes') document.getElementById(notesId)?.focus();
       if (validation.field === 'judgment')
-        event.currentTarget.querySelector('input[type="radio"]')?.focus();
+        event.currentTarget.elements.namedItem(`${notesId}-judgment`)?.[0]?.focus();
+      if (validation.field === 'sourceSensitivity')
+        event.currentTarget.elements.namedItem(`${notesId}-sensitivity`)?.[0]?.focus();
       return;
     }
     onValidationError?.('');
@@ -92,6 +104,8 @@ export default function MissionQualityAssessment({
       versionId: result.versionId,
       ...target,
       judgment,
+      sourceSensitivity,
+      sourceAllowedUses: [...sourceAllowedUses],
       notes: notes.trim(),
       reference,
       referenceDetail: getQualityReferenceDetail(result, targetColumn, targetType),
@@ -109,7 +123,14 @@ export default function MissionQualityAssessment({
         toast.error('현재 분석 결과와 검토 대상을 확인해 주세요.');
         return;
       }
-      updateDraft({ notes: '', judgment: '', evidence: null, basisChanged: false });
+      updateDraft({
+        notes: '',
+        judgment: '',
+        sourceSensitivity: '',
+        sourceAllowedUses: [],
+        evidence: null,
+        basisChanged: false,
+      });
       toast.success('품질 검토 결과가 등록되었습니다.');
     }
     onRegistered?.();
@@ -147,6 +168,71 @@ export default function MissionQualityAssessment({
             : '프로파일링을 실행한 뒤 작성해 주세요.'}
         </p>
       )}
+      <fieldset disabled={disabled} className="space-y-2">
+        <legend className="mb-2 text-sm font-medium text-text">원본 데이터 민감도 분류</legend>
+        {sourceSensitivityOptions.map(option => (
+          <label
+            key={option.value}
+            className={`flex items-start gap-3 rounded-lg border bg-surface p-3 ${sourceSensitivity === option.value ? 'border-primary' : 'border-border'} ${disabled ? 'text-disabled' : 'cursor-pointer hover:bg-background'}`}
+          >
+            <SelectionCheckbox
+              type="radio"
+              name={`${notesId}-sensitivity`}
+              checked={sourceSensitivity === option.value}
+              onChange={() =>
+                updateDraft({
+                  sourceSensitivity: option.value,
+                  sourceAllowedUses: sourceAllowedUses.filter(
+                    value => getSourceUsageRule(option.value, value).status !== 'blocked'
+                  ),
+                })
+              }
+              disabled={disabled}
+              aria-label={option.label}
+              className="mt-0.5"
+            />
+            <span>
+              <span className="block text-sm font-medium">{option.label}</span>
+              <span className="mt-1 block text-xs leading-5 text-muted">{option.description}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset disabled={disabled} className="space-y-3 border-t border-border pt-4">
+        <legend className="text-sm font-medium text-text">원본 데이터 활용 범위</legend>
+        {sourceUsageOptions.map(option => {
+          const rule = getSourceUsageRule(sourceSensitivity, option.value);
+          const blocked = rule.status === 'blocked';
+          return (
+            <div key={option.value} className="flex flex-wrap items-center gap-2">
+              <label
+                className={`flex items-center gap-2.5 text-sm ${disabled || blocked ? 'text-disabled' : 'cursor-pointer text-text'}`}
+              >
+                <SelectionCheckbox
+                  checked={!blocked && sourceAllowedUses.includes(option.value)}
+                  disabled={disabled || blocked}
+                  onChange={event =>
+                    updateDraft({
+                      sourceAllowedUses: event.target.checked
+                        ? [...sourceAllowedUses, option.value]
+                        : sourceAllowedUses.filter(value => value !== option.value),
+                    })
+                  }
+                  aria-label={option.label}
+                />
+                {option.label}
+              </label>
+              {(blocked || rule.status === 'conditional') && (
+                <MissionGovernanceUsageBadge
+                  blocked={blocked}
+                  message={rule.message}
+                  optionLabel={option.label}
+                />
+              )}
+            </div>
+          );
+        })}
+      </fieldset>
       <div>
         <fieldset disabled={disabled || !available} className="space-y-2">
           <legend className="mb-2 text-sm font-medium text-text">품질 판단 결과</legend>

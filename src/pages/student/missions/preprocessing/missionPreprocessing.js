@@ -7,6 +7,7 @@ import {
 import { getQualityEvidence } from '../profiling/missionReviewEvidence.js';
 import { ANALYSIS_REVIEW_COLUMN, ANALYSIS_REVIEW_CHECK } from '../profiling/missionReviewScope.js';
 import { getCurrentGovernanceReview } from '../governance/missionGovernance.js';
+import { isSourceSensitivity } from '../profiling/missionSensitivity.js';
 
 export const preprocessingTools = [
   {
@@ -68,13 +69,26 @@ export const countMissingValues = (columns, rows) =>
 export function getPreprocessingSourceId(dataset, key, state) {
   const version = dataset.versions.find(item => item.id === dataset.currentVersionId);
   const review = getCurrentGovernanceReview(dataset, state.governanceReviews?.[key]);
+  const quality = (state.qualityIssues?.[key] ?? []).findLast(
+    issue =>
+      issue.column === ANALYSIS_REVIEW_COLUMN &&
+      issue.type === ANALYSIS_REVIEW_CHECK &&
+      (issue.validatedVersionId ?? issue.versionId) === version?.id &&
+      issue.reviewState !== 'superseded' &&
+      isSourceSensitivity(issue.sourceSensitivity)
+  );
   return JSON.stringify([
     version?.id,
     version?.fileAssetId,
     version?.columns,
     getQualityEvidence(state.profilingRuns?.[key], ANALYSIS_REVIEW_COLUMN, ANALYSIS_REVIEW_CHECK),
     review?.classifications,
-    review?.decision,
+    quality
+      ? {
+          sensitivity: quality.sourceSensitivity,
+          allowedUses: [...(quality.sourceAllowedUses ?? [])].sort(),
+        }
+      : review?.decision,
   ]);
 }
 

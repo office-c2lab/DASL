@@ -144,9 +144,7 @@ export default function MissionProfilingGuideDialog({ onClose }) {
             </div>
           </section>
           <p className="mt-3 text-sm leading-6 text-muted">
-            <span className="block">
-              전체 컬럼을 자동으로 분석하며, 원본 데이터는 변경하지 않습니다.
-            </span>
+            <span className="block">선택한 컬럼과 점검 항목으로 전체 행을 분석합니다.</span>
             <span className="block">
               결측값과 중복값은 데이터의 특성과 분석 목적에 따라 판단해야 합니다.
             </span>

@@ -2,7 +2,6 @@ import StudentMissionVisualizationPage from '../pages/student/missions/visualiza
 import StudentMissionSubmissionPage from '../pages/student/missions/submission/StudentMissionSubmissionPage';
 import StudentMissionAnalysisPage from '../pages/student/missions/analysis/StudentMissionAnalysisPage';
 import StudentMissionPreprocessingPage from '../pages/student/missions/preprocessing/StudentMissionPreprocessingPage';
-import StudentMissionGovernancePage from '../pages/student/missions/governance/StudentMissionGovernancePage';
 import { Navigate } from 'react-router-dom';
 import AuthLayout from '../layout/AuthLayout';
 import MainLayout from '../layout/MainLayout';
@@ -106,7 +105,7 @@ function createRoleRoutes(role, LoginPage) {
                 { path: 'missions/:missionId/profiling', element: <StudentMissionProfilingPage /> },
                 {
                   path: 'missions/:missionId/governance',
-                  element: <StudentMissionGovernancePage />,
+                  element: <Navigate to="../profiling" relative="path" replace />,
                 },
                 {
                   path: 'missions/:missionId/preprocessing',

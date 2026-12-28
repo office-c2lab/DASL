@@ -404,6 +404,8 @@ const liveStudentMissionStore = create(
                 ? getAnalysisReviewTarget(run)
                 : {}),
               judgment: issue.judgment ?? '',
+              sourceSensitivity: issue.sourceSensitivity ?? '',
+              sourceAllowedUses: [...(issue.sourceAllowedUses ?? [])],
               notes: issue.notes,
               evidence: issue.evidence ?? getQualityEvidence(run, issue.column, issue.type),
               basisChanged: !sameQualityEvidence(

@@ -10,7 +10,7 @@ export function getDatasetMissionProgress(
   { missionState = {}, analysisState = {}, dashboardState = {}, submissionState = {} } = {}
 ) {
   let { completedSteps } = getDatasetProgress(dataset, studentId, missionId, missionState);
-  if (completedSteps === 3) {
+  if (completedSteps === 2) {
     const key = JSON.stringify([studentId, missionId]);
     const { fingerprint } = getAnalysisDatasetReadiness(
       dataset,
@@ -38,13 +38,13 @@ export function getDatasetMissionProgress(
         submission => submission.submittedAt && hasDashboard(submission.savedDashboard)
       )
     ) {
-      completedSteps = 6;
-    } else if (hasDashboard(dashboardState.saved?.[key])) {
       completedSteps = 5;
+    } else if (hasDashboard(dashboardState.saved?.[key])) {
+      completedSteps = 4;
     } else if (
       hasCompletedRun(analysisState.runs?.[key], analysisState.completions?.[key]?.runId)
     ) {
-      completedSteps = 4;
+      completedSteps = 3;
     }
   }
   return {

@@ -169,86 +169,82 @@ export default function MissionPreprocessingPreview({
           </div>
         </>
       )}
-      <div
-        aria-label="전처리 결과 표시 및 비교"
-        className="mt-4 flex shrink-0 flex-wrap items-center gap-3 border-t border-border pt-4"
-      >
-        {activeTab === 'source' && (
-          <p role="status" className="mr-auto text-xs text-muted tabular-nums">
-            전체 {originalRows.length.toLocaleString('ko-KR')}행 ·{' '}
-            {columns.length.toLocaleString('ko-KR')}열
-          </p>
-        )}
-        {activeTab === 'result' && (
-          <div className="mr-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
-            <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
-              <SelectionCheckbox
-                checked={showChanges}
-                onChange={event => setShowChanges(event.target.checked)}
-              />
-              변경된 값 표시
-            </label>
-            <dl
-              aria-label="전처리 전후 비교"
-              aria-live="polite"
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 border-l border-border pl-3 tabular-nums"
-            >
-              {[
-                ['행', originalRows.length, result.rows.length],
-                ['열', columns.length, columns.length],
-                ['결측값', missingBefore, missingAfter],
-              ].map(([label, before, after]) => (
-                <div key={label} className="inline-flex items-center gap-1 whitespace-nowrap">
-                  <dt>{label}</dt>
-                  <dd className="inline-flex items-center gap-1">
-                    <span>{before.toLocaleString('ko-KR')}</span>
-                    <ArrowRight size={12} aria-hidden="true" />
-                    <span className="sr-only">에서</span>
-                    <span className={before !== after ? 'font-medium text-primary' : undefined}>
-                      {after.toLocaleString('ko-KR')}
-                    </span>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {markedRows.size > 0 && (
+      {hasResult && (
+        <div
+          aria-label="전처리 결과 표시 및 비교"
+          className="mt-4 flex shrink-0 flex-wrap items-center gap-3 border-t border-border pt-4"
+        >
+          {activeTab === 'result' && (
+            <div className="mr-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
               <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
                 <SelectionCheckbox
-                  checked={onlyFlagged}
-                  onChange={event => setOnlyFlagged(event.target.checked)}
+                  checked={showChanges}
+                  onChange={event => setShowChanges(event.target.checked)}
                 />
-                확인 대상만 보기
+                변경된 값 표시
               </label>
-            )}
-          </div>
-        )}
-        {hasResult && (
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            {onToggleOperation && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onToggleOperation(undoIndex)}
-                  disabled={historyDisabled || undoIndex < 0}
-                  className={`${secondaryButtonClass} gap-2 disabled:cursor-not-allowed disabled:text-disabled`}
-                >
-                  <RotateCcw size={16} aria-hidden="true" />
-                  되돌리기
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onToggleOperation(redoIndex)}
-                  disabled={historyDisabled || redoIndex < 0}
-                  className={`${secondaryButtonClass} gap-2 disabled:cursor-not-allowed disabled:text-disabled`}
-                >
-                  <RotateCw size={16} aria-hidden="true" />
-                  다시 실행
-                </button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+              <dl
+                aria-label="전처리 전후 비교"
+                aria-live="polite"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 border-l border-border pl-3 tabular-nums"
+              >
+                {[
+                  ['행', originalRows.length, result.rows.length],
+                  ['열', columns.length, columns.length],
+                  ['결측값', missingBefore, missingAfter],
+                ].map(([label, before, after]) => (
+                  <div key={label} className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <dt>{label}</dt>
+                    <dd className="inline-flex items-center gap-1">
+                      <span>{before.toLocaleString('ko-KR')}</span>
+                      <ArrowRight size={12} aria-hidden="true" />
+                      <span className="sr-only">에서</span>
+                      <span className={before !== after ? 'font-medium text-primary' : undefined}>
+                        {after.toLocaleString('ko-KR')}
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {markedRows.size > 0 && (
+                <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
+                  <SelectionCheckbox
+                    checked={onlyFlagged}
+                    onChange={event => setOnlyFlagged(event.target.checked)}
+                  />
+                  확인 대상만 보기
+                </label>
+              )}
+            </div>
+          )}
+          {hasResult && (
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {onToggleOperation && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onToggleOperation(undoIndex)}
+                    disabled={historyDisabled || undoIndex < 0}
+                    className={`${secondaryButtonClass} gap-2 disabled:cursor-not-allowed disabled:text-disabled`}
+                  >
+                    <RotateCcw size={16} aria-hidden="true" />
+                    되돌리기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleOperation(redoIndex)}
+                    disabled={historyDisabled || redoIndex < 0}
+                    className={`${secondaryButtonClass} gap-2 disabled:cursor-not-allowed disabled:text-disabled`}
+                  >
+                    <RotateCw size={16} aria-hidden="true" />
+                    다시 실행
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {guideOpen && <MissionPreprocessingGuideDialog onClose={() => setGuideOpen(false)} />}
     </section>
   );
